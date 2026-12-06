@@ -1,0 +1,35 @@
+[project]
+name = "transitsieve"
+version = "0.1.0"
+description = "A calibrated exoplanet transit search with Kepler, TESS and Gaia, and the batches it gives to FORUM"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = "==3.13.*"
+# The dependencies of the implementation plan (phi-spaces docs/transitsieve-implementation-plan-2026-12-05.en.md, T0);
+# nothing beyond these without asking. uv.lock pins every version, `transitsieve env` records them.
+dependencies = [
+    "numpy",
+    "scipy",
+    "astropy",
+    "astroquery",
+    "lightkurve",
+    "wotan",
+    "matplotlib",
+    "pillow",
+    "httpx",
+]
+
+[project.scripts]
+transitsieve = "transitsieve.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
