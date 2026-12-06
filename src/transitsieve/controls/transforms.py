@@ -1,9 +1,10 @@
 """The inverted and scrambled controls, as NASA made them for DR25 (KSCI-19114-002, sections 2.3 and 2.4; T3).
 
 **Inversion** ("after each light curve was detrended and normalized to a baseline flux of 0.0, it was multiplied by
--1", immediately before the search): applied to the detrended series, after the upward clipping and the variability
-step, so a flare clipped as an outlier does not come back as a dip. On the detrended flux around 1 that is
-1 - (flux - 1) = 2 - flux.
+-1"): applied immediately after detrending (after upward clipping so a flare clipped as an outlier does not come back
+as a dip, and before `variability.remove` so its one-sided box guard protects box-shaped dips in the inverted series
+just as in ordinary curves). On flux normalized around 1 that is 1 - (flux - 1) = 2 - flux; `invert_series` mirrors
+the normalized `PDCSAP` and `SAP` series as well so raw and detrended plot panels agree in sign.
 
 **Scrambling** ("after each light curve was normalized, the timestamps on selected blocks of cadences were swapped
 according to the specified scrambling order", whole quarters kept together): after the per-quarter normalization the
@@ -32,9 +33,17 @@ def invert(flat: np.ndarray) -> np.ndarray:
     return 2.0 - flat
 
 
+def invert_series(s: Series) -> Series:
+    """Mirrors normalized flux and SAP flux around 1 so raw panels match the inverted detrended series."""
+    return Series(s.time, invert(s.flux), s.flux_err, invert(s.sap), s.c1, s.c1_err, s.c2, s.c2_err,
+                  s.quarter, s.per_quarter, s.files)
+
+
 def scramble(s: Series, order: str) -> Series:
     """The series with its quarters moved to the order's positions, sorted by the new times."""
     seq = ORDERS[order]
+    if len(s.time) == 0:
+        return s.select(np.zeros(0, dtype=np.intp))
     present = sorted(int(q) for q in np.unique(s.quarter))
     sources = [q for q in seq if q in present]
     if sorted(sources) != present:

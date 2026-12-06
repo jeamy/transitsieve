@@ -39,18 +39,22 @@ def load_method(path: Path) -> tuple[dict[str, Any], str]:
     return tomllib.loads(raw.decode()), hashlib.sha256(raw).hexdigest()
 
 
+_STELLAR: tuple[Path, dict[int, dict[str, Any]]] | None = None
+
+
 def stellar_row(cache: Path, kic: int) -> dict[str, Any] | None:
     from ..archive.catalogs import catalog_path, read_tap_csv
     global _STELLAR
-    if "_STELLAR" not in globals():
-        _STELLAR = {r["kepid"]: r for r in read_tap_csv(catalog_path(cache, "stellar"))}
-    return _STELLAR.get(kic)
+    root = Path(cache).resolve()
+    if _STELLAR is None or _STELLAR[0] != root:
+        _STELLAR = (root, {r["kepid"]: r for r in read_tap_csv(catalog_path(cache, "stellar"))})
+    return _STELLAR[1].get(kic)
 
 
-def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None, control: str | None = None) -> dict[str, Any]:
-    """Everything after reading: the golden test runs this on its fixture. `control` names a T3 control: `scr1`-`scr3`
-    move the quarters after the normalization, `inv` inverts the detrended series before the search
-    (KSCI-19114-002, sections 2.3, 2.4)."""
+def prepare_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None,
+                   control: str | None = None) -> tuple[Series, np.ndarray, np.ndarray, dict[str, Any], search.Plan, int]:
+    """Normalizes, scrambles, upward-clips, detrends, inverts (before variability removal) and removes guarded
+    variability. Shared by `analyse_series` and dossier plot rendering so raw and detrended panels agree in sign."""
     from ..controls import transforms
 
     s = prep.normalize(s)
@@ -59,18 +63,27 @@ def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | Non
     s, clipped = prep.clip_upward(s, method["preprocess"]["clip_sigma_upper"], method["preprocess"]["clip_iterations"])
     span = float(s.time.max() - s.time.min())
     p = search.plan(method, span, star)
-    flat, _, det = prep.detrend(s, method, p.d_max)
-    removed = None
+    flat, trend, det = prep.detrend(s, method, p.d_max)
+    if control == "inv":
+        s = transforms.invert_series(s)
+        flat = transforms.invert(flat)
+        trend = transforms.invert(trend)
     if "variability" in method:  # kepler-2 on; kepler-1's records have no such field
         flat, removed = variability.remove(s.time, flat, s.flux_err, s.quarter, p.durations, det["window_days"],
                                            method["variability"])
-    if control == "inv":
-        flat = transforms.invert(flat)
+        det = det | {"variability": removed}
+    return s, flat, trend, det, p, clipped
+
+
+def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None, control: str | None = None) -> dict[str, Any]:
+    """Everything after reading: the golden test runs this on its fixture. `control` names a T3 control: `scr1`-`scr3`
+    move the quarters after the normalization, `inv` inverts the detrended series right after detrending
+    (KSCI-19114-002, sections 2.3, 2.4)."""
+    s, flat, _, det, p, clipped = prepare_series(s, method, star, control)
+    span = float(s.time.max() - s.time.min())
     t0 = time.process_time()
     found, passes = search.sieve(s.time, flat, s.flux_err, p, method)
     signals = [measure(s, flat, c, [o for o in found if o is not c], method) for c in found]
-    if removed is not None:
-        det = det | {"variability": removed}
     return {"signals": signals, "passes": passes, "clipped": clipped, "detrend": det, "grid": p.describe(),
             "points": int(np.isfinite(flat).sum()), "span_days": span, "search_cpu_s": time.process_time() - t0}
 
@@ -86,7 +99,7 @@ def _round(x: Any) -> Any:
     return x
 
 
-def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict[str, Any]:
+def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_key: str = "sample-40") -> dict[str, Any]:
     method, sha = load_method(method_path)
     name = method["name"]
     store = RecordStore(cache / "records")
@@ -95,7 +108,7 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict
     if variant in CONTROL_VARIANTS:
         from ..controls.run import controls_of
 
-        item = controls_of(store).get((kic, variant))
+        item = controls_of(store, sample_key).get((kic, variant))
         if item is None:
             raise ValueError(f"no {variant} control of {kic}: run `transitsieve controls` first")
         control = variant
@@ -127,16 +140,17 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict
             "periods": out["grid"]["periods"], "new": "written" in states}
 
 
-def tasks_of(store: RecordStore, only: set[int] | None, controls: bool = False) -> list[tuple[int, str]]:
+def tasks_of(store: RecordStore, only: set[int] | None, controls: bool = False,
+             sample_key: str = "sample-40") -> list[tuple[int, str]]:
     """The sample's stars with their variants; with `controls`, their T3 controls instead."""
-    rec = store.get("Sample", "sample-40")
+    rec = store.get("Sample", sample_key)
     if rec is None:
         raise SystemExit("no sample: run `transitsieve fetch sample` first")
     listed = None
     if controls:
         from ..controls.run import controls_of
 
-        listed = sorted(controls_of(store))
+        listed = sorted(controls_of(store, sample_key))
         if not listed:
             raise SystemExit("no controls: run `transitsieve controls` first")
     out = []
@@ -162,12 +176,12 @@ def done_of(store: RecordStore, method_name: str, sha: str) -> set[tuple[int, st
 
 
 def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[int] | None, *, replay: bool = False,
-                controls: bool = False) -> int:
+                controls: bool = False, sample_key: str = "sample-40") -> int:
     method, sha = load_method(method_path)
     store = RecordStore(cache / "records")
     store.put("MethodVersion", method["name"], {"name": method["name"], "sha256": sha, "config": method},
               provenance={"file": str(method_path)})
-    tasks = tasks_of(store, only, controls)
+    tasks = tasks_of(store, only, controls, sample_key)
     done = set() if replay else done_of(store, method["name"], sha)
     todo = [t for t in tasks if t not in done]
     cap = limits.max_workers()
@@ -182,7 +196,7 @@ def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[i
     print(json.dumps({"tasks": len(tasks), "done_before": len(tasks) - len(todo), "workers": workers, "cores": used,
                       "cpu_share": limits.CPU_SHARE}), flush=True)
     with ProcessPoolExecutor(max_workers=workers, initializer=limits.worker_init) as pool:
-        futs = {pool.submit(analyse_star, cache, method_path, kic, v): (kic, v) for kic, v in todo}
+        futs = {pool.submit(analyse_star, cache, method_path, kic, v, sample_key): (kic, v) for kic, v in todo}
         with limits.Throttle(lambda: list(getattr(pool, "_processes", {}) or {})):
             for f in as_completed(futs):
                 try:

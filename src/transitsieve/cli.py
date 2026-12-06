@@ -37,13 +37,13 @@ def _analyse(a: argparse.Namespace) -> int:
     from .analysis import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
-    return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls)
+    return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls, sample_key=a.sample)
 
 
 def _controls(a: argparse.Namespace) -> int:
     from .controls import run
 
-    return run.cmd_controls(a.cache, a.config)
+    return run.cmd_controls(a.cache, a.config, sample_key=a.sample)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -73,10 +73,12 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--replay", action="store_true", help="analyse finished tasks again (the replay check)")
     an.add_argument("--controls", action="store_true", help="the T3 controls (inverted, scrambled) instead of the stars")
     an.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
+    an.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
     an.set_defaults(run=_analyse)
     co = commands.add_parser("controls", help="list the inverted and scrambled controls of the sample's stars")
     co.add_argument("--cache", type=Path, default=Path("cache"))
     co.add_argument("--config", type=Path, default=Path("config/sample-40.toml"))
+    co.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
     co.set_defaults(run=_controls)
     args = parser.parse_args(argv)
     return args.run(args)

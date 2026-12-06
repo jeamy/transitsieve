@@ -30,13 +30,17 @@ class Injection:
     a_rs: float  # semi-major axis over star radius
     u1: float = U1
     u2: float = U2
+    supersample: int = 7
+    cadence_days: float = LONG_CADENCE_DAYS
 
     def as_record(self) -> dict:
-        return asdict(self) | {"model": "small-planet quadratic, circular", "supersample": 7}
+        return asdict(self) | {"model": "small-planet quadratic, circular"}
 
     def duration_days(self) -> float:
         """First to fourth contact."""
-        x = np.sqrt(max((1 + self.ror) ** 2 - self.b ** 2, 0.0)) / (self.a_rs * np.sqrt(1 - (self.b / self.a_rs) ** 2))
+        if self.b >= 1 + self.ror or self.b >= self.a_rs:
+            return 0.0
+        x = np.sqrt((1 + self.ror) ** 2 - self.b ** 2) / (self.a_rs * np.sqrt(1 - (self.b / self.a_rs) ** 2))
         return float(self.period / np.pi * np.arcsin(min(1.0, x)))
 
 
@@ -60,9 +64,14 @@ def _intensity(r: np.ndarray, u1: float, u2: float) -> np.ndarray:
     return 1 - u1 * (1 - mu) - u2 * (1 - mu) ** 2
 
 
-def relative_flux(t: np.ndarray, inj: Injection, supersample: int = 7) -> np.ndarray:
-    offsets = (np.arange(supersample) + 0.5) / supersample - 0.5
-    tt = (np.asarray(t, float)[:, None] + offsets[None, :] * LONG_CADENCE_DAYS).ravel()
+def relative_flux(t: np.ndarray, inj: Injection, supersample: int | None = None,
+                  cadence_days: float | None = None) -> np.ndarray:
+    if inj.a_rs <= 0 or inj.b < 0 or inj.b >= inj.a_rs:
+        raise ValueError(f"invalid geometry: b={inj.b}, a_rs={inj.a_rs}")
+    sub = inj.supersample if supersample is None else supersample
+    cad = inj.cadence_days if cadence_days is None else cadence_days
+    offsets = (np.arange(sub) + 0.5) / sub - 0.5
+    tt = (np.asarray(t, float)[:, None] + offsets[None, :] * cad).ravel()
     theta = 2 * np.pi * (tt - inj.t0) / inj.period
     cos_i = inj.b / inj.a_rs
     z = inj.a_rs * np.sqrt(np.sin(theta) ** 2 + (cos_i * np.cos(theta)) ** 2)
@@ -72,7 +81,7 @@ def relative_flux(t: np.ndarray, inj: Injection, supersample: int = 7) -> np.nda
     mean = 1 - inj.u1 / 3 - inj.u2 / 6
     drop = p ** 2 * _overlap(z, p) * _intensity(r, inj.u1, inj.u2) / mean
     flux = 1 - np.where(front, drop, 0.0)
-    return flux.reshape(len(t), supersample).mean(axis=1)
+    return flux.reshape(len(t), sub).mean(axis=1)
 
 
 def a_over_rs(period: float, radius: float, mass: float) -> float:
