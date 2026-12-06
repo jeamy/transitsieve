@@ -1,0 +1,55 @@
+"""`transitsieve controls`: the inverted and scrambled controls of the sample's stars, listed (implementation plan T3).
+
+For every star of the sample: an inverted control (`inv`) and one scrambled control in an order drawn from the named
+stream `scramble/<kic>` of the sample's master seed (`scr1`, `scr2` or `scr3`, as in the pilot plan: one of the three
+DR25 orders a star). Each is a `ControlItem` record keyed `<sample>/<kic>/<variant>`: the transform, the order, the
+stream and its entropy, and the star's DR25 files by SHA-256 from which the analysis builds it. The curves themselves
+are not written: the transforms are deterministic and run inside the analysis (`analyse --controls`).
+"""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from pathlib import Path
+
+from ..analysis.read import files_of
+from ..records import RecordStore
+from ..records.seeds import stream, stream_entropy
+from .transforms import ORDERS
+
+RECORD = "ControlItem"
+
+
+def order_of(master: int, kic: int) -> tuple[str, str, int]:
+    name = f"scramble/{kic}"
+    pick = sorted(ORDERS)[int(stream(master, name).integers(len(ORDERS)))]
+    return pick, name, stream_entropy(master, name)
+
+
+def cmd_controls(cache: Path, config: Path, sample_key: str = "sample-40") -> int:
+    master = tomllib.loads(config.read_text())["master_seed"]
+    store = RecordStore(cache / "records")
+    rec = store.get("Sample", sample_key)
+    if rec is None:
+        raise SystemExit("no sample: run `transitsieve fetch sample` first")
+    counts: dict[str, int] = {}
+    for s in rec.payload["stars"]:
+        kic = s["kic"]
+        files = [{"key": f["key"], "sha256": f["sha256"]} for f in files_of(store, kic, "dr25")]
+        if not files:
+            raise SystemExit(f"no DR25 files of {kic}: run `transitsieve fetch lc` first")
+        order, name, entropy = order_of(master, kic)
+        items = {"inv": {"transform": "invert", "after": "detrend"},
+                 order: {"transform": "scramble", "order": list(ORDERS[order]), "after": "normalize",
+                         "stream": name, "entropy": f"{entropy:064x}"}}
+        for variant, body in items.items():
+            store.put(RECORD, f"{sample_key}/{kic}/{variant}", {"kic": kic, "variant": variant, "source": files} | body)
+            counts[variant] = counts.get(variant, 0) + 1
+    print(json.dumps({"sample": sample_key, "stars": len(rec.payload["stars"]), "controls": counts}, sort_keys=True))
+    return 0
+
+
+def controls_of(store: RecordStore, sample_key: str = "sample-40") -> dict[tuple[int, str], dict]:
+    prefix = f"{sample_key}/"
+    return {(r.payload["kic"], r.payload["variant"]): r.payload for r in store.records(RECORD) if r.key.startswith(prefix)}

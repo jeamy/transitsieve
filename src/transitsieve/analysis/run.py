@@ -31,6 +31,9 @@ from .measure import measure
 from .read import Series, files_of, read_star
 
 
+CONTROL_VARIANTS = ("inv", "scr1", "scr2", "scr3")
+
+
 def load_method(path: Path) -> tuple[dict[str, Any], str]:
     raw = path.read_bytes()
     return tomllib.loads(raw.decode()), hashlib.sha256(raw).hexdigest()
@@ -44,9 +47,15 @@ def stellar_row(cache: Path, kic: int) -> dict[str, Any] | None:
     return _STELLAR.get(kic)
 
 
-def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None) -> dict[str, Any]:
-    """Everything after reading: the golden test runs this on its fixture."""
+def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None, control: str | None = None) -> dict[str, Any]:
+    """Everything after reading: the golden test runs this on its fixture. `control` names a T3 control: `scr1`-`scr3`
+    move the quarters after the normalization, `inv` inverts the detrended series before the search
+    (KSCI-19114-002, sections 2.3, 2.4)."""
+    from ..controls import transforms
+
     s = prep.normalize(s)
+    if control in transforms.ORDERS:
+        s = transforms.scramble(s, control)
     s, clipped = prep.clip_upward(s, method["preprocess"]["clip_sigma_upper"], method["preprocess"]["clip_iterations"])
     span = float(s.time.max() - s.time.min())
     p = search.plan(method, span, star)
@@ -55,6 +64,8 @@ def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | Non
     if "variability" in method:  # kepler-2 on; kepler-1's records have no such field
         flat, removed = variability.remove(s.time, flat, s.flux_err, s.quarter, p.durations, det["window_days"],
                                            method["variability"])
+    if control == "inv":
+        flat = transforms.invert(flat)
     t0 = time.process_time()
     found, passes = search.sieve(s.time, flat, s.flux_err, p, method)
     signals = [measure(s, flat, c, [o for o in found if o is not c], method) for c in found]
@@ -80,12 +91,24 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict
     name = method["name"]
     store = RecordStore(cache / "records")
     cpu0, wall0 = time.process_time(), time.time()
-    files = files_of(store, kic, variant)
+    control = None
+    if variant in CONTROL_VARIANTS:
+        from ..controls.run import controls_of
+
+        item = controls_of(store).get((kic, variant))
+        if item is None:
+            raise ValueError(f"no {variant} control of {kic}: run `transitsieve controls` first")
+        control = variant
+        files = files_of(store, kic, "dr25")
+        if [{"key": f["key"], "sha256": f["sha256"]} for f in files] != item["source"]:
+            raise ValueError(f"the DR25 files of {kic} differ from those its {variant} control lists")
+    else:
+        files = files_of(store, kic, variant)
     if not files:
         raise ValueError(f"no {variant} files of {kic} in the manifest")
     s, cuts = read_star(cache, files, method)
     star = stellar_row(cache, kic)
-    out = analyse_series(s, method, star)
+    out = analyse_series(s, method, star, control)
     key = f"{name}/{kic}/{variant}"
     cuts |= {"clipped_upward": out["clipped"], "detrend": out["detrend"]}
     states = [store.put("QualityCut", key, _round(cuts))]
@@ -95,6 +118,8 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict
     summary = {"method": sha, "inputs": s.files, "points": out["points"], "span_days": out["span_days"],
                "grid": out["grid"], "passes": out["passes"], "signals": len(out["signals"]),
                "star": {k: (star or {}).get(k) for k in ("radius", "mass")}}
+    if control:
+        summary["control"] = control
     states.append(store.put("StarAnalysis", key, _round(summary),
                             provenance={"cpu_s": round(cpu, 2), "search_cpu_s": round(out["search_cpu_s"], 2),
                                         "wall_s": round(time.time() - wall0, 2), "host": platform.node()}))
@@ -102,13 +127,24 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict
             "periods": out["grid"]["periods"], "new": "written" in states}
 
 
-def tasks_of(store: RecordStore, only: set[int] | None) -> list[tuple[int, str]]:
+def tasks_of(store: RecordStore, only: set[int] | None, controls: bool = False) -> list[tuple[int, str]]:
+    """The sample's stars with their variants; with `controls`, their T3 controls instead."""
     rec = store.get("Sample", "sample-40")
     if rec is None:
         raise SystemExit("no sample: run `transitsieve fetch sample` first")
+    listed = None
+    if controls:
+        from ..controls.run import controls_of
+
+        listed = sorted(controls_of(store))
+        if not listed:
+            raise SystemExit("no controls: run `transitsieve controls` first")
     out = []
     for s in rec.payload["stars"]:
         if only and s["kic"] not in only:
+            continue
+        if listed is not None:
+            out += [(k, v) for k, v in listed if k == s["kic"]]
             continue
         out.append((s["kic"], "dr25"))
         out += [(s["kic"], p) for p in s["products"] if p.startswith("inj")]
@@ -125,12 +161,13 @@ def done_of(store: RecordStore, method_name: str, sha: str) -> set[tuple[int, st
     return out
 
 
-def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[int] | None, *, replay: bool = False) -> int:
+def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[int] | None, *, replay: bool = False,
+                controls: bool = False) -> int:
     method, sha = load_method(method_path)
     store = RecordStore(cache / "records")
     store.put("MethodVersion", method["name"], {"name": method["name"], "sha256": sha, "config": method},
               provenance={"file": str(method_path)})
-    tasks = tasks_of(store, only)
+    tasks = tasks_of(store, only, controls)
     done = set() if replay else done_of(store, method["name"], sha)
     todo = [t for t in tasks if t not in done]
     cap = limits.max_workers()

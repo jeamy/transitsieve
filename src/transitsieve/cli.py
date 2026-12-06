@@ -1,6 +1,6 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
-So far `env`, `fetch` (T1) and `analyse` (T2);, `controls`, `dossiers`, `evaluate`, `rank-a`, `rank-b`, `batch run|resume|status`
+So far `env`, `fetch` (T1), `analyse` (T2) and `controls` (T3); `dossiers`, `evaluate`, `rank-a`, `rank-b`, `batch run|resume|status`
 and `replay` come with their milestones (implementation plan T1 to T8).
 """
 
@@ -37,7 +37,13 @@ def _analyse(a: argparse.Namespace) -> int:
     from .analysis import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
-    return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay)
+    return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls)
+
+
+def _controls(a: argparse.Namespace) -> int:
+    from .controls import run
+
+    return run.cmd_controls(a.cache, a.config)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -65,8 +71,13 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--method", type=Path, default=Path("config/method-kepler-1.toml"))
     an.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
     an.add_argument("--replay", action="store_true", help="analyse finished tasks again (the replay check)")
+    an.add_argument("--controls", action="store_true", help="the T3 controls (inverted, scrambled) instead of the stars")
     an.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
     an.set_defaults(run=_analyse)
+    co = commands.add_parser("controls", help="list the inverted and scrambled controls of the sample's stars")
+    co.add_argument("--cache", type=Path, default=Path("cache"))
+    co.add_argument("--config", type=Path, default=Path("config/sample-40.toml"))
+    co.set_defaults(run=_controls)
     args = parser.parse_args(argv)
     return args.run(args)
 
