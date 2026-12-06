@@ -1,0 +1,20 @@
+# The one style of every plot sheet (implementation plan T5). Fonts ship with matplotlib, so a sheet renders the same
+# bytes on every machine with the locked environment.
+font.family: DejaVu Sans
+font.size: 9
+axes.titlesize: 9
+axes.labelsize: 8.5
+xtick.labelsize: 7.5
+ytick.labelsize: 7.5
+axes.grid: True
+grid.color: "#d9d9d9"
+grid.linewidth: 0.5
+axes.edgecolor: "#555555"
+axes.linewidth: 0.6
+axes.formatter.useoffset: False
+axes.formatter.use_mathtext: False
+axes.prop_cycle: cycler("color", ["#1f4e9c", "#c0392b", "#2e8b57", "#7f7f7f"])
+lines.linewidth: 1.0
+figure.facecolor: white
+savefig.facecolor: white
+path.simplify: False

@@ -1,6 +1,6 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
-So far `env`, `fetch` (T1), `analyse` (T2) and `controls` (T3); `dossiers`, `evaluate`, `rank-a`, `rank-b`, `batch run|resume|status`
+So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3) and `dossiers` (T5); `evaluate`, `rank-a`, `rank-b`, `batch run|resume|status`
 and `replay` come with their milestones (implementation plan T1 to T8).
 """
 
@@ -46,6 +46,13 @@ def _controls(a: argparse.Namespace) -> int:
     return run.cmd_controls(a.cache, a.config, sample_key=a.sample)
 
 
+def _dossiers(a: argparse.Namespace) -> int:
+    from .blinding import run
+
+    only = {int(k) for k in a.stars.split(",")} if a.stars else None
+    return run.cmd_dossiers(a.cache, a.method, a.config, a.workers, only, batch=a.batch, sample_key=a.sample)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="transitsieve", description="A calibrated exoplanet transit search.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -80,6 +87,15 @@ def main(argv: list[str] | None = None) -> int:
     co.add_argument("--config", type=Path, default=Path("config/sample-40.toml"))
     co.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
     co.set_defaults(run=_controls)
+    do = commands.add_parser("dossiers", help="a pseudonymous dossier and plot sheet for every signal of a method")
+    do.add_argument("--cache", type=Path, default=Path("cache"))
+    do.add_argument("--method", type=Path, required=True)
+    do.add_argument("--config", type=Path, default=Path("config/sample-40.toml"), help="the file with the master seed")
+    do.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
+    do.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
+    do.add_argument("--batch", default="sample-40", help="the batch the pseudonyms belong to (default sample-40)")
+    do.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
+    do.set_defaults(run=_dossiers)
     args = parser.parse_args(argv)
     return args.run(args)
 
