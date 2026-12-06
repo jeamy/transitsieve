@@ -5,7 +5,8 @@ sample asks, the injected curves of INJ1/2/3 from the lines of NASA's wget scrip
 the primary header's FITS checksum, `KEPLERID`, `QUARTER`, `DATA_REL` 25 for DR25 files, and the light-curve table
 read to its end (a cut file fails there). The extensions' checksums are recorded, not required: in the DR25 files
 from MAST the LIGHTCURVE and APERTURE headers carry a CHECKSUM but no DATASUM, and astropy reports both as failed in
-every file checked (2026-12-06); the file's integrity rests on its length and SHA-256. `plan` lists every file and records the counts before anything is
+all 665 such files of the 40-star test (2026-12-06), while the 279 injected files from NASA pass in every HDU; the
+file's integrity rests on its length and SHA-256. `plan` lists every file and records the counts before anything is
 downloaded; `fetch` records what a byte or file limit left out.
 """
 
@@ -35,7 +36,7 @@ class Item:
     rel: str
     product: str
     kic: int
-    release: int | None  # DATA_REL the header must carry, None for the injected files (checked by KEPLERID only)
+    release: int | None  # DATA_REL the header must carry (25 for the DR25 files and the injected ones alike)
 
 
 _CHECKSUM = {0: "fails", 1: "ok", 2: "absent"}  # HDU.verify_checksum()
@@ -97,7 +98,7 @@ def plan(f: Fetcher, cache: Path, stars: list[dict[str, Any]]) -> list[Item]:
                 found = lines[run][kic]
                 if not found:
                     raise VerifyError(f"the INJ{run} script has no line for {kic}")
-                items += [Item(f"inj{run}/{kic}/{name}", url, f"inj{run}/{kic}/{name}", f"kplr_inj{run}_llc", kic, None)
+                items += [Item(f"inj{run}/{kic}/{name}", url, f"inj{run}/{kic}/{name}", f"kplr_inj{run}_llc", kic, 25)
                           for _, name, url in found]
     return items
 

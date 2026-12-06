@@ -112,7 +112,7 @@ class FakeArchive:
                 return 200, self.changed[url]
             if m.group(3).startswith("INJECTED"):
                 import gzip
-                return 200, gzip.compress(lc_bytes(kic, q, data_rel=None), mtime=0)
+                return 200, gzip.compress(lc_bytes(kic, q), mtime=0)
             return 200, lc_bytes(kic, q, data_rel=24 if url in self.wrong_release else 25)
         return 404, b""
 

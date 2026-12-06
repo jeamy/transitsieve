@@ -12,7 +12,9 @@ The plans are in the phi-spaces repository:
 
 Where the two disagree, the pilot plan's science wins.
 
-**State:** T0 (repository and environment). No stage runs yet.
+**State:** T0 (environment), T4 (records) and T1 (archive worker) done. `transitsieve fetch catalogs --scripts`,
+`fetch sample`, `fetch lc`, `fetch verify` fetch the target lists and the 40-star test sample with its light curves
+into `cache/`; analysis (T2) is next.
 
 ## Environment
 
