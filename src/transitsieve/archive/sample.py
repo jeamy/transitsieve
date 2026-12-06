@@ -105,3 +105,22 @@ def sample_record(master: int, drawn: list[Drawn]) -> dict[str, Any]:
                   "rest": REST},
         "stars": [{"kic": d.kic, "products": d.products} for d in sorted(drawn, key=lambda d: d.kic)],
     }
+
+
+def host_rows(kics: list[int], *, koi: list[dict], inj1: list[dict], inj2: list[dict], inj3: list[dict],
+              eb: list[dict]) -> dict[int, dict[str, Any]]:
+    """Every catalogue row on each sampled star, for the sealed ledger (`HostRows`): all its KOIs, its EB entry, its
+    INJ1/2/3 rows (INJ3 has two per star: the primary and secondary eclipse, one period). The pilot plan asks that a
+    real planet or binary already on an injection host be labelled apart from the injected train; `real_on_host`
+    marks those stars, and the evaluator (T6) matches the trains by period and epoch."""
+    want = set(kics)
+    out: dict[int, dict[str, Any]] = {k: {"koi": [], "eb": [], "inj1": [], "inj2": [], "inj3": []} for k in want}
+    for name, rows, kic_of in (("koi", koi, "kepid"), ("eb", eb, "KIC"), ("inj1", inj1, "KIC_ID"),
+                               ("inj2", inj2, "KIC_ID"), ("inj3", inj3, "KIC_ID")):
+        for r in rows:
+            if r[kic_of] in want:
+                out[r[kic_of]][name].append(r)
+    for rows in out.values():
+        injected = any(rows[f"inj{n}"] for n in (1, 2, 3))
+        rows["real_on_host"] = injected and bool(rows["koi"] or rows["eb"])
+    return out

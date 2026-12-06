@@ -57,7 +57,11 @@ def cmd_sample(cache: Path, config: Path) -> int:
     counts: dict[str, int] = {}
     for d in drawn:
         counts[d.stratum] = counts.get(d.stratum, 0) + 1
-    _say(sample=SAMPLE_KEY, state=state, stars=len(drawn), files_per_product={p: sum(p in d.products for d in drawn)
+    hosts = sample.host_rows([d.kic for d in drawn], koi=read("koi"), eb=catalogs.read_villanova(catalogs.catalog_path(cache, "eb")),
+                             **{f"inj{n}": catalogs.read_plti(catalogs.catalog_path(cache, f"inj{n}")) for n in (1, 2, 3)})
+    for kic, rows in hosts.items():
+        sealed.put("HostRows", f"{SAMPLE_KEY}/{kic}", rows)
+    _say(sample=SAMPLE_KEY, state=state, real_on_injection_host=sum(r["real_on_host"] for r in hosts.values()), stars=len(drawn), files_per_product={p: sum(p in d.products for d in drawn)
                                                                                for p in ("dr25-llc", "inj1", "inj2", "inj3")})
     print(f"strata (sealed, shown here once for the operator): {json.dumps(counts, sort_keys=True)}", file=sys.stderr)
     return 0

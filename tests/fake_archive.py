@@ -7,6 +7,7 @@ their checksums. The fake counts requests, the downloads running at once, and ca
 
 from __future__ import annotations
 
+import functools
 import io
 import re
 import threading
@@ -22,6 +23,7 @@ from transitsieve.archive import sources
 QUARTERS = {1: "2009166043257", 2: "2009259160929", 3: "2009350155506", 4: "2010078095331"}
 
 
+@functools.cache  # astropy dates each CHECKSUM card to the second: a file is made once, as an archive's file is fixed
 def lc_bytes(kic: int, quarter: int, *, data_rel: int | None = 25, rows: int = 50) -> bytes:
     h = fits.Header()
     h["TELESCOP"] = "Kepler"

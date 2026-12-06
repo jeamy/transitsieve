@@ -241,3 +241,12 @@ def test_checks_in_parallel_threads_report_only_their_own_file(tmp_path):
     with ThreadPoolExecutor(8) as pool:
         got = list(pool.map(lambda p: check(p)["checksum"]["LIGHTCURVE"], paths * 3))
     assert got == ["ok" if i % 2 == 0 else "fails" for i in range(40)] * 3
+
+
+def test_host_rows_keep_every_row_and_mark_real_signals_on_injection_hosts():
+    koi = [{"kepid": 5, "koi_period": 3.0}, {"kepid": 5, "koi_period": 9.0}, {"kepid": 6, "koi_period": 4.0}]
+    inj3 = [{"KIC_ID": 6, "i_period": 2.0, "i_epoch": 1.0}, {"KIC_ID": 6, "i_period": 2.0, "i_epoch": 2.0}]
+    rows = sample.host_rows([5, 6, 7], koi=koi, inj1=[{"KIC_ID": 7, "i_period": 1.0}], inj2=[], inj3=inj3, eb=[])
+    assert len(rows[5]["koi"]) == 2 and not rows[5]["real_on_host"]  # a KOI host without an injection
+    assert len(rows[6]["inj3"]) == 2 and rows[6]["real_on_host"]  # both eclipses, and a real KOI on the host
+    assert not rows[7]["real_on_host"]
