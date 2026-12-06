@@ -2,8 +2,10 @@
 
 Per star the DR25 long-cadence files from MAST (its directory listing names them, one per quarter) and, where the
 sample asks, the injected curves of INJ1/2/3 from the lines of NASA's wget scripts. Every file passes `check_fits`:
-the FITS checksums where the file has them, `KEPLERID`, `QUARTER`, `DATA_REL` 25 for DR25 files, and the light-curve
-table read to its end (a cut file fails there). `plan` lists every file and records the counts before anything is
+the primary header's FITS checksum, `KEPLERID`, `QUARTER`, `DATA_REL` 25 for DR25 files, and the light-curve table
+read to its end (a cut file fails there). The extensions' checksums are recorded, not required: in the DR25 files
+from MAST the LIGHTCURVE and APERTURE headers carry a CHECKSUM but no DATASUM, and astropy reports both as failed in
+every file checked (2026-12-06); the file's integrity rests on its length and SHA-256. `plan` lists every file and records the counts before anything is
 downloaded; `fetch` records what a byte or file limit left out.
 """
 
@@ -46,15 +48,16 @@ def check_fits(kic: int, release: int | None):
                     h = hdul[0].header
                     table = hdul[1]
                     _ = table.data  # read to the end: a cut file fails here
+                    names = [hdu.name for hdu in hdul]
                     facts = {"quarter": h.get("QUARTER"), "data_rel": h.get("DATA_REL"),
-                             "rows": int(table.header.get("NAXIS2", 0)),
-                             "checksum": "ok" if "CHECKSUM" in h else "absent"}
+                             "rows": int(table.header.get("NAXIS2", 0))}
                     found = h.get("KEPLERID")
             except (OSError, ValueError, IndexError, EOFError) as e:
                 raise VerifyError(f"{path.name}: not a readable light curve ({e})") from e
-        bad = [str(w.message) for w in caught if "checksum" in str(w.message).lower() or "datasum" in str(w.message).lower()]
-        if bad:
-            raise VerifyError(f"{path.name}: {bad[0]}")
+        failed = {m.group(1) for w in caught if (m := re.search(r"verification failed for HDU \('([^']*)'", str(w.message)))}
+        if "PRIMARY" in failed:
+            raise VerifyError(f"{path.name}: the primary header's checksum fails")
+        facts["checksum"] = {n: ("fails" if n in failed else "ok") for n in names}
         if found != kic:
             raise VerifyError(f"{path.name}: KEPLERID {found}, expected {kic}")
         if facts["quarter"] is None:

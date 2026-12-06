@@ -87,7 +87,8 @@ def test_the_plan_counts_every_file_before_fetching_and_each_passes_its_header_c
     results = lightcurves.fetch(f, items)
     assert {r.state for r in results} == {"fetched"}
     facts = {r.key: r.record["facts"] for r in results}
-    assert facts[f"lc/13/kplr000000013-{QUARTERS[4]}_llc.fits"] == {"quarter": 4, "data_rel": 25, "rows": 50, "checksum": "ok"}
+    assert facts[f"lc/13/kplr000000013-{QUARTERS[4]}_llc.fits"] == {"quarter": 4, "data_rel": 25, "rows": 50,
+                                                                    "checksum": {"PRIMARY": "ok", "LIGHTCURVE": "ok"}}
     assert facts[f"inj1/13/kplr000000013-{QUARTERS[2]}_INJECTED-inj1_llc.fits.gz"]["quarter"] == 2
     assert not list(cache.rglob("*.part"))
 
@@ -211,3 +212,16 @@ def test_the_public_sample_record_carries_no_stratum():
     for word in ("planet", "inj1-anchor", "quiet", "field", "confirmed", "Expected_MES", "stratum"):
         assert word not in text
     assert record["split"] == "development"
+
+
+def test_a_damaged_primary_header_is_refused_and_a_damaged_extension_header_recorded(tmp_path):
+    from fake_archive import lc_bytes
+    good = lc_bytes(7, 3)
+    ext = good.replace(b"PDCSAP_FLUX", b"PDCSAP_FLUY", 1)  # in the LIGHTCURVE header, its checksum not updated
+    prim = good.replace(b"'Kepler  '", b"'Keplex  '", 1)
+    check = lightcurves.check_fits(7, 25)
+    (tmp_path / "ext.fits").write_bytes(ext)
+    assert check(tmp_path / "ext.fits")["checksum"] == {"PRIMARY": "ok", "LIGHTCURVE": "fails"}
+    (tmp_path / "prim.fits").write_bytes(prim)
+    with pytest.raises(VerifyError, match="primary header"):
+        check(tmp_path / "prim.fits")
