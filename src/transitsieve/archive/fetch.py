@@ -39,7 +39,8 @@ Check = Callable[[Path], dict[str, Any]]
 
 
 def client(**kw) -> httpx.Client:
-    return httpx.Client(headers={"user-agent": USER_AGENT}, timeout=httpx.Timeout(60.0, connect=20.0),
+    # identity: the cache holds the archive's bytes, and Content-Length counts them (TAP compresses unless told not to)
+    return httpx.Client(headers={"user-agent": USER_AGENT, "accept-encoding": "identity"}, timeout=httpx.Timeout(60.0, connect=20.0),
                         follow_redirects=True, **kw)
 
 
@@ -152,15 +153,17 @@ class Fetcher:
                 raise _Retry(f"HTTP {r.status_code}")
             if r.status_code != 200:
                 raise VerifyError(f"{url}: HTTP {r.status_code}")
-            # the bytes as sent (iter_raw: no transfer decoding), so Content-Length and the digest are the server's
+            # the file's bytes: as sent when the server honours `identity` (then Content-Length counts them), decoded
+            # when it compresses anyway (then Content-Length counts the compressed bytes and is not checked)
+            encoded = r.headers.get("content-encoding", "identity").lower() != "identity"
             announced = r.headers.get("content-length")
-            announced = int(announced) if announced else None
+            announced = int(announced) if announced and not encoded else None
             if not self.limits.admit(announced):
                 return None
             admitted.append(announced)
             h, n = hashlib.sha256(), 0
             with open(part, "wb") as fh:
-                for chunk in r.iter_raw(1 << 20):
+                for chunk in (r.iter_bytes(1 << 20) if encoded else r.iter_raw(1 << 20)):
                     fh.write(chunk)
                     h.update(chunk)
                     n += len(chunk)

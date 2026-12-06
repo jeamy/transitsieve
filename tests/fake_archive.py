@@ -58,6 +58,7 @@ class FakeArchive:
         self.active = self.peak = 0
         self._lock = threading.Lock()
         self.token = "tok123"
+        self.compress_tap = False  # the real TAP server gzips its answer unless asked for identity
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -136,8 +137,12 @@ class FakeArchive:
                 yield half
                 raise httpx.ReadError("connection reset", request=request)
             return httpx.Response(status, headers={"content-length": str(len(data))}, stream=_Stream(broken()))
+        headers = {}
+        if self.compress_tap and url.startswith(sources.TAP):
+            import gzip
+            data, headers = gzip.compress(data), {"content-encoding": "gzip"}
         # a streamed body, as from the network (a Response built from bytes counts as read already)
-        return httpx.Response(status, headers={"content-length": str(len(data))}, stream=_Stream(iter([data])))
+        return httpx.Response(status, headers={"content-length": str(len(data)), **headers}, stream=_Stream(iter([data])))
 
 
 class _Stream(httpx.SyncByteStream):

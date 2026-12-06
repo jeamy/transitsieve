@@ -57,6 +57,14 @@ def test_catalogs_are_fetched_checked_recorded_and_then_reused(setup):
     assert catalogs.read_tap_csv(catalogs.catalog_path(cache, "koi"))[0]["koi_period"] == 3.5
 
 
+def test_a_compressed_answer_is_stored_decoded(setup):
+    fake, http, store, cache = setup
+    fake.compress_tap = True
+    r = fetcher(store, cache, http).fetch("catalog/koi", "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+kepid+from+Q1_Q17_DR25_KOI",
+                                          "catalogs/koi.csv", product="koi", version="DR25", check=catalogs._csv_check("kepid", 1))
+    assert r.path.read_bytes().startswith(b"kepid,") and r.record["bytes"] == r.path.stat().st_size
+
+
 def stars():
     return [{"kic": 11, "products": ["dr25-llc"]}, {"kic": 12, "products": ["dr25-llc"]},
             {"kic": 13, "products": ["dr25-llc", "inj1"]}]
