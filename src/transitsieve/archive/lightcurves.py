@@ -12,7 +12,6 @@ downloaded; `fetch` records what a byte or file limit left out.
 from __future__ import annotations
 
 import re
-import warnings
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,25 +38,26 @@ class Item:
     release: int | None  # DATA_REL the header must carry, None for the injected files (checked by KEPLERID only)
 
 
+_CHECKSUM = {0: "fails", 1: "ok", 2: "absent"}  # HDU.verify_checksum()
+
+
 def check_fits(kic: int, release: int | None):
     def check(path: Path) -> dict[str, Any]:
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            try:
-                with fits.open(path, checksum=True, memmap=False) as hdul:
-                    h = hdul[0].header
-                    table = hdul[1]
-                    _ = table.data  # read to the end: a cut file fails here
-                    names = [hdu.name for hdu in hdul]
-                    facts = {"quarter": h.get("QUARTER"), "data_rel": h.get("DATA_REL"),
-                             "rows": int(table.header.get("NAXIS2", 0))}
-                    found = h.get("KEPLERID")
-            except (OSError, ValueError, IndexError, EOFError) as e:
-                raise VerifyError(f"{path.name}: not a readable light curve ({e})") from e
-        failed = {m.group(1) for w in caught if (m := re.search(r"verification failed for HDU \('([^']*)'", str(w.message)))}
-        if "PRIMARY" in failed:
+        # each header's checksum asked of astropy directly: its warnings would cross the four download threads
+        # (warnings.catch_warnings is process-wide), and a fact must not depend on what another thread read
+        try:
+            with fits.open(path, checksum=False, memmap=False) as hdul:
+                h = hdul[0].header
+                table = hdul[1]
+                _ = table.data  # read to the end: a cut file fails here
+                sums = {hdu.name: _CHECKSUM[hdu.verify_checksum()] for hdu in hdul}
+                facts = {"quarter": h.get("QUARTER"), "data_rel": h.get("DATA_REL"),
+                         "rows": int(table.header.get("NAXIS2", 0)), "checksum": sums}
+                found = h.get("KEPLERID")
+        except (OSError, ValueError, IndexError, EOFError) as e:
+            raise VerifyError(f"{path.name}: not a readable light curve ({e})") from e
+        if sums.get("PRIMARY") == "fails":
             raise VerifyError(f"{path.name}: the primary header's checksum fails")
-        facts["checksum"] = {n: ("fails" if n in failed else "ok") for n in names}
         if found != kic:
             raise VerifyError(f"{path.name}: KEPLERID {found}, expected {kic}")
         if facts["quarter"] is None:

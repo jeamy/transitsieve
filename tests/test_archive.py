@@ -225,3 +225,19 @@ def test_a_damaged_primary_header_is_refused_and_a_damaged_extension_header_reco
     (tmp_path / "prim.fits").write_bytes(prim)
     with pytest.raises(VerifyError, match="primary header"):
         check(tmp_path / "prim.fits")
+
+
+def test_checks_in_parallel_threads_report_only_their_own_file(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from fake_archive import lc_bytes
+    paths = []
+    for i in range(40):
+        b = lc_bytes(7, 3, rows=2000)
+        if i % 2:
+            b = b.replace(b"PDCSAP_FLUX", b"PDCSAP_FLUY", 1)
+        paths.append(tmp_path / f"{i}.fits")
+        paths[-1].write_bytes(b)
+    check = lightcurves.check_fits(7, 25)
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(lambda p: check(p)["checksum"]["LIGHTCURVE"], paths * 3))
+    assert got == ["ok" if i % 2 == 0 else "fails" for i in range(40)] * 3
