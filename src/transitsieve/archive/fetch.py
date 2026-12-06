@@ -26,6 +26,7 @@ from typing import Any
 import httpx
 
 from ..records import RecordStore
+from ..records.store import _fsync_dir
 
 MANIFEST = "ManifestItem"
 USER_AGENT = "transitsieve/0.1 (archive worker)"
@@ -71,8 +72,16 @@ class Limits:
             self.bytes += size or 0
             return True
 
+    def add_streamed(self, delta: int) -> bool:
+        """Counts decoded bytes when Content-Length did not announce them up front."""
+        with self._lock:
+            if self.max_bytes is not None and self.bytes + delta > self.max_bytes:
+                return False
+            self.bytes += delta
+            return True
+
     def release(self, size: int | None) -> None:
-        """Gives back an admission whose download failed and is tried again."""
+        """Gives back an admission whose download failed or was stopped by a limit."""
         with self._lock:
             self.files -= 1
             self.bytes -= size or 0
@@ -115,7 +124,8 @@ class Fetcher:
                 pass  # damaged in the cache: fetched again below, and must match its record
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_name(path.name + ".part")
-        for attempt in range(self.retries + 1):
+        got = None
+        for attempt in range(max(0, self.retries) + 1):
             admitted: list[int | None] = []
             try:
                 got = self._download(url, part, data, prepare, admitted)
@@ -124,7 +134,7 @@ class Fetcher:
                 part.unlink(missing_ok=True)
                 for size in admitted:
                     self.limits.release(size)
-                if attempt == self.retries:
+                if attempt >= max(0, self.retries):
                     raise RuntimeError(f"{url}: {e}") from e
                 self.sleep(2.0 * (attempt + 1))
         if got is None:
@@ -134,8 +144,10 @@ class Fetcher:
             facts = self._verify(part, size, check)
         except VerifyError:
             part.unlink(missing_ok=True)
+            self.limits.release(size)
             raise
         os.replace(part, path)
+        _fsync_dir(path.parent)
         payload = {"url": url, "product": product, "version": version, "path": rel, "bytes": size, "sha256": sha,
                    "facts": facts, **({"request": request} if request else {})}
         provenance = {"fetched": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -160,20 +172,27 @@ class Fetcher:
             announced = int(announced) if announced and not encoded else None
             if not self.limits.admit(announced):
                 return None
-            admitted.append(announced)
-            h, n = hashlib.sha256(), 0
+            admitted.append(announced if announced is not None else 0)
+            h, n, limited = hashlib.sha256(), 0, False
             with open(part, "wb") as fh:
                 for chunk in (r.iter_bytes(1 << 20) if encoded else r.iter_raw(1 << 20)):
+                    if announced is None:
+                        if not self.limits.add_streamed(len(chunk)):
+                            limited = True
+                            break
+                        admitted[0] = (admitted[0] or 0) + len(chunk)
                     fh.write(chunk)
                     h.update(chunk)
                     n += len(chunk)
-                fh.flush()
-                os.fsync(fh.fileno())
+                if not limited:
+                    fh.flush()
+                    os.fsync(fh.fileno())
+            if limited:
+                part.unlink(missing_ok=True)
+                self.limits.release(admitted.pop())
+                return None
             if announced is not None and n != announced:
                 raise _Retry(f"{n} bytes of {announced}")
-            if announced is None:
-                with self.limits._lock:
-                    self.limits.bytes += n
             return n, h.hexdigest(), {k.lower(): v for k, v in r.headers.items()}
 
     @staticmethod

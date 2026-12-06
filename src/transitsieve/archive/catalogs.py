@@ -113,6 +113,14 @@ def fetch_catalogs(f: Fetcher, *, scripts: bool = False) -> list:
 # readers of the cached files
 
 
+STRING_COLUMNS = frozenset({"st_quarters", "kepoi_name", "kepler_name", "koi_disposition", "koi_pdisposition", "st_delivname"})
+
+
+def _string(v: str) -> str | None:
+    v = v.strip().strip('"')
+    return None if v in ("", "null") else v
+
+
 def _number(v: str) -> Any:
     v = v.strip().strip('"')
     if v in ("", "null"):
@@ -128,7 +136,7 @@ def _number(v: str) -> Any:
 
 def read_tap_csv(path: Path) -> list[dict[str, Any]]:
     with open(path, newline="", encoding="utf-8") as fh:
-        return [{k: _number(v) for k, v in row.items()} for row in csv.DictReader(fh)]
+        return [{k: _string(v) if k in STRING_COLUMNS else _number(v) for k, v in row.items()} for row in csv.DictReader(fh)]
 
 
 def read_plti(path: Path) -> list[dict[str, Any]]:
@@ -150,10 +158,18 @@ def read_plti(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _villanova_cell(k: str, v: str) -> Any:
+    # Villanova encodes missing numeric values (morph, bjd0, errors, Teff, magnitudes) as -1 / -1.0000
+    val = _number(v)
+    if k != "KIC" and isinstance(val, (int, float)) and val < 0:
+        return None
+    return val
+
+
 def read_villanova(path: Path) -> list[dict[str, Any]]:
     lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("##")]
     header = lines[0].lstrip("#").rstrip(",").split(",")
-    return [{k: _number(v) for k, v in zip(header, line.rstrip(",").split(","))} for line in lines[1:]]
+    return [{k: _villanova_cell(k, v) for k, v in zip(header, line.rstrip(",").split(","))} for line in lines[1:]]
 
 
 WGET = re.compile(r"^wget -O (\S+) (\S+)")

@@ -6,6 +6,7 @@ Under `--cache` (persistent, never /tmp): `catalogs/`, `lc/<kic>/`, `inj<run>/<k
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import tomllib
@@ -68,17 +69,19 @@ def cmd_sample(cache: Path, config: Path) -> int:
 
 
 def cmd_lc(cache: Path, max_gb: float | None, max_files: int | None) -> int:
+    if (max_gb is not None and max_gb < 0) or (max_files is not None and max_files < 0):
+        raise SystemExit("--max-gb and --max-files must be non-negative")
     store = _store(cache)
     rec = store.get("Sample", SAMPLE_KEY)
     if rec is None:
         raise SystemExit("no sample: run `transitsieve fetch sample` first")
-    run = f"{SAMPLE_KEY}/{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
-    limits = Limits(max_bytes=int(max_gb * 1e9) if max_gb else None, max_files=max_files)
+    run = f"{SAMPLE_KEY}/{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')}"
+    limits = Limits(max_bytes=int(max_gb * 1e9) if max_gb is not None else None, max_files=max_files)
     with client() as http:
-        f = Fetcher(cache, store, http, limits=limits)
-        items = lightcurves.plan(f, cache, rec.payload["stars"])
+        items = lightcurves.plan(Fetcher(cache, store, http), cache, rec.payload["stars"])
         lightcurves.record_plan(store, SAMPLE_KEY, items)
         _say(planned=len(items), stars=len({i.kic for i in items}))
+        f = Fetcher(cache, store, http, limits=limits)
         results = lightcurves.fetch(f, items)
     states: dict[str, int] = {}
     for r in results:
@@ -88,16 +91,45 @@ def cmd_lc(cache: Path, max_gb: float | None, max_files: int | None) -> int:
     return 0
 
 
+def _product_name(p: str) -> str:
+    return "kplr_llc" if p == "dr25-llc" else f"kplr_{p}_llc"
+
+
 def cmd_verify(cache: Path) -> int:
-    """Every manifest item against its file: length and SHA-256 (the checks ran when it was fetched)."""
+    """Every manifest item against its file, every planned light curve present, and every T1 record verified."""
     store, bad = _store(cache), []
-    n = 0
-    for r in store.records("ManifestItem"):
-        n += 1
+    manifest = list(store.records("ManifestItem"))
+    by_key = {r.key: r for r in manifest}
+    for r in manifest:
         p = cache / r.payload["path"]
         if not p.exists() or p.stat().st_size != r.payload["bytes"] or sha256_of(p) != r.payload["sha256"]:
             bad.append(r.key)
-    for t in ("ManifestItem", "Sample", "SplitAssignment", "FetchPlan"):
+    for s in store.records("Sample"):
+        for k, sha in s.payload.get("catalogs", {}).items():
+            m = by_key.get(f"catalog/{k}")
+            if m is None or m.payload["sha256"] != sha:
+                bad.append(f"catalog/{k}")
+    missing = 0
+    for plan_rec in store.records("FetchPlan"):
+        sample_rec = store.get("Sample", plan_rec.key)
+        allowed = ({(st["kic"], _product_name(p)) for st in sample_rec.payload["stars"] for p in st["products"]}
+                   if sample_rec else None)
+        products = set(plan_rec.payload["per_product"])
+        present = sorted(
+            r.key for r in manifest
+            if r.payload.get("product") in products
+            and (allowed is None or (int(r.key.split("/")[1]), r.payload["product"]) in allowed)
+        )
+        keys_sha = hashlib.sha256("\n".join(present).encode()).hexdigest()
+        if len(present) < plan_rec.payload["files"]:
+            missing += plan_rec.payload["files"] - len(present)
+        elif keys_sha != plan_rec.payload["keys_sha256"]:
+            bad.append(f"FetchPlan/{plan_rec.key}")
+    for t in ("Environment", "ManifestItem", "Sample", "SplitAssignment", "FetchPlan", "Truncation"):
         store.verify(t)
-    _say(items=n, bad=len(bad), first_bad=bad[:5])
-    return 1 if bad else 0
+    if (cache / "sealed").exists():
+        sealed = SealedLedger(cache / "sealed")
+        for t in ("SampleLabel", "HostRows"):
+            sealed.verify(t)
+    _say(items=len(manifest), bad=len(bad), missing=missing, first_bad=bad[:5])
+    return 1 if (bad or missing) else 0

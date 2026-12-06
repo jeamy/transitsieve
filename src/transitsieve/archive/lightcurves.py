@@ -89,6 +89,8 @@ def plan(f: Fetcher, cache: Path, stars: list[dict[str, Any]]) -> list[Item]:
         if "dr25-llc" in s["products"]:
             listing = f.fetch(f"listing/{kic}", sources.lc_dir(kic), f"lc/{kic}/listing.html",
                               product="MAST directory listing", version="DR25", check=_listing_check(kic))
+            if listing.state not in ("fetched", "reused"):
+                raise VerifyError(f"listing/{kic}: not available ({listing.state})")
             names = sorted({m.group(1) for m in LLC.finditer(listing.path.read_text(errors="replace"))
                             if int(m.group(2)) == kic})
             items += [Item(f"lc/{kic}/{n}", sources.lc_dir(kic) + n, f"lc/{kic}/{n}", "kplr_llc", kic, 25)

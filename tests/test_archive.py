@@ -250,3 +250,102 @@ def test_host_rows_keep_every_row_and_mark_real_signals_on_injection_hosts():
     assert len(rows[5]["koi"]) == 2 and not rows[5]["real_on_host"]  # a KOI host without an injection
     assert len(rows[6]["inj3"]) == 2 and rows[6]["real_on_host"]  # both eclipses, and a real KOI on the host
     assert not rows[7]["real_on_host"]
+
+
+def test_st_quarters_keeps_leading_zeros_and_villanova_sentinels_become_none(tmp_path):
+    csv_path = tmp_path / "stellar.csv"
+    csv_path.write_text("kepid,st_quarters,ntce\n7367501,00011111111111111,0\n7367502,null,\n", encoding="utf-8")
+    got = catalogs.read_tap_csv(csv_path)
+    assert got[0] == {"kepid": 7367501, "st_quarters": "00011111111111111", "ntce": 0}
+    assert isinstance(got[0]["st_quarters"], str) and len(got[0]["st_quarters"]) == 17
+    assert got[1] == {"kepid": 7367502, "st_quarters": None, "ntce": None}
+
+    eb_path = tmp_path / "eb.csv"
+    eb_path.write_text(
+        "##\n## Kepler Eclipsing Binary Catalog\n#KIC,period,bjd0,morph,Teff,SC,\n"
+        "7881722,0.953,-1.0000,-1.00,-1.0000,False,\n"
+        "4928119,44.64,55000.1,0.00,5800.0,True,\n",
+        encoding="utf-8",
+    )
+    ebs = catalogs.read_villanova(eb_path)
+    assert ebs[0] == {"KIC": 7881722, "period": 0.953, "bjd0": None, "morph": None, "Teff": None, "SC": "False"}
+    assert ebs[1] == {"KIC": 4928119, "period": 44.64, "bjd0": 55000.1, "morph": 0.0, "Teff": 5800.0, "SC": "True"}
+
+
+def test_sample_filters_reject_missing_values_and_accept_zero_morph():
+    rows = catalog_rows()
+    rows["eb"] = [
+        {"KIC": 120, "period": 2.0, "morph": None},
+        {"KIC": 121, "period": 3.0, "morph": -1.0},
+        {"KIC": 122, "period": 4.0, "morph": 0.0},
+    ]
+    koi_or_eb = {r["kepid"] for r in rows["koi"]} | {r["KIC"] for r in rows["eb"]}
+    quiet_kic = None
+    for s in rows["stellar"]:
+        if s["kepid"] not in koi_or_eb and s["st_quarters"] == FULL:
+            if quiet_kic is None:
+                quiet_kic = s["kepid"]
+                s["ntce"] = 0
+            else:
+                s["ntce"] = None
+    rows["inj1"].append({"KIC_ID": 215, "i_period": 5.0, "N_Transit": 4.0, "EB_injection": 0,
+                         "Offset_from_source": 0, "Expected_MES": None})
+    rows["stellar"].append({"kepid": 215, "st_quarters": FULL, "nkoi": 0, "ntce": 1})
+
+    drawn = sample.draw(master=5, **rows)
+    by_stratum = {d.stratum: d for d in drawn if d.stratum in ("eb", "quiet")}
+    assert by_stratum["eb"].kic == 122 and by_stratum["eb"].row["morph"] == 0.0
+    assert by_stratum["quiet"].kic == quiet_kic and by_stratum["quiet"].row["ntce"] == 0
+    assert all(d.row.get("Expected_MES") is not None for d in drawn if d.stratum.startswith("inj1"))
+
+
+def test_streamed_download_enforces_max_bytes_and_releases_admission(setup):
+    fake, http, store, cache = setup
+    fake.compress_tap = True
+    limits = Limits(max_bytes=10)
+    f = fetcher(store, cache, http, limits=limits)
+    r = f.fetch("catalog/koi", "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+kepid+from+Q1_Q17_DR25_KOI",
+                "catalogs/koi.csv", product="koi", version="DR25", check=catalogs._csv_check("kepid", 1))
+    assert r.state == "limited"
+    assert limits.files == 0 and limits.bytes == 0
+    assert not r.path.exists() and not list(cache.rglob("*.part"))
+    assert store.get("ManifestItem", "catalog/koi") is None
+
+
+def test_cmd_lc_limits_preserve_listings_and_cmd_verify_checks_completeness(setup, monkeypatch):
+    from transitsieve.archive import run as archive_run
+    from transitsieve.records.sealed import SealedLedger
+
+    fake, _, store, cache = setup
+    monkeypatch.setattr(archive_run, "client", lambda: httpx.Client(transport=fake.transport()))
+    with archive_run.client() as c:
+        catalogs.fetch_catalogs(fetcher(store, cache, c), scripts=True)
+    store.put("Sample", archive_run.SAMPLE_KEY, {"stars": stars(), "catalogs": {
+        k: store.get("ManifestItem", f"catalog/{k}").payload["sha256"]
+        for k in ("koi", "stellar", "inj1-plti", "inj2-plti", "inj3-plti", "villanova-eb")
+    }})
+    sealed = SealedLedger(cache / "sealed")
+    for st in stars():
+        sealed.put("SampleLabel", f"{archive_run.SAMPLE_KEY}/{st['kic']}", {"stratum": "field", "row": {}})
+        sealed.put("HostRows", f"{archive_run.SAMPLE_KEY}/{st['kic']}", {"real_on_host": False})
+
+    with pytest.raises(SystemExit):
+        archive_run.cmd_lc(cache, max_gb=-1.0, max_files=None)
+    with pytest.raises(SystemExit):
+        archive_run.cmd_lc(cache, max_gb=None, max_files=-1)
+
+    # Fresh cache (no MAST listings cached yet) with --max-gb 0: listings still load, 0 FITS files fetched
+    assert archive_run.cmd_lc(cache, max_gb=0.0, max_files=None) == 0
+    assert store.get("FetchPlan", archive_run.SAMPLE_KEY).payload["files"] == 13
+    assert all(store.get("ManifestItem", f"listing/{st['kic']}") is not None for st in stars())
+    assert archive_run.cmd_verify(cache) == 1  # all 13 planned light curves still missing
+
+    # --max-files 4 fetches 4 FITS light curves (listings do not consume the budget), verify still reports incomplete
+    assert archive_run.cmd_lc(cache, max_gb=None, max_files=4) == 0
+    lc_items = [r for r in store.records("ManifestItem") if r.key.startswith(("lc/", "inj1/"))]
+    assert len(lc_items) == 4
+    assert archive_run.cmd_verify(cache) == 1
+
+    # Unrestricted resume fetches the remaining 9 files; verify now passes
+    assert archive_run.cmd_lc(cache, max_gb=None, max_files=None) == 0
+    assert archive_run.cmd_verify(cache) == 0

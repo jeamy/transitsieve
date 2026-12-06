@@ -76,20 +76,22 @@ def draw(*, master: int, koi: list[dict], stellar: list[dict], inj1: list[dict],
 
     kepid, kic = (lambda r: r["kepid"]), (lambda r: r["KIC_ID"])
     confirmed = lambda r: (r["koi_disposition"] == "CONFIRMED" and _in_range(r["koi_period"])
-                           and (r["koi_model_snr"] or 0) >= 10)
+                           and r["koi_model_snr"] is not None and r["koi_model_snr"] >= 10)
     on_target = lambda r: (r["Offset_from_source"] == 0 and r["EB_injection"] == 0 and _in_range(r["i_period"])
-                           and (r["N_Transit"] or 0) >= 3)
+                           and r["N_Transit"] is not None and r["N_Transit"] >= 3)
     field = lambda r: r["kepid"] not in koi_stars and r["kepid"] not in eb_stars
 
     # the anchors
     pick("planet", koi, kepid, 1, confirmed)
-    pick("eb", eb, lambda r: r["KIC"], 1, lambda r: _in_range(r["period"]) and (r["morph"] or 1) < 0.7)
-    pick("inj1-anchor", inj1, kic, 1, lambda r: on_target(r) and (r["Expected_MES"] or 0) >= 10)
-    pick("quiet", stellar, kepid, 1, lambda r: field(r) and (r["ntce"] or 0) == 0)
+    pick("eb", eb, lambda r: r["KIC"], 1,
+         lambda r: _in_range(r["period"]) and r["morph"] is not None and 0 <= r["morph"] < 0.7)
+    pick("inj1-anchor", inj1, kic, 1, lambda r: on_target(r) and r["Expected_MES"] is not None and r["Expected_MES"] >= 10)
+    pick("quiet", stellar, kepid, 1, lambda r: field(r) and r["ntce"] == 0)
     # the rest, stratified
     per_bin = np.diff(np.linspace(0, REST["inj1"], len(MES_BINS)).round()).astype(int)  # 10 over 4 bins: 2,3,2,3
     for (lo, hi), n in zip(zip(MES_BINS, MES_BINS[1:]), per_bin):
-        pick("inj1", inj1, kic, int(n), lambda r, lo=lo, hi=hi: on_target(r) and lo <= (r["Expected_MES"] or 0) < hi)
+        pick("inj1", inj1, kic, int(n),
+             lambda r, lo=lo, hi=hi: on_target(r) and r["Expected_MES"] is not None and lo <= r["Expected_MES"] < hi)
     pick("confirmed", koi, kepid, REST["confirmed"], confirmed)
     pick("inj2", inj2, kic, REST["inj2"], lambda r: r["Offset_from_source"] == 1 and _in_range(r["i_period"]))
     pick("inj3", inj3, kic, REST["inj3"], lambda r: r["EB_injection"] == 1 and _in_range(r["i_period"]))
