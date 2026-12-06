@@ -144,6 +144,35 @@ def test_a_binary_at_its_period_shows_a_secondary_eclipse_and_equal_odd_and_even
     assert m["centroid"]["significance_sigma"] is not None and m["centroid"]["significance_sigma"] < 4
 
 
+def test_the_passes_end_when_the_masks_took_every_cadence(monkeypatch):
+    """KIC 10286253 in the first 40-star run: four long candidates at 2.24 d masked the whole series."""
+    p = search.plan(METHOD, 1459.0, SUN)
+    calls = []
+
+    def fake(t, y, dy, plan, objective):
+        calls.append(len(t))
+        n = len(plan.periods)
+        power = np.ones(n)
+        power[np.argmin(abs(plan.periods - 2.0))] = 1e3
+        return search.Spectrum(power, np.full(n, 1.0), np.full(n, 0.0), np.full(n, 1e-3))  # a mask of 2 d at 2 d
+
+    monkeypatch.setattr(search, "spectrum", fake)
+    t = np.linspace(0, 1459, 2000)
+    found, passes = search.sieve(t, np.ones_like(t), None, p, METHOD)
+    assert calls == [2000] and passes == 1 and len(found) == 1
+
+
+def test_a_secondary_without_cadences_is_null_not_infinite():
+    """KIC 10921183 inj2 in the first 40-star run: no cadence at phase 0.5, so astropy's error is infinite."""
+    s = eb_series()
+    near = np.abs((s.time - 1.0 + 2.0) % 4.0 - 2.0) < 0.5  # only the cadences around the primaries
+    s = s.select(near)
+    m = measure(s, s.flux, search.Candidate(4.0, 1.0, 4 / 24, 5e-3, 0, 20, 1), [], METHOD)
+    assert m["secondary_err_ppm"] is None and m["secondary_sigma"] is None
+    assert m["depth_ppm"] is not None and 4000 < m["depth_ppm"] < 5000  # a box over the trapezoid: ~0.85 of 5000
+    json.dumps(m, allow_nan=False)
+
+
 def test_a_repeat_at_a_found_period_is_masked_and_kept_as_its_alias(monkeypatch):
     """kepler-1: a systematic whose period wanders is found again at nearly its period; that pass fills no K_max slot."""
     p = search.plan(METHOD, 1459.0, SUN)

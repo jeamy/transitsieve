@@ -139,6 +139,8 @@ def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: 
     found: list[Candidate] = []
     passes = 0
     while len(found) < s["k_max"] and passes < s.get("max_passes", s["k_max"]):
+        if not keep.any():  # the masks took every cadence (KIC 10286253: a binary at 2.24 d, 4 passes of 6 to 12 h)
+            break
         passes += 1
         spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"])
         i = int(np.argmax(spec.power))

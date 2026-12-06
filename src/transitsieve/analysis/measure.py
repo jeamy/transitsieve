@@ -29,6 +29,15 @@ def _finite(x: float) -> float | None:
     return float(x) if np.isfinite(x) else None
 
 
+def _ppm(x: float) -> float | None:
+    """A depth or its error in ppm; null where astropy has no cadences for it (an infinite error, a NaN depth)."""
+    return _finite(x * 1e6)
+
+
+def _sigma(value: float, err: float) -> float | None:
+    return _finite(value / err) if np.isfinite(value) and np.isfinite(err) and err > 0 else None
+
+
 def measure(s: Series, flat: np.ndarray, c: Candidate, others: list[Candidate], method: dict[str, Any]) -> dict[str, Any]:
     keep = np.isfinite(flat)
     for o in others:
@@ -43,20 +52,18 @@ def measure(s: Series, flat: np.ndarray, c: Candidate, others: list[Candidate], 
     counts = np.asarray(st["per_transit_count"])
     events = [{"t": float(tt), "cadences": int(n), "log_likelihood": _finite(ll)}
               for tt, n, ll in zip(st["transit_times"], counts, st["per_transit_log_likelihood"]) if n > 0]
-    odd_even = abs(odd - even) / np.hypot(odd_err, even_err) if np.hypot(odd_err, even_err) > 0 else np.nan
+    odd_even = _sigma(abs(odd - even), float(np.hypot(odd_err, even_err)))
     q_used = sorted(np.unique(s.quarter[keep]).tolist())
     crowd = [s.per_quarter[q]["crowdsap"] for q in q_used if s.per_quarter[q]["crowdsap"] is not None]
     flfr = [s.per_quarter[q]["flfrcsap"] for q in q_used if s.per_quarter[q]["flfrcsap"] is not None]
     return {
         "period": c.period, "t0": c.t0, "duration_hours": c.duration * 24, "sde": c.sde, "power": c.power,
         "pass": c.pass_, "aliases": c.aliases,
-        "depth_ppm": depth * 1e6, "depth_err_ppm": depth_err * 1e6,
-        "snr": _finite(depth / depth_err) if depth_err > 0 else None,
+        "depth_ppm": _ppm(depth), "depth_err_ppm": _ppm(depth_err), "snr": _sigma(depth, depth_err),
         "events": len(events), "single_events": events,
-        "odd_ppm": odd * 1e6, "odd_err_ppm": odd_err * 1e6, "even_ppm": even * 1e6, "even_err_ppm": even_err * 1e6,
-        "odd_even_sigma": _finite(odd_even),
-        "secondary_ppm": sec * 1e6, "secondary_err_ppm": sec_err * 1e6,
-        "secondary_sigma": _finite(sec / sec_err) if sec_err > 0 else None,
+        "odd_ppm": _ppm(odd), "odd_err_ppm": _ppm(odd_err), "even_ppm": _ppm(even), "even_err_ppm": _ppm(even_err),
+        "odd_even_sigma": odd_even,
+        "secondary_ppm": _ppm(sec), "secondary_err_ppm": _ppm(sec_err), "secondary_sigma": _sigma(sec, sec_err),
         "crowdsap": _finite(float(np.median(crowd))) if crowd else None,
         "flfrcsap": _finite(float(np.median(flfr))) if flfr else None,
         "centroid": centroid_shift(s, keep, c, method),
