@@ -15,7 +15,7 @@ from transitsieve.analysis.run import analyse_series, load_method
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
-METHOD, METHOD_SHA = load_method(ROOT / "config" / "method-kepler-0.toml")
+METHOD, METHOD_SHA = load_method(ROOT / "config" / "method-kepler-1.toml")
 SUN = {"radius": 1.0, "mass": 1.0}
 # period (d), depth (ppm), duration (h), epoch offset (d): each with at least three transits in the quarter
 # depths well above this faint star's noise in one quarter (472 ppm a point): a 600 ppm transit at 8.53 d has SDE 3
@@ -142,3 +142,23 @@ def test_a_binary_at_its_period_shows_a_secondary_eclipse_and_equal_odd_and_even
     # alone gives a few sigma; the sigma is reported, the dossier shows both depths)
     assert abs(m["odd_ppm"] - m["even_ppm"]) < 0.05 * m["depth_ppm"]
     assert m["centroid"]["significance_sigma"] is not None and m["centroid"]["significance_sigma"] < 4
+
+
+def test_a_repeat_at_a_found_period_is_masked_and_kept_as_its_alias(monkeypatch):
+    """kepler-1: a systematic whose period wanders is found again at nearly its period; that pass fills no K_max slot."""
+    p = search.plan(METHOD, 1459.0, SUN)
+    peaks = iter([13.0313, 13.0381, 0.8499, None])  # the third pass finds the planet, the fourth nothing
+
+    def fake(t, y, dy, plan, objective):
+        target = next(peaks)
+        power = np.ones(len(plan.periods))
+        if target is not None:
+            power[np.argmin(abs(plan.periods - target))] = 1e3
+        n = len(plan.periods)
+        return search.Spectrum(power, np.full(n, 0.1), np.full(n, 1.0), np.full(n, 1e-4))
+
+    monkeypatch.setattr(search, "spectrum", fake)
+    t = np.linspace(0, 1459, 2000)
+    found, passes = search.sieve(t, np.ones_like(t), None, p, METHOD)
+    assert [round(c.period, 2) for c in found] == [13.03, 0.85] and passes == 4
+    assert found[0].aliases[0]["repeat"] and found[0].aliases[0]["ratio"] == 1.0

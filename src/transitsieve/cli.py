@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     fetch.set_defaults(run=_fetch)
     an = commands.add_parser("analyse", help="the analysis worker: cuts, detrending, the BLS sieve, measurements")
     an.add_argument("--cache", type=Path, default=Path("cache"))
-    an.add_argument("--method", type=Path, default=Path("config/method-kepler-0.toml"))
+    an.add_argument("--method", type=Path, default=Path("config/method-kepler-1.toml"))
     an.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     an.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
     an.set_defaults(run=_analyse)

@@ -11,8 +11,10 @@ allowed set only grows with the period, the grid is searched in blocks with one 
 takes one set per call and needs every duration shorter than every period of the call).
 
 **Sieve.** The peak of the power spectrum is a candidate when its SDE = (peak - mean) / std reaches the threshold;
-its transits are masked with a buffer and the search runs again, up to K_max candidates. Aliases (P/3, P/2, 2P, 3P)
-sharing transit epochs are merged into the stronger candidate afterwards.
+its transits are masked with a buffer and the search runs again, up to K_max candidates. A peak at the period of a
+candidate already found is a repeat of it (a signal the mask did not cover, such as a systematic whose period
+wanders): masked as well and kept as that candidate's alias, it fills no K_max slot; the passes end at `max_passes`.
+Aliases (P/3, P/2, 2P, 3P) sharing transit epochs are merged into the stronger candidate afterwards.
 """
 
 from __future__ import annotations
@@ -109,7 +111,8 @@ def spectrum(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, objec
 
 
 def sde(power: np.ndarray, i: int) -> float:
-    return float((power[i] - power.mean()) / power.std())
+    spread = power.std()
+    return float((power[i] - power.mean()) / spread) if spread > 0 else 0.0
 
 
 def in_transit(t: np.ndarray, period: float, t0: float, half_width: float) -> np.ndarray:
@@ -135,7 +138,7 @@ def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: 
     keep = np.isfinite(y)
     found: list[Candidate] = []
     passes = 0
-    while len(found) < s["k_max"]:
+    while len(found) < s["k_max"] and passes < s.get("max_passes", s["k_max"]):
         passes += 1
         spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"])
         i = int(np.argmax(spec.power))
@@ -144,8 +147,13 @@ def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: 
             break
         c = Candidate(float(p.periods[i]), float(spec.transit_time[i]), float(spec.duration[i]), float(spec.depth[i]),
                       float(spec.power[i]), level, passes)
-        found.append(c)
         keep &= ~in_transit(t, c.period, c.t0, c.duration * (0.5 + s["mask_buffer"]))
+        same = next((f for f in found if abs(c.period / f.period - 1) <= s["harmonic_tolerance"]), None)
+        if same is not None and "max_passes" in s:
+            same.aliases.append({"period": c.period, "t0": c.t0, "ratio": 1.0, "sde": c.sde, "pass": c.pass_,
+                                 "repeat": True})
+            continue
+        found.append(c)
     return merge_aliases(found, method), passes
 
 
