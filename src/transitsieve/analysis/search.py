@@ -15,6 +15,13 @@ its transits are masked with a buffer and the search runs again, up to K_max can
 candidate already found is a repeat of it (a signal the mask did not cover, such as a systematic whose period
 wanders): masked as well and kept as that candidate's alias, it fills no K_max slot; the passes end at `max_passes`.
 Aliases (P/3, P/2, 2P, 3P) sharing transit epochs are merged into the stronger candidate afterwards.
+
+**Normalized spectrum** (kepler-2, `spectrum_block` set): the raw power rises towards long periods, where few transits
+let noise and systematics fit a box, so in kepler-1 peaks at 65 and 92 d outranked a 0.85 d planet. The power is
+divided into blocks of `spectrum_block` consecutive periods (equal ratios of period on this grid), each block's median
+and MAD (scaled to a standard deviation, at least `spectrum_mad_floor` times the median of the blocks' MADs) are
+interpolated between the block centres, and the peak and its SDE are taken from (power - median) / MAD. The raw SDE at
+that peak is kept beside it. `repeat_tolerance`, where set, replaces the harmonic tolerance for repeats.
 """
 
 from __future__ import annotations
@@ -110,6 +117,23 @@ def spectrum(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, objec
     return Spectrum(*(np.concatenate([x[i] for x in parts]) for i in range(4)))
 
 
+def normalized(power: np.ndarray, block: int, floor: float) -> np.ndarray:
+    """(power - local median) / local MAD, both from blocks of `block` periods, interpolated between block centres."""
+    n = len(power)
+    edges = np.linspace(0, n, max(1, n // block) + 1).astype(int)
+    centres, med, mad = [], [], []
+    for a, b in zip(edges[:-1], edges[1:]):
+        x = power[a:b]
+        m = float(np.median(x))
+        centres.append(0.5 * (a + b - 1))
+        med.append(m)
+        mad.append(1.4826 * float(np.median(np.abs(x - m))))
+    mad_a = np.asarray(mad)
+    mad_a = np.maximum(mad_a, floor * float(np.median(mad_a)))
+    idx = np.arange(n)
+    return (power - np.interp(idx, centres, med)) / np.interp(idx, centres, mad_a)
+
+
 def sde(power: np.ndarray, i: int) -> float:
     spread = power.std()
     return float((power[i] - power.mean()) / spread) if spread > 0 else 0.0
@@ -130,6 +154,7 @@ class Candidate:
     sde: float
     pass_: int
     aliases: list[dict[str, Any]] = field(default_factory=list)
+    sde_raw: float | None = None  # kepler-2: the SDE of the raw spectrum at the normalized spectrum's peak
 
 
 def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: dict[str, Any]) -> tuple[list[Candidate], int]:
@@ -143,17 +168,26 @@ def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: 
             break
         passes += 1
         spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"])
-        i = int(np.argmax(spec.power))
-        level = sde(spec.power, i)
+        raw = None
+        if "spectrum_block" in s:
+            z = normalized(spec.power, s["spectrum_block"], s["spectrum_mad_floor"])
+            i = int(np.argmax(z))
+            level, raw = sde(z, i), sde(spec.power, i)
+        else:
+            i = int(np.argmax(spec.power))
+            level = sde(spec.power, i)
         if not np.isfinite(level) or level < s["sde_threshold"]:
             break
         c = Candidate(float(p.periods[i]), float(spec.transit_time[i]), float(spec.duration[i]), float(spec.depth[i]),
-                      float(spec.power[i]), level, passes)
+                      float(spec.power[i]), level, passes, sde_raw=raw)
         keep &= ~in_transit(t, c.period, c.t0, c.duration * (0.5 + s["mask_buffer"]))
-        same = next((f for f in found if abs(c.period / f.period - 1) <= s["harmonic_tolerance"]), None)
+        tol = s.get("repeat_tolerance", s["harmonic_tolerance"])
+        same = next((f for f in found if abs(c.period / f.period - 1) <= tol), None)
         if same is not None and "max_passes" in s:
-            same.aliases.append({"period": c.period, "t0": c.t0, "ratio": 1.0, "sde": c.sde, "pass": c.pass_,
-                                 "repeat": True})
+            alias = {"period": c.period, "t0": c.t0, "ratio": 1.0, "sde": c.sde, "pass": c.pass_, "repeat": True}
+            if raw is not None:
+                alias["sde_raw"] = raw
+            same.aliases.append(alias)
             continue
         found.append(c)
     return merge_aliases(found, method), passes

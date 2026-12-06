@@ -16,6 +16,8 @@ from transitsieve.analysis.run import analyse_series, load_method
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
 METHOD, METHOD_SHA = load_method(ROOT / "config" / "method-kepler-1.toml")
+# every method version keeps its golden output: a change for a new version must not alter an old one's records
+GOLDEN_METHODS = ["kepler-1", "kepler-2"]
 SUN = {"radius": 1.0, "mass": 1.0}
 # period (d), depth (ppm), duration (h), epoch offset (d): each with at least three transits in the quarter
 # depths well above this faint star's noise in one quarter (472 ppm a point): a 600 ppm transit at 8.53 d has SDE 3
@@ -48,14 +50,15 @@ def golden_series():
     return s, start
 
 
-@pytest.fixture(scope="module")
-def golden():
+@pytest.fixture(scope="module", params=GOLDEN_METHODS)
+def golden(request):
+    method, _ = load_method(ROOT / "config" / f"method-{request.param}.toml")
     s, start = golden_series()
-    return analyse_series(s, METHOD, SUN), start
+    return analyse_series(s, method, SUN), start, method
 
 
 def test_golden_finds_the_three_injected_transits(golden):
-    out, start = golden
+    out, start, method = golden
     found = out["signals"]
     for p, depth, dur, off in INJECTED:
         match = [f for f in found if abs(f["period"] / p - 1) < 1e-3]
@@ -65,17 +68,17 @@ def test_golden_finds_the_three_injected_transits(golden):
         assert 0.5 < f["duration_hours"] / dur < 1.6, (p, f["duration_hours"])
         phase = (f["t0"] - (start + off) + 0.5 * p) % p - 0.5 * p
         assert abs(phase) < 0.5 * dur / 24, (p, phase)
-        assert f["events"] >= 3 and f["sde"] >= METHOD["search"]["sde_threshold"]
-    assert out["passes"] <= METHOD["search"]["k_max"]
+        assert f["events"] >= 3 and f["sde"] >= method["search"]["sde_threshold"]
+    assert out["passes"] <= method["search"]["k_max"]
 
 
 def test_golden_output_is_frozen(golden):
     """The numbers themselves, to 6 significant digits; TRANSITSIEVE_WRITE_GOLDEN=1 writes them anew after a
     deliberate change of the method (a new method version)."""
-    out, _ = golden
-    got = {"method": METHOD["name"], "signals": [{k: float(f"{f[k]:.6g}") for k in ("period", "t0", "duration_hours", "depth_ppm", "sde")}
+    out, _, method = golden
+    got = {"method": method["name"], "signals": [{k: float(f"{f[k]:.6g}") for k in ("period", "t0", "duration_hours", "depth_ppm", "sde")}
                                                  for f in out["signals"]], "passes": out["passes"], "periods": out["grid"]["periods"]}
-    path = FIX / "golden-expected.json"
+    path = FIX / f"golden-expected-{method['name']}.json"
     if os.environ.get("TRANSITSIEVE_WRITE_GOLDEN") == "1":
         path.write_text(json.dumps(got, indent=2, sort_keys=True) + "\n")
     assert got == json.loads(path.read_text())
@@ -191,3 +194,35 @@ def test_a_repeat_at_a_found_period_is_masked_and_kept_as_its_alias(monkeypatch)
     found, passes = search.sieve(t, np.ones_like(t), None, p, METHOD)
     assert [round(c.period, 2) for c in found] == [13.03, 0.85] and passes == 4
     assert found[0].aliases[0]["repeat"] and found[0].aliases[0]["ratio"] == 1.0
+
+
+def test_the_normalized_spectrum_ranks_a_peak_above_a_rising_trend():
+    """kepler-2: raw power rising towards long periods outranked the planet anchor; normalized, the peak wins."""
+    rng = np.random.default_rng(3)
+    n = 200_000
+    power = np.linspace(1.0, 10.0, n) * (1 + 0.1 * rng.standard_normal(n))  # noise grows with the trend
+    power[50_000] += 3.0  # small against the trend's end, large against its neighbourhood
+    assert int(np.argmax(power)) != 50_000
+    z = search.normalized(power, 10_000, 0.5)
+    assert int(np.argmax(z)) == 50_000 and search.sde(z, 50_000) > 7  # 3 against a local spread of ~0.33
+
+
+def test_variability_is_removed_and_a_transit_stays():
+    """kepler-2: a 0.9 d sinusoid whose amplitude and phase change per quarter goes; a 10 d box transit stays."""
+    from transitsieve.analysis import variability
+    method2, _ = load_method(ROOT / "config" / "method-kepler-2.toml")
+    rng = np.random.default_rng(4)
+    t = np.arange(0.0, 360.0, 0.0204336)
+    quarter = (t // 90).astype(np.int16) + 1
+    amp = np.array([0, 300, 200, 350, 250])[quarter] * 1e-6
+    phase = np.array([0, 0.1, 1.3, 2.2, 0.7])[quarter]
+    y = (1 + amp * np.sin(2 * np.pi * t / 0.9 + phase)) * trapezoid(t, 10.0, 3.0, 1e-3, 3 / 24) + rng.normal(0, 1e-4, len(t))
+    dy = np.full(len(t), 1e-4)
+    p = search.plan(method2, 360.0, SUN)
+    out, comps = variability.remove(t, y, dy, quarter, p.durations, 3.0, method2["variability"])
+    assert comps[0]["removed"] and abs(comps[0]["period"] / 0.9 - 1) < 1e-3
+    assert not comps[-1]["removed"]
+    inside = np.abs((t - 3.0 + 5.0) % 10.0 - 5.0) < 1 / 24
+    depth = np.median(out[~inside]) - np.median(out[inside])
+    assert abs(depth / 1e-3 - 1) < 0.1  # the transit kept its depth
+    assert np.std(out[~inside]) < 2e-4  # and the sinusoid is gone (it was 2e-4 rms)

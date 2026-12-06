@@ -56,7 +56,7 @@ def measure(s: Series, flat: np.ndarray, c: Candidate, others: list[Candidate], 
     q_used = sorted(np.unique(s.quarter[keep]).tolist())
     crowd = [s.per_quarter[q]["crowdsap"] for q in q_used if s.per_quarter[q]["crowdsap"] is not None]
     flfr = [s.per_quarter[q]["flfrcsap"] for q in q_used if s.per_quarter[q]["flfrcsap"] is not None]
-    return {
+    out = {
         "period": c.period, "t0": c.t0, "duration_hours": c.duration * 24, "sde": c.sde, "power": c.power,
         "pass": c.pass_, "aliases": c.aliases,
         "depth_ppm": _ppm(depth), "depth_err_ppm": _ppm(depth_err), "snr": _sigma(depth, depth_err),
@@ -68,6 +68,9 @@ def measure(s: Series, flat: np.ndarray, c: Candidate, others: list[Candidate], 
         "flfrcsap": _finite(float(np.median(flfr))) if flfr else None,
         "centroid": centroid_shift(s, keep, c, method),
     }
+    if c.sde_raw is not None:  # kepler-2 on; absent in kepler-1's records
+        out["sde_raw"] = c.sde_raw
+    return out
 
 
 def centroid_shift(s: Series, keep: np.ndarray, c: Candidate, method: dict[str, Any]) -> dict[str, Any]:

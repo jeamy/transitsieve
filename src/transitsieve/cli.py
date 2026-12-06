@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -38,7 +37,7 @@ def _analyse(a: argparse.Namespace) -> int:
     from .analysis import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
-    return run.cmd_analyse(a.cache, a.method, a.workers, only)
+    return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -64,7 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     an = commands.add_parser("analyse", help="the analysis worker: cuts, detrending, the BLS sieve, measurements")
     an.add_argument("--cache", type=Path, default=Path("cache"))
     an.add_argument("--method", type=Path, default=Path("config/method-kepler-1.toml"))
-    an.add_argument("--workers", type=int, default=os.cpu_count() or 1)
+    an.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
+    an.add_argument("--replay", action="store_true", help="analyse finished tasks again (the replay check)")
     an.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
     an.set_defaults(run=_analyse)
     args = parser.parse_args(argv)

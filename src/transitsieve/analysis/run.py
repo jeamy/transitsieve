@@ -4,7 +4,9 @@ Per star and variant (`dr25`, and `inj1`/`inj2`/`inj3` where the sample fetched 
 clip, detrend, sieve, measure. Written through the store, keyed by method version, star and variant:
 `QualityCut`, one `Signal` per candidate, `StarAnalysis` (inputs by SHA-256, grid, passes); the CPU time goes to the
 provenance, so a second run on the same inputs writes nothing new: a different number is a `DigestConflict`, which
-is the replay check of the pilot plan's Phase 1 exit. Stars run in parallel processes, one core each.
+is the replay check of the pilot plan's Phase 1 exit. Stars run in parallel processes, one core each, within the
+machine's limits (`limits.py`: half the cores, 80 % of their time); tasks already analysed under the same method
+version are skipped, so a stopped run resumes.
 """
 
 from __future__ import annotations
@@ -22,8 +24,9 @@ from typing import Any
 
 import numpy as np
 
+from .. import limits
 from ..records import RecordStore
-from . import prep, search
+from . import prep, search, variability
 from .measure import measure
 from .read import Series, files_of, read_star
 
@@ -48,9 +51,15 @@ def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | Non
     span = float(s.time.max() - s.time.min())
     p = search.plan(method, span, star)
     flat, _, det = prep.detrend(s, method, p.d_max)
+    removed = None
+    if "variability" in method:  # kepler-2 on; kepler-1's records have no such field
+        flat, removed = variability.remove(s.time, flat, s.flux_err, s.quarter, p.durations, det["window_days"],
+                                           method["variability"])
     t0 = time.process_time()
     found, passes = search.sieve(s.time, flat, s.flux_err, p, method)
     signals = [measure(s, flat, c, [o for o in found if o is not c], method) for c in found]
+    if removed is not None:
+        det = det | {"variability": removed}
     return {"signals": signals, "passes": passes, "clipped": clipped, "detrend": det, "grid": p.describe(),
             "points": int(np.isfinite(flat).sum()), "span_days": span, "search_cpu_s": time.process_time() - t0}
 
@@ -93,11 +102,6 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict
             "periods": out["grid"]["periods"], "new": "written" in states}
 
 
-def _one_core() -> None:
-    for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
-        os.environ[v] = "1"
-
-
 def tasks_of(store: RecordStore, only: set[int] | None) -> list[tuple[int, str]]:
     rec = store.get("Sample", "sample-40")
     if rec is None:
@@ -111,23 +115,44 @@ def tasks_of(store: RecordStore, only: set[int] | None) -> list[tuple[int, str]]
     return out
 
 
-def cmd_analyse(cache: Path, method_path: Path, workers: int, only: set[int] | None) -> int:
+def done_of(store: RecordStore, method_name: str, sha: str) -> set[tuple[int, str]]:
+    """The tasks already analysed under this method version: a stopped run resumes without them."""
+    out = set()
+    for r in store.records("StarAnalysis"):
+        m, kic, variant = r.key.split("/")
+        if m == method_name and r.payload["method"] == sha:
+            out.add((int(kic), variant))
+    return out
+
+
+def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[int] | None, *, replay: bool = False) -> int:
     method, sha = load_method(method_path)
     store = RecordStore(cache / "records")
     store.put("MethodVersion", method["name"], {"name": method["name"], "sha256": sha, "config": method},
               provenance={"file": str(method_path)})
     tasks = tasks_of(store, only)
-    _one_core()
+    done = set() if replay else done_of(store, method["name"], sha)
+    todo = [t for t in tasks if t not in done]
+    cap = limits.max_workers()
+    if workers is None or workers > cap:
+        if workers is not None:
+            print(json.dumps({"note": f"{workers} workers asked, at most {cap} (half the cores)"}), flush=True)
+        workers = cap
+    used = limits.pin()
+    limits.worker_init()
     t0 = time.time()
     failed = 0
-    with ProcessPoolExecutor(max_workers=workers, initializer=_one_core) as pool:
-        futs = {pool.submit(analyse_star, cache, method_path, kic, v): (kic, v) for kic, v in tasks}
-        for f in as_completed(futs):
-            try:
-                print(json.dumps(f.result(), sort_keys=True), flush=True)
-            except Exception as e:  # one star's failure is reported, the others go on
-                failed += 1
-                print(json.dumps({"key": f"{method['name']}/{futs[f][0]}/{futs[f][1]}", "error": repr(e)}), flush=True)
-    print(json.dumps({"tasks": len(tasks), "failed": failed, "workers": workers, "wall_s": round(time.time() - t0, 1),
+    print(json.dumps({"tasks": len(tasks), "done_before": len(tasks) - len(todo), "workers": workers, "cores": used,
+                      "cpu_share": limits.CPU_SHARE}), flush=True)
+    with ProcessPoolExecutor(max_workers=workers, initializer=limits.worker_init) as pool:
+        futs = {pool.submit(analyse_star, cache, method_path, kic, v): (kic, v) for kic, v in todo}
+        with limits.Throttle(lambda: list(getattr(pool, "_processes", {}) or {})):
+            for f in as_completed(futs):
+                try:
+                    print(json.dumps(f.result(), sort_keys=True), flush=True)
+                except Exception as e:  # one star's failure is reported, the others go on
+                    failed += 1
+                    print(json.dumps({"key": f"{method['name']}/{futs[f][0]}/{futs[f][1]}", "error": repr(e)}), flush=True)
+    print(json.dumps({"tasks": len(todo), "failed": failed, "workers": workers, "wall_s": round(time.time() - t0, 1),
                       "python": sys.version.split()[0]}), flush=True)
     return 1 if failed else 0
