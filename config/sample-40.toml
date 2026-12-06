@@ -1,0 +1,4 @@
+# The 40-star download and replay test (pilot plan "Phase 1"; implementation plan T1).
+# The master seed was drawn once with Python's `secrets.randbits(63)` on 2026-12-06 and is fixed here before any
+# light curve was fetched; the stars it draws go to the development split (archive/sample.py).
+master_seed = 7157039045051542680

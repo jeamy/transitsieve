@@ -1,6 +1,6 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
-So far `env`; `fetch`, `analyse`, `controls`, `dossiers`, `evaluate`, `rank-a`, `rank-b`, `batch run|resume|status`
+So far `env` and `fetch` (T1); `analyse`, `controls`, `dossiers`, `evaluate`, `rank-a`, `rank-b`, `batch run|resume|status`
 and `replay` come with their milestones (implementation plan T1 to T8).
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from .env import environment
 
@@ -19,10 +20,39 @@ def _env(_: argparse.Namespace) -> int:
     return 0
 
 
+def _fetch(a: argparse.Namespace) -> int:
+    from .archive import run  # astropy and httpx load only for the archive commands
+
+    a.cache.mkdir(parents=True, exist_ok=True)
+    if a.stage == "catalogs":
+        return run.cmd_catalogs(a.cache, a.scripts)
+    if a.stage == "sample":
+        return run.cmd_sample(a.cache, a.config)
+    if a.stage == "lc":
+        return run.cmd_lc(a.cache, a.max_gb, a.max_files)
+    return run.cmd_verify(a.cache)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="transitsieve", description="A calibrated exoplanet transit search.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("env", help="print the pinned environment as JSON (it goes into every manifest)").set_defaults(run=_env)
+    fetch = commands.add_parser("fetch", help="the archive worker: catalogues, the 40-star sample, light curves")
+    stages = fetch.add_subparsers(dest="stage", required=True)
+    for name, text in (("catalogs", "the target lists (and with --scripts the INJ wget scripts, 763 MB)"),
+                       ("sample", "draw the 40-star sample from the cached catalogues"),
+                       ("lc", "the sample's light curves, at most 4 at a time"),
+                       ("verify", "every cached file against its manifest record")):
+        p = stages.add_parser(name, help=text)
+        p.add_argument("--cache", type=Path, default=Path("cache"), help="the persistent cache (default ./cache)")
+        if name == "catalogs":
+            p.add_argument("--scripts", action="store_true")
+        if name == "sample":
+            p.add_argument("--config", type=Path, default=Path("config/sample-40.toml"))
+        if name == "lc":
+            p.add_argument("--max-gb", type=float)
+            p.add_argument("--max-files", type=int)
+    fetch.set_defaults(run=_fetch)
     args = parser.parse_args(argv)
     return args.run(args)
 

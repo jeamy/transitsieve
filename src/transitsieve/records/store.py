@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -114,13 +115,14 @@ class _TypeFile:
 
 
 class RecordStore:
-    """The records under one directory. Safe across processes; one instance per process (or per thread)."""
+    """The records under one directory. Safe across processes (flock) and across the threads of one instance."""
 
     def __init__(self, root: Path | str, *, clock=time.time):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.clock = clock
         self._files: dict[str, _TypeFile] = {}
+        self._mutex = threading.Lock()  # what this instance has read of each file is shared by its threads
 
     def _file(self, type_: str) -> _TypeFile:
         if not NAME.match(type_):
@@ -147,7 +149,7 @@ class RecordStore:
             raise ValueError("a key is a non-empty single line")
         sha = digest(payload)
         f = self._file(type_)
-        with self._locked(f.path) as fd:
+        with self._mutex, self._locked(f.path) as fd:
             end = f.catch_up(fd)
             if os.fstat(fd).st_size > end:
                 self._repair(fd, f.path, end)
