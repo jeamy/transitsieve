@@ -1,0 +1,175 @@
+"""The BLS sieve (implementation plan T2; pilot plan, flow step 2).
+
+**Grid.** The frequency step keeps a transit inside its box over the whole span: a step df shifts the last transit by
+about df*P*T against the first, so df <= D_min / (OS * P * T), that is df = D_min * f / (OS * T). With the method's
+fixed D_min this is a logarithmic grid (decided 2026-12-06 over Ofir's f^(1/3) grid, which saves periods only with
+a floor that grows like P^(1/3) and then misses grazing transits). T is the star's own span.
+
+**Durations.** A logarithmic set from D_min up; at each period only those up to the ceiling: 2 * D_circ(P, R*, M*)
+from the stellar table (the method's fallback where radius or mass is missing) and a quarter of the period. As the
+allowed set only grows with the period, the grid is searched in blocks with one duration set each (astropy's BLS
+takes one set per call and needs every duration shorter than every period of the call).
+
+**Sieve.** The peak of the power spectrum is a candidate when its SDE = (peak - mean) / std reaches the threshold;
+its transits are masked with a buffer and the search runs again, up to K_max candidates. Aliases (P/3, P/2, 2P, 3P)
+sharing transit epochs are merged into the stronger candidate afterwards.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+from astropy.timeseries import BoxLeastSquares
+
+G_AU3_MSUN_D2 = 2.9591220828559e-4  # G in AU^3 / (Msun d^2)
+RSUN_AU = 0.00465047
+
+
+def d_circ_days(period: np.ndarray, radius: float, mass: float) -> np.ndarray:
+    """The central transit duration of a circular orbit: P/pi * arcsin(R*/a)."""
+    a = (G_AU3_MSUN_D2 * mass * np.asarray(period) ** 2 / (4 * np.pi ** 2)) ** (1 / 3)
+    return np.asarray(period) / np.pi * np.arcsin(np.minimum(1.0, radius * RSUN_AU / a))
+
+
+def ceiling_days(period: np.ndarray, method: dict[str, Any], star: dict[str, Any] | None) -> np.ndarray:
+    g = method["grid"]
+    period = np.asarray(period, float)
+    if star and star.get("radius") and star.get("mass"):
+        cap = g["duration_cap_dcirc"] * d_circ_days(period, star["radius"], star["mass"])
+    else:
+        cap = np.full_like(period, g["duration_max_hours_fallback"] / 24)
+    return np.minimum(cap, g["duration_max_duty"] * period)
+
+
+def durations_days(method: dict[str, Any], d_max: float) -> np.ndarray:
+    g = method["grid"]
+    lo = g["duration_min_hours"] / 24
+    n = max(1, int(np.ceil(np.log2(d_max / lo) * g["durations_per_octave"]))) + 1
+    return np.geomspace(lo, max(d_max, lo), n)
+
+
+def period_grid(method: dict[str, Any], span: float) -> np.ndarray:
+    g = method["grid"]
+    d_min = g["duration_min_hours"] / 24
+    ratio = 1 - d_min / (g["oversampling"] * span)
+    f_max, f_min = 1 / g["period_min_days"], 1 / g["period_max_days"]
+    n = int(np.floor(np.log(f_min / f_max) / np.log(ratio))) + 1
+    f = f_max * ratio ** np.arange(n)
+    return np.sort(1 / f)
+
+
+@dataclass
+class Plan:
+    periods: np.ndarray
+    durations: np.ndarray
+    blocks: list[tuple[int, int, int]]  # (start, stop, number of durations allowed)
+    d_max: float
+
+    def describe(self) -> dict[str, Any]:
+        return {"periods": int(len(self.periods)), "durations": [round(float(d) * 24, 4) for d in self.durations],
+                "blocks": len(self.blocks), "d_max_hours": round(self.d_max * 24, 4)}
+
+
+def plan(method: dict[str, Any], span: float, star: dict[str, Any] | None) -> Plan:
+    periods = period_grid(method, span)
+    ceil = ceiling_days(periods, method, star)
+    lo = method["grid"]["duration_min_hours"] / 24
+    d_max = float(max(ceil.max(), lo))
+    durs = durations_days(method, d_max)
+    allowed = np.searchsorted(durs, ceil, side="right")
+    allowed = np.maximum(allowed, 1)  # the floor is always searched
+    allowed = np.maximum.accumulate(allowed)  # monotonic, so blocks are contiguous
+    blocks, start = [], 0
+    for i in range(1, len(periods) + 1):
+        if i == len(periods) or allowed[i] != allowed[start]:
+            blocks.append((start, i, int(allowed[start])))
+            start = i
+    return Plan(periods, durs, blocks, d_max)
+
+
+@dataclass
+class Spectrum:
+    power: np.ndarray
+    duration: np.ndarray
+    transit_time: np.ndarray
+    depth: np.ndarray
+
+
+def spectrum(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, objective: str) -> Spectrum:
+    bls = BoxLeastSquares(t, y, dy)
+    parts = []
+    for a, b, k in p.blocks:
+        durs = p.durations[:k]
+        durs = durs[durs < p.periods[a]]  # astropy: every duration shorter than every period of the call
+        r = bls.power(p.periods[a:b], durs, objective=objective)
+        parts.append((np.asarray(r.power), np.asarray(r.duration), np.asarray(r.transit_time), np.asarray(r.depth)))
+    return Spectrum(*(np.concatenate([x[i] for x in parts]) for i in range(4)))
+
+
+def sde(power: np.ndarray, i: int) -> float:
+    return float((power[i] - power.mean()) / power.std())
+
+
+def in_transit(t: np.ndarray, period: float, t0: float, half_width: float) -> np.ndarray:
+    phase = (t - t0 + 0.5 * period) % period - 0.5 * period
+    return np.abs(phase) < half_width
+
+
+@dataclass
+class Candidate:
+    period: float
+    t0: float
+    duration: float
+    depth: float
+    power: float
+    sde: float
+    pass_: int
+    aliases: list[dict[str, Any]] = field(default_factory=list)
+
+
+def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: dict[str, Any]) -> tuple[list[Candidate], int]:
+    """The candidates and the number of BLS passes run."""
+    s = method["search"]
+    keep = np.isfinite(y)
+    found: list[Candidate] = []
+    passes = 0
+    while len(found) < s["k_max"]:
+        passes += 1
+        spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"])
+        i = int(np.argmax(spec.power))
+        level = sde(spec.power, i)
+        if not np.isfinite(level) or level < s["sde_threshold"]:
+            break
+        c = Candidate(float(p.periods[i]), float(spec.transit_time[i]), float(spec.duration[i]), float(spec.depth[i]),
+                      float(spec.power[i]), level, passes)
+        found.append(c)
+        keep &= ~in_transit(t, c.period, c.t0, c.duration * (0.5 + s["mask_buffer"]))
+    return merge_aliases(found, method), passes
+
+
+def merge_aliases(found: list[Candidate], method: dict[str, Any]) -> list[Candidate]:
+    """A weaker candidate whose period is a harmonic of a stronger one's and whose transits fall on its transits
+    (within `harmonic_epoch_tolerance` durations) is folded into the stronger as an alias."""
+    s = method["search"]
+    order = sorted(found, key=lambda c: -c.sde)
+    kept: list[Candidate] = []
+    for c in order:
+        host = None
+        for k in kept:
+            ratio = c.period / k.period
+            for h in s["harmonics"]:
+                if abs(ratio / h - 1) <= s["harmonic_tolerance"]:
+                    short = min(c.period, k.period)
+                    off = (c.t0 - k.t0 + 0.5 * short) % short - 0.5 * short
+                    if abs(off) <= s["harmonic_epoch_tolerance"] * max(c.duration, k.duration):
+                        host = (k, h)
+                        break
+            if host:
+                break
+        if host:
+            host[0].aliases.append({"period": c.period, "t0": c.t0, "ratio": host[1], "sde": c.sde, "pass": c.pass_})
+        else:
+            kept.append(c)
+    return sorted(kept, key=lambda c: c.pass_)

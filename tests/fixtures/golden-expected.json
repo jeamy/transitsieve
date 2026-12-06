@@ -1,0 +1,28 @@
+{
+  "method": "kepler-0",
+  "passes": 4,
+  "periods": 37241,
+  "signals": [
+    {
+      "depth_ppm": 1413.8,
+      "duration_hours": 3.2,
+      "period": 8.53173,
+      "sde": 11.9231,
+      "t0": 1375.91
+    },
+    {
+      "depth_ppm": 1073.58,
+      "duration_hours": 2.3,
+      "period": 3.71276,
+      "sde": 18.3665,
+      "t0": 1374.34
+    },
+    {
+      "depth_ppm": 1360.78,
+      "duration_hours": 3.8,
+      "period": 21.1711,
+      "sde": 11.2449,
+      "t0": 1379.58
+    }
+  ]
+}

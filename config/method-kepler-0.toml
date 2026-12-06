@@ -1,0 +1,51 @@
+# Method version kepler-0: the first development version of the Kepler search (implementation plan T2).
+# Every run pins one method version by the SHA-256 of this file (MethodVersion record); changing a value makes a new
+# version. Values marked provisional are set on development data before the sealed group is touched (pilot plan).
+
+name = "kepler-0"
+mission = "Kepler"
+cadence = "long"
+
+[read]
+flux = "PDCSAP_FLUX"            # primary; SAP_FLUX is read as a diagnostic
+quarters = [1, 17]              # Q0 is dropped: the DR25 runs and the SCR orders use Q1-Q17
+# lightkurve's default quality bitmask (KeplerQualityFlags.DEFAULT_BITMASK), as a constant here:
+# attitude tweak 1, safe mode 2, coarse point 4, earth point 8, desaturation 32, manual exclude 256,
+# detector anomaly 16384, no data 65536, thruster firing 1048576
+quality_bitmask = 1130799
+
+[preprocess]
+normalize = "median per quarter"
+clip_sigma_upper = 4.0          # upward only: flares go, transits stay
+clip_iterations = 3
+gap_days = 0.5                  # a gap longer than this splits a segment for the detrender
+
+[detrend]
+method = "biweight"             # biweight (wotan), median or savgol; the other two kept for the development comparison
+window_factor = 3.0             # window = max(window_min_days, window_factor * D_max of the star)
+window_min_days = 2.0
+edge_cutoff_days = 0.0
+savgol_polyorder = 2
+
+[grid]
+period_min_days = 0.5
+period_max_days = 100.0
+oversampling = 3.0              # the step keeps a transit in its box over the whole span: df <= D_min / (OS * P * T)
+duration_min_hours = 1.0        # fixed floor (decided 2026-12-06: 0.5% of the Phase 1 acceptance injections are shorter)
+duration_max_hours_fallback = 15.0  # where the star has no radius or mass
+duration_cap_dcirc = 2.0        # the ceiling: 2 * D_circ(P, R*, M*), no 15 h cap (decided 2026-12-06: 13.6% of the
+                                # acceptance injections last longer than 15 h, none longer than 2 * D_circ)
+duration_max_duty = 0.25        # and never more than a quarter of the period (BLS needs D < P)
+durations_per_octave = 4        # a logarithmic duration grid
+
+[search]
+objective = "likelihood"        # astropy BoxLeastSquares
+k_max = 5
+sde_threshold = 7.0             # provisional
+mask_buffer = 0.5               # half a duration on each side of a found transit
+harmonics = [0.3333333333, 0.5, 2.0, 3.0]
+harmonic_tolerance = 0.002      # relative period tolerance for an alias
+harmonic_epoch_tolerance = 0.5  # in durations
+
+[measure]
+pixel_arcsec = 3.98

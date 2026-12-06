@@ -1,0 +1,133 @@
+"""`transitsieve analyse`: the analysis worker over the sample's stars (implementation plan T2).
+
+Per star and variant (`dr25`, and `inj1`/`inj2`/`inj3` where the sample fetched one): read with the cuts, normalize,
+clip, detrend, sieve, measure. Written through the store, keyed by method version, star and variant:
+`QualityCut`, one `Signal` per candidate, `StarAnalysis` (inputs by SHA-256, grid, passes); the CPU time goes to the
+provenance, so a second run on the same inputs writes nothing new: a different number is a `DigestConflict`, which
+is the replay check of the pilot plan's Phase 1 exit. Stars run in parallel processes, one core each.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import sys
+import time
+import tomllib
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from ..records import RecordStore
+from . import prep, search
+from .measure import measure
+from .read import Series, files_of, read_star
+
+
+def load_method(path: Path) -> tuple[dict[str, Any], str]:
+    raw = path.read_bytes()
+    return tomllib.loads(raw.decode()), hashlib.sha256(raw).hexdigest()
+
+
+def stellar_row(cache: Path, kic: int) -> dict[str, Any] | None:
+    from ..archive.catalogs import catalog_path, read_tap_csv
+    global _STELLAR
+    if "_STELLAR" not in globals():
+        _STELLAR = {r["kepid"]: r for r in read_tap_csv(catalog_path(cache, "stellar"))}
+    return _STELLAR.get(kic)
+
+
+def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None) -> dict[str, Any]:
+    """Everything after reading: the golden test runs this on its fixture."""
+    s = prep.normalize(s)
+    s, clipped = prep.clip_upward(s, method["preprocess"]["clip_sigma_upper"], method["preprocess"]["clip_iterations"])
+    span = float(s.time.max() - s.time.min())
+    p = search.plan(method, span, star)
+    flat, _, det = prep.detrend(s, method, p.d_max)
+    t0 = time.process_time()
+    found, passes = search.sieve(s.time, flat, s.flux_err, p, method)
+    signals = [measure(s, flat, c, [o for o in found if o is not c], method) for c in found]
+    return {"signals": signals, "passes": passes, "clipped": clipped, "detrend": det, "grid": p.describe(),
+            "points": int(np.isfinite(flat).sum()), "span_days": span, "search_cpu_s": time.process_time() - t0}
+
+
+def _round(x: Any) -> Any:
+    """Floats to 12 significant digits: the records hold the numeric result, not the last bits of the platform."""
+    if isinstance(x, float):
+        return float(f"{x:.12g}")
+    if isinstance(x, dict):
+        return {k: _round(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_round(v) for v in x]
+    return x
+
+
+def analyse_star(cache: Path, method_path: Path, kic: int, variant: str) -> dict[str, Any]:
+    method, sha = load_method(method_path)
+    name = method["name"]
+    store = RecordStore(cache / "records")
+    cpu0, wall0 = time.process_time(), time.time()
+    files = files_of(store, kic, variant)
+    if not files:
+        raise ValueError(f"no {variant} files of {kic} in the manifest")
+    s, cuts = read_star(cache, files, method)
+    star = stellar_row(cache, kic)
+    out = analyse_series(s, method, star)
+    key = f"{name}/{kic}/{variant}"
+    cuts |= {"clipped_upward": out["clipped"], "detrend": out["detrend"]}
+    states = [store.put("QualityCut", key, _round(cuts))]
+    for i, sig in enumerate(out["signals"], 1):
+        states.append(store.put("Signal", f"{key}/{i}", _round(sig | {"method": sha})))
+    cpu = time.process_time() - cpu0
+    summary = {"method": sha, "inputs": s.files, "points": out["points"], "span_days": out["span_days"],
+               "grid": out["grid"], "passes": out["passes"], "signals": len(out["signals"]),
+               "star": {k: (star or {}).get(k) for k in ("radius", "mass")}}
+    states.append(store.put("StarAnalysis", key, _round(summary),
+                            provenance={"cpu_s": round(cpu, 2), "search_cpu_s": round(out["search_cpu_s"], 2),
+                                        "wall_s": round(time.time() - wall0, 2), "host": platform.node()}))
+    return {"key": key, "signals": len(out["signals"]), "passes": out["passes"], "cpu_s": round(cpu, 1),
+            "periods": out["grid"]["periods"], "new": "written" in states}
+
+
+def _one_core() -> None:
+    for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[v] = "1"
+
+
+def tasks_of(store: RecordStore, only: set[int] | None) -> list[tuple[int, str]]:
+    rec = store.get("Sample", "sample-40")
+    if rec is None:
+        raise SystemExit("no sample: run `transitsieve fetch sample` first")
+    out = []
+    for s in rec.payload["stars"]:
+        if only and s["kic"] not in only:
+            continue
+        out.append((s["kic"], "dr25"))
+        out += [(s["kic"], p) for p in s["products"] if p.startswith("inj")]
+    return out
+
+
+def cmd_analyse(cache: Path, method_path: Path, workers: int, only: set[int] | None) -> int:
+    method, sha = load_method(method_path)
+    store = RecordStore(cache / "records")
+    store.put("MethodVersion", method["name"], {"name": method["name"], "sha256": sha, "config": method},
+              provenance={"file": str(method_path)})
+    tasks = tasks_of(store, only)
+    _one_core()
+    t0 = time.time()
+    failed = 0
+    with ProcessPoolExecutor(max_workers=workers, initializer=_one_core) as pool:
+        futs = {pool.submit(analyse_star, cache, method_path, kic, v): (kic, v) for kic, v in tasks}
+        for f in as_completed(futs):
+            try:
+                print(json.dumps(f.result(), sort_keys=True), flush=True)
+            except Exception as e:  # one star's failure is reported, the others go on
+                failed += 1
+                print(json.dumps({"key": f"{method['name']}/{futs[f][0]}/{futs[f][1]}", "error": repr(e)}), flush=True)
+    print(json.dumps({"tasks": len(tasks), "failed": failed, "workers": workers, "wall_s": round(time.time() - t0, 1),
+                      "python": sys.version.split()[0]}), flush=True)
+    return 1 if failed else 0
