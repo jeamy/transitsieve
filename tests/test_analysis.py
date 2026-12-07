@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
 METHOD, METHOD_SHA = load_method(ROOT / "config" / "method-kepler-1.toml")
 # every method version keeps its golden output: a change for a new version must not alter an old one's records
-GOLDEN_METHODS = ["kepler-1", "kepler-2"]
+GOLDEN_METHODS = ["kepler-1", "kepler-2", "kepler-3", "kepler-4"]
 SUN = {"radius": 1.0, "mass": 1.0}
 # period (d), depth (ppm), duration (h), epoch offset (d): each with at least three transits in the quarter
 # depths well above this faint star's noise in one quarter (472 ppm a point): a 600 ppm transit at 8.53 d has SDE 3

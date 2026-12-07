@@ -173,7 +173,13 @@ def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: 
                         method["grid"].get("bls_oversample", 10))
         raw = None
         if "spectrum_block" in s:
-            z = normalized(spec.power, s["spectrum_block"], s["spectrum_mad_floor"])
+            with np.errstate(divide="ignore", invalid="ignore"):
+                z = normalized(spec.power, s["spectrum_block"], s["spectrum_mad_floor"])
+            if not np.isfinite(z).all():
+                # the masks left blocks of constant power, so a MAD of zero (4050047 scr3 under kepler-3: a 0.51 d
+                # signal and its repeats); the same stop as masks that took every cadence, which a NaN level reached
+                # before, so no record changes
+                break
             i = int(np.argmax(z))
             level, raw = sde(z, i), sde(spec.power, i)
         else:
