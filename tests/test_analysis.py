@@ -152,7 +152,7 @@ def test_the_passes_end_when_the_masks_took_every_cadence(monkeypatch):
     p = search.plan(METHOD, 1459.0, SUN)
     calls = []
 
-    def fake(t, y, dy, plan, objective):
+    def fake(t, y, dy, plan, objective, oversample=10):
         calls.append(len(t))
         n = len(plan.periods)
         power = np.ones(n)
@@ -191,7 +191,7 @@ def test_a_repeat_at_a_found_period_is_masked_and_kept_as_its_alias(monkeypatch)
     p = search.plan(METHOD, 1459.0, SUN)
     peaks = iter([13.0313, 13.0381, 0.8499, None])  # the third pass finds the planet, the fourth nothing
 
-    def fake(t, y, dy, plan, objective):
+    def fake(t, y, dy, plan, objective, oversample=10):
         target = next(peaks)
         power = np.ones(len(plan.periods))
         if target is not None:

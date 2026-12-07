@@ -106,13 +106,15 @@ class Spectrum:
     depth: np.ndarray
 
 
-def spectrum(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, objective: str) -> Spectrum:
+def spectrum(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, objective: str,
+             oversample: int = 10) -> Spectrum:
+    """`oversample`: astropy's phase bins per shortest duration of a call (its default 10; `grid.bls_oversample`)."""
     bls = BoxLeastSquares(t, y, dy)
     parts = []
     for a, b, k in p.blocks:
         durs = p.durations[:k]
         durs = durs[durs < p.periods[a]]  # astropy: every duration shorter than every period of the call
-        r = bls.power(p.periods[a:b], durs, objective=objective)
+        r = bls.power(p.periods[a:b], durs, objective=objective, oversample=oversample)
         parts.append((np.asarray(r.power), np.asarray(r.duration), np.asarray(r.transit_time), np.asarray(r.depth)))
     return Spectrum(*(np.concatenate([x[i] for x in parts]) for i in range(4)))
 
@@ -167,7 +169,8 @@ def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: 
         if not keep.any():  # the masks took every cadence (KIC 10286253: a binary at 2.24 d, 4 passes of 6 to 12 h)
             break
         passes += 1
-        spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"])
+        spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"],
+                        method["grid"].get("bls_oversample", 10))
         raw = None
         if "spectrum_block" in s:
             z = normalized(spec.power, s["spectrum_block"], s["spectrum_mad_floor"])
