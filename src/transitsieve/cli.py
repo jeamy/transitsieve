@@ -1,6 +1,6 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
-So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3) and `dossiers` (T5); `evaluate`, `rank-a`, `rank-b`, `batch run|resume|status`
+So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5) and `evaluate` (T6); `rank-a`, `rank-b`, `batch run|resume|status`
 and `replay` come with their milestones (implementation plan T1 to T8).
 """
 
@@ -53,6 +53,13 @@ def _dossiers(a: argparse.Namespace) -> int:
     return run.cmd_dossiers(a.cache, a.method, a.config, a.workers, only, batch=a.batch, sample_key=a.sample)
 
 
+def _evaluate(a: argparse.Namespace) -> int:
+    from .evaluate import run
+
+    return run.cmd_evaluate(a.cache, a.method, a.workers, sample_key=a.sample, open_=a.open,
+                            preregistration=a.preregistration)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="transitsieve", description="A calibrated exoplanet transit search.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -96,6 +103,15 @@ def main(argv: list[str] | None = None) -> int:
     do.add_argument("--batch", default="sample-40", help="the batch the pseudonyms belong to (default sample-40)")
     do.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
     do.set_defaults(run=_dossiers)
+
+    ev = commands.add_parser("evaluate", help="strict recovery, eligibility and losses by stage of a method version")
+    ev.add_argument("--cache", type=Path, default=Path("cache"))
+    ev.add_argument("--method", type=Path, required=True)
+    ev.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
+    ev.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
+    ev.add_argument("--open", action="store_true", help="evaluate stars of the sealed group (needs review assent)")
+    ev.add_argument("--preregistration", type=Path, help="the preregistration file whose SHA-256 is recorded")
+    ev.set_defaults(run=_evaluate)
     args = parser.parse_args(argv)
     return args.run(args)
 

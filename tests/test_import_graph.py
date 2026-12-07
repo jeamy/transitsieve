@@ -6,7 +6,10 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 SEALED = "transitsieve.records.sealed"
-GUARDED = ("transitsieve.dossier", "transitsieve.forum", "transitsieve.batch")
+# the search and the arms are blind too (T6): neither reaches the sealed ledger nor the evaluator that reads it
+GUARDED = ("transitsieve.dossier", "transitsieve.forum", "transitsieve.batch", "transitsieve.analysis",
+           "transitsieve.arms")
+EVALUATOR = "transitsieve.evaluate"
 
 
 def module_path(name: str) -> Path | None:
@@ -65,6 +68,7 @@ def test_no_guarded_module_reaches_the_sealed_ledger():
     assert guarded_modules()
     for m in guarded_modules():
         assert SEALED not in reach(m), f"{m} reaches {SEALED}"
+        assert not any(r.startswith(EVALUATOR) for r in reach(m)), f"{m} reaches the evaluator"
 
 
 def test_the_walk_sees_through_packages():
