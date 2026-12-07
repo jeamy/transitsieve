@@ -1,0 +1,80 @@
+# Method version kepler-3: a development version of the Kepler search (implementation plan T2).
+# kepler-2 -> kepler-3 (2026-12-07): the grid's cost only (decided with the user on scripts/grid-compare.py: on eight
+# curves, the planet anchor, the weak INJ1 trains, the INJ1 anchor, an INJ3 and the 15 d planet, every train stays its
+# pass's peak and no margin over the best other peak drops by more than 0.9 SDE), 47 % less CPU per pass:
+# - oversampling 3 -> 2: the last transit drifts by at most D_min / 2 against the first;
+# - astropy's phase bins per shortest duration 10 -> 5 (12 min for D_min = 1 h; the cadence is 29.4 min);
+# - the normalization block 10,000 -> 6,667 periods, the same span in period on the coarser grid.
+# kepler-1 -> kepler-2 (2026-12-06), from kepler-1's 40-star run (15 of 23 known trains found):
+# - the peak and its SDE come from the power spectrum normalized by its running median and MAD, since raw power rises
+#   towards long periods (peaks at 65 and 92 d outranked the 0.85 d planet anchor);
+# - a repeat is a peak within 0.5 % of a found period (the systematic at 13.03 and 13.08 d was two candidates at 0.2 %);
+# - periodic variability shorter than half the detrending window is removed before the search where a per-quarter
+#   sinusoid fits it better than a box (rotation at 0.97 d filled every slot of an INJ1 star).
+# The grid is kepler-1's: its cost is a separate decision.
+# kepler-0 -> kepler-1 (2026-12-06): a peak at the period of a candidate already found (within the alias tolerance)
+# is a repeat of it: masked and recorded as its alias, not a new candidate, so a quasi-periodic systematic no longer
+# fills K_max (on the planet anchor four of five passes found one systematic near 13.03 d).
+# Every run pins one method version by the SHA-256 of this file (MethodVersion record); changing a value makes a new
+# version. Values marked provisional are set on development data before the sealed group is touched (pilot plan).
+
+name = "kepler-3"
+mission = "Kepler"
+cadence = "long"
+
+[read]
+flux = "PDCSAP_FLUX"            # primary; SAP_FLUX is read as a diagnostic
+quarters = [1, 17]              # Q0 is dropped: the DR25 runs and the SCR orders use Q1-Q17
+# lightkurve's default quality bitmask (KeplerQualityFlags.DEFAULT_BITMASK), as a constant here:
+# attitude tweak 1, safe mode 2, coarse point 4, earth point 8, desaturation 32, manual exclude 256,
+# detector anomaly 16384, no data 65536, thruster firing 1048576
+quality_bitmask = 1130799
+
+[preprocess]
+normalize = "median per quarter"
+clip_sigma_upper = 4.0          # upward only: flares go, transits stay
+clip_iterations = 3
+gap_days = 0.5                  # a gap longer than this splits a segment for the detrender
+
+[detrend]
+method = "biweight"             # biweight (wotan), median or savgol; the other two kept for the development comparison
+window_factor = 3.0             # window = max(window_min_days, window_factor * D_max of the star)
+window_min_days = 2.0
+edge_cutoff_days = 0.0
+savgol_polyorder = 2
+
+[variability]                   # analysis/variability.py
+periods_days = [0.1, 10.0]
+window_fraction = 0.5           # the upper end at most half the detrending window (filter leakage near the window)
+harmonics = 3                   # sinusoids at the frequency and its multiples, per quarter
+max_components = 10
+min_snr = 20.0                  # provisional: quiet stars' top peaks reach 7-9
+
+[grid]
+period_min_days = 0.5
+period_max_days = 100.0
+oversampling = 2.0              # the step keeps a transit in its box over the whole span: df <= D_min / (OS * P * T)
+bls_oversample = 5              # astropy's phase bins per shortest duration of a call (absent: its default 10)
+duration_min_hours = 1.0        # fixed floor (decided 2026-12-06: 0.5% of the Phase 1 acceptance injections are shorter)
+duration_max_hours_fallback = 15.0  # where the star has no radius or mass
+duration_cap_dcirc = 2.0        # the ceiling: 2 * D_circ(P, R*, M*), no 15 h cap (decided 2026-12-06: 13.6% of the
+                                # acceptance injections last longer than 15 h, none longer than 2 * D_circ)
+duration_max_duty = 0.25        # and never more than a quarter of the period (BLS needs D < P)
+durations_per_octave = 4        # a logarithmic duration grid
+
+[search]
+objective = "likelihood"        # astropy BoxLeastSquares
+k_max = 5
+max_passes = 10                 # repeats cost a pass but no candidate; the passes end here at the latest
+sde_threshold = 7.0             # provisional; on the normalized spectrum now, calibrated on T3's controls
+mask_buffer = 0.5               # half a duration on each side of a found transit
+harmonics = [0.3333333333, 0.5, 2.0, 3.0]
+harmonic_tolerance = 0.002      # relative period tolerance for an alias
+repeat_tolerance = 0.005        # relative period tolerance for a repeat (no pair of known trains on the 40 stars is this close)
+spectrum_block = 6667           # periods per block (kepler-2: 10,000 at oversampling 3) of the running median and MAD (~10 % in period; 1000 lets a binary's
+                                # own peaks inflate the MAD, 5000 ranks its 2P above P)
+spectrum_mad_floor = 0.5        # a block's MAD at least this times the median of the blocks' MADs
+harmonic_epoch_tolerance = 0.5  # in durations
+
+[measure]
+pixel_arcsec = 3.98
