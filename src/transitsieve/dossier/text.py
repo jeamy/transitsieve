@@ -80,6 +80,8 @@ def sig_digits(x: float, n: int) -> str:
     """`x` to `n` significant digits, grouped by thousands, never in exponent form."""
     if x == 0 or not math.isfinite(x):
         return "0" if x == 0 else "n/a"
+    if abs(x) < 1e-3:  # never a run of zeros and digits that could read as a catalogue number
+        return "< 0.001" if x > 0 else "> -0.001"
     decimals = max(0, n - 1 - int(math.floor(math.log10(abs(x)))))
     return f"{round(x, decimals):,.{decimals}f}"
 
@@ -117,7 +119,7 @@ def render(f: Facts) -> str:
         f"| Depth half a period later | {ppm(f.secondary_ppm, f.secondary_err_ppm)}, {sigma(f.secondary_sigma)} |",
         f"| Share of the aperture's flux from the target | {'n/a' if f.crowding is None else f'{f.crowding:.3f}'} |",
         f"| Share of the target's flux in the aperture | {'n/a' if f.flux_fraction is None else f'{f.flux_fraction:.3f}'} |",
-        f"| Centroid shift in transit | {'n/a' if f.centroid_arcsec is None else sig_digits(f.centroid_arcsec, 2) + ' arcsec'}, {sigma(f.centroid_sigma)} |",
+        f"| Centroid shift in transit | {'n/a' if f.centroid_arcsec is None else sig_digits(f.centroid_arcsec * 1e3, 2) + ' mas'}, {sigma(f.centroid_sigma)} |",
     ]
     if f.event_depth_median_ppm is not None:
         lines.append(f"| Median depth of single transits | {ppm(f.event_depth_median_ppm)} |")

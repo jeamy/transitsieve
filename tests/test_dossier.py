@@ -101,6 +101,8 @@ def test_numbers_are_grouped_so_no_long_digit_run_appears():
     assert text.sig_digits(133.460999, 5) == "133.46"
     assert text.ppm(123456.7, 1234.4) == "123,457 ± 1,234 ppm"
     assert checks.text_leaks(text.ppm(123456.7)) == []
+    assert text.sig_digits(0.000093, 2) == "< 0.001"  # MNDCV-1 under kepler-2: a centroid shift of 0.000093 arcsec
+    assert text.sig_digits(0.093, 2) == "0.093"
 
 
 def _jpeg(**kw) -> bytes:
