@@ -176,6 +176,16 @@ def test_a_secondary_without_cadences_is_null_not_infinite():
     json.dumps(m, allow_nan=False)
 
 
+def test_a_signal_inside_a_later_signals_mask_is_measured_as_the_sieve_saw_it():
+    """KIC 6761307 under kepler-2: a later, wider signal at half the period covers every transit of an earlier one."""
+    s = eb_series()
+    first = search.Candidate(4.0, 1.0, 4 / 24, 5e-3, 0, 20, 1)
+    later = search.Candidate(2.0, 1.0, 8 / 24, 2e-3, 0, 9, 2)
+    m = measure(s, s.flux, first, [later], METHOD)
+    assert m["masked_by_later"] is True and m["events"] > 0 and 4000 < m["depth_ppm"] < 5000
+    assert "masked_by_later" not in measure(s, s.flux, later, [first], METHOD)
+
+
 def test_a_repeat_at_a_found_period_is_masked_and_kept_as_its_alias(monkeypatch):
     """kepler-1: a systematic whose period wanders is found again at nearly its period; that pass fills no K_max slot."""
     p = search.plan(METHOD, 1459.0, SUN)

@@ -3,7 +3,9 @@
 From astropy's `compute_stats` on the detrended series with the star's other signals masked: depth and its error,
 the odd and even depths and their difference in sigma (two-sided), the depth half a period later (a secondary
 eclipse) and its significance, the transit times with their cadence counts and per-event log-likelihoods (the
-single events), the event count. From the files: the crowding (median CROWDSAP and FLFRCSAP over the quarters used)
+single events), the event count. A signal whose every transit lies in a later signal's mask (KIC 6761307 under
+kepler-2) is measured with only the earlier signals masked, as the sieve saw it, and marked `masked_by_later`. From
+the files: the crowding (median CROWDSAP and FLFRCSAP over the quarters used)
 and the centroid shift: per event the flux-weighted centroid in transit against the baseline around it, averaged
 per quarter (the spacecraft turns each quarter, so the pixel axes differ), combined into a mean offset in
 arcseconds and a chi-square significance. Never sky or detector coordinates: only differences.
@@ -39,9 +41,16 @@ def _sigma(value: float, err: float) -> float | None:
 
 
 def measure(s: Series, flat: np.ndarray, c: Candidate, others: list[Candidate], method: dict[str, Any]) -> dict[str, Any]:
-    keep = np.isfinite(flat)
-    for o in others:
-        keep &= ~in_transit(s.time, o.period, o.t0, o.duration * (0.5 + method["search"]["mask_buffer"]))
+    def kept(masked: list[Candidate]) -> np.ndarray:
+        keep = np.isfinite(flat)
+        for o in masked:
+            keep &= ~in_transit(s.time, o.period, o.t0, o.duration * (0.5 + method["search"]["mask_buffer"]))
+        return keep
+
+    keep = kept(others)
+    overlap = not np.any(keep & in_transit(s.time, c.period, c.t0, 0.5 * c.duration))
+    if overlap:  # every transit lies in a later signal's mask: measure on what the sieve saw when it found this one
+        keep = kept([o for o in others if o.pass_ < c.pass_])
     t, y, dy = s.time[keep], flat[keep], s.flux_err[keep]
     bls = BoxLeastSquares(t, y, dy)
     st = bls.compute_stats(c.period, c.duration, c.t0)
@@ -68,6 +77,8 @@ def measure(s: Series, flat: np.ndarray, c: Candidate, others: list[Candidate], 
         "flfrcsap": _finite(float(np.median(flfr))) if flfr else None,
         "centroid": centroid_shift(s, keep, c, method),
     }
+    if overlap:  # only where it happens, so records of signals without it keep their digest
+        out["masked_by_later"] = True
     if c.sde_raw is not None:  # kepler-2 on; absent in kepler-1's records
         out["sde_raw"] = c.sde_raw
     return out
