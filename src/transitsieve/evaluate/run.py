@@ -216,7 +216,8 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
     summary = summarize(rows) | {"dr25_pipeline": dr25_reference(rows_by_kic, tasks),
                                  "controls": control_false_alarms(store, name), "method": sha, "evaluator": ev,
                                  "eligibility": {"min_events": eligibility.MIN_EVENTS,
-                                                 "min_expected_snr": eligibility.MIN_SNR}}
+                                                 "min_expected_snr": eligibility.MIN_SNR,
+                                                 "max_duration_hours": eligibility.MAX_DURATION_HOURS}}
     store.put("Evaluation", f"{name}/{sample_key}/{ev}", summary)
     print(json.dumps(summary | {"wall_s": round(time.time() - t0, 1)}), flush=True)
     return 0

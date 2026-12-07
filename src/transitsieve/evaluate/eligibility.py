@@ -1,7 +1,12 @@
 """Eligibility of a reference train, independent of the search (pilot plan, Phase 1; implementation plan T6).
 
 Eligible for the acceptance target: at least three observed events and an expected combined signal-to-noise of at
-least 10, from the injected depth, the sampling and the measured noise. No `Signal` record is read here.
+least 10, from the injected depth, the sampling and the measured noise, and a reference duration of at most 15 h.
+No `Signal` record is read here.
+
+- **Duration**: at most 15 h, the longest pulse the DR25 pipeline searched (decided with the user, 2026-12-07). A
+  property of the reference, not of the method: some injections are unphysical (`i_dor` near or below 1, durations
+  of 73 to 396 h in the 40-star sample) and no transit search targets them; DR25 recovered none.
 
 - **Observed event**: a reference midpoint in the span with at least half of its expected in-transit cadences among
   the cadences that passed the quality cuts (data availability; clipping and variability removal are the method's
@@ -25,6 +30,7 @@ from .match import Train, midpoints
 
 MIN_EVENTS = 3
 MIN_SNR = 10.0
+MAX_DURATION_HOURS = 15.0
 
 
 def _phase_offset(t: np.ndarray, period: float, epoch: float) -> np.ndarray:
@@ -79,5 +85,8 @@ def assess(t_cut: np.ndarray, t: np.ndarray, flat: np.ndarray, train: Train, dep
         out["expected_snr"] = float(depth_ppm * 1e-6 / sigma * np.sqrt(n_in / (duration / cadence)))
     out["sigma_duration_ppm"] = None if not np.isfinite(sigma) else sigma * 1e6
     out["in_transit_cadences"] = n_in
-    out["eligible"] = bool(out["events"] >= MIN_EVENTS and (out["expected_snr"] or 0) >= MIN_SNR)
+    long = duration * 24 > MAX_DURATION_HOURS
+    out["eligible"] = bool(out["events"] >= MIN_EVENTS and (out["expected_snr"] or 0) >= MIN_SNR and not long)
+    if long:
+        out["reason"] = f"duration {duration * 24:.1f} h over {MAX_DURATION_HOURS:g} h"
     return out

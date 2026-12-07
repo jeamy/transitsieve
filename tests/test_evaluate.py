@@ -101,6 +101,13 @@ def test_expected_snr_follows_white_noise_and_counts_only_observed_events():
     assert e["events"] == 2 and not e["eligible"]
 
 
+def test_a_reference_duration_over_15_hours_is_not_eligible():
+    for dur_h, ok in ((14.9, True), (15.1, False)):
+        t, y, train = _white(depth_ppm=2000.0, period=40.0, dur_h=dur_h)
+        e = eligibility.assess(t, t, y, train, 2000.0, [train])
+        assert e["events"] >= 3 and e["expected_snr"] >= 10 and e["eligible"] is ok
+
+
 def test_red_noise_lowers_the_expected_snr():
     t, y, train = _white(sigma_ppm=300.0)
     white = eligibility.assess(t, t, y, train, 400.0, [train])["expected_snr"]
