@@ -16,7 +16,7 @@ from pathlib import Path
 from ..env import environment
 from ..records import RecordStore
 from ..records.sealed import SealedLedger
-from . import catalogs, lightcurves, sample
+from . import catalogs, lightcurves, phase1, sample
 from .fetch import Fetcher, Limits, client, sha256_of
 
 SAMPLE_KEY = "sample-40"
@@ -40,7 +40,10 @@ def cmd_catalogs(cache: Path, scripts: bool) -> int:
 
 
 def cmd_sample(cache: Path, config: Path) -> int:
-    master = tomllib.loads(config.read_text())["master_seed"]
+    cfg = tomllib.loads(config.read_text())
+    if cfg.get("kind") == "phase1":
+        return cmd_sample_phase1(cache, config, cfg)
+    master = cfg["master_seed"]
     read = lambda n: catalogs.read_tap_csv(catalogs.catalog_path(cache, n))
     drawn = sample.draw(master=master, koi=read("koi"), stellar=read("stellar"),
                         inj1=catalogs.read_plti(catalogs.catalog_path(cache, "inj1")),
@@ -68,18 +71,74 @@ def cmd_sample(cache: Path, config: Path) -> int:
     return 0
 
 
-def cmd_lc(cache: Path, max_gb: float | None, max_files: int | None) -> int:
+def cmd_sample_phase1(cache: Path, config: Path, cfg: dict) -> int:
+    """The Phase 1 sample (`phase1.py`): the split, strata and rows to the sealed ledger, the stars and their one task
+    each to the public `Sample` record. Write-once: a second run with the same file writes nothing new."""
+    from ..controls.run import order_of
+
+    name = cfg["name"]
+    store, sealed = _store(cache), SealedLedger(cache / "sealed")
+    exclude = set()
+    for key in cfg.get("exclude", []):
+        rec = store.get("Sample", key)
+        if rec is None:
+            raise SystemExit(f"the sample {key} to exclude is not recorded")
+        exclude |= {s["kic"] for s in rec.payload["stars"]}
+    read = lambda n: catalogs.read_tap_csv(catalogs.catalog_path(cache, n))
+    plti = {f"inj{n}": catalogs.read_plti(catalogs.catalog_path(cache, f"inj{n}")) for n in (1, 2, 3)}
+    koi, eb = read("koi"), catalogs.read_villanova(catalogs.catalog_path(cache, "eb"))
+    master = int(cfg["master_seed"])
+    drawn = phase1.draw(cfg, koi=koi, stellar=read("stellar"), eb=eb, exclude=exclude,
+                        scramble_order=lambda kic: order_of(master, kic)[0], **plti)
+    record = phase1.sample_record(cfg, hashlib.sha256(config.read_bytes()).hexdigest(), drawn, name)
+    record["catalogs"] = {k: store.get("ManifestItem", f"catalog/{k}").payload["sha256"]
+                          for k in ("koi", "stellar", "inj1-plti", "inj2-plti", "inj3-plti", "villanova-eb")}
+    state = store.put("Sample", name, record, provenance={"config": str(config)})
+    hosts = sample.host_rows([d.kic for d in drawn], koi=koi, eb=eb, **plti)
+    for d in drawn:
+        sealed.put("SplitAssignment", f"{name}/{d.kic}", {"split": d.split})
+        sealed.put("SampleLabel", f"{name}/{d.kic}", {"stratum": d.stratum, "cell": d.cell, "row": d.row})
+        sealed.put("HostRows", f"{name}/{d.kic}", hosts[d.kic])
+    files = {p: sum(p in d.products for d in drawn if d.split != "reserve") for p in ("dr25-llc", "inj1", "inj2", "inj3")}
+    _say(sample=name, state=state, stars=len(drawn), stars_by_product_without_reserve=files,
+         real_on_injection_host=sum(hosts[d.kic]["real_on_host"] for d in drawn if d.stratum.startswith("inj")))
+    print(f"strata and splits (sealed, shown here once for the operator): "
+          f"{json.dumps(phase1.summary(drawn), sort_keys=True)}", file=sys.stderr)
+    return 0
+
+
+FETCH_ORDER = {"threshold": 0, "development": 1, "sealed": 2}
+
+
+def fetch_order(cache: Path, sample_key: str, stars: list[dict]) -> tuple[list[dict], int]:
+    """A sample with a sealed split (Phase 1) is fetched without its reserve, the threshold split first: its
+    analysis decides the threshold before the rest is searched. Returns the stars and how many the reserve held."""
+    if not (cache / "sealed").exists():
+        return stars, 0
+    sealed = SealedLedger(cache / "sealed")
+    split = {int(r.key.split("/")[1]): r.payload["split"] for r in sealed.records("SplitAssignment")
+             if r.key.startswith(sample_key + "/")}
+    if not split:
+        return stars, 0
+    kept = [s for s in stars if split[s["kic"]] != "reserve"]
+    return sorted(kept, key=lambda s: (FETCH_ORDER[split[s["kic"]]], s["kic"])), len(stars) - len(kept)
+
+
+def cmd_lc(cache: Path, max_gb: float | None, max_files: int | None, sample_key: str = SAMPLE_KEY) -> int:
     if (max_gb is not None and max_gb < 0) or (max_files is not None and max_files < 0):
         raise SystemExit("--max-gb and --max-files must be non-negative")
     store = _store(cache)
-    rec = store.get("Sample", SAMPLE_KEY)
+    rec = store.get("Sample", sample_key)
     if rec is None:
         raise SystemExit("no sample: run `transitsieve fetch sample` first")
-    run = f"{SAMPLE_KEY}/{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')}"
+    run = f"{sample_key}/{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')}"
     limits = Limits(max_bytes=int(max_gb * 1e9) if max_gb is not None else None, max_files=max_files)
+    stars, reserve = fetch_order(cache, sample_key, rec.payload["stars"])
+    if reserve:
+        _say(reserve_not_fetched=reserve)
     with client() as http:
-        items = lightcurves.plan(Fetcher(cache, store, http), cache, rec.payload["stars"])
-        lightcurves.record_plan(store, SAMPLE_KEY, items)
+        items = lightcurves.plan(Fetcher(cache, store, http), cache, stars)
+        lightcurves.record_plan(store, sample_key, items)
         _say(planned=len(items), stars=len({i.kic for i in items}))
         f = Fetcher(cache, store, http, limits=limits)
         results = lightcurves.fetch(f, items)

@@ -142,12 +142,13 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
 
 def tasks_of(store: RecordStore, only: set[int] | None, controls: bool = False,
              sample_key: str = "sample-40") -> list[tuple[int, str]]:
-    """The sample's stars with their variants; with `controls`, their T3 controls instead."""
+    """The sample's stars with their variants; with `controls`, their T3 controls instead. A star that lists its
+    `tasks` (Phase 1) has exactly those, its control among them where it is a control star."""
     rec = store.get("Sample", sample_key)
     if rec is None:
         raise SystemExit("no sample: run `transitsieve fetch sample` first")
     listed = None
-    if controls:
+    if controls and not any("tasks" in s for s in rec.payload["stars"]):
         from ..controls.run import controls_of
 
         listed = sorted(controls_of(store, sample_key))
@@ -156,6 +157,9 @@ def tasks_of(store: RecordStore, only: set[int] | None, controls: bool = False,
     out = []
     for s in rec.payload["stars"]:
         if only and s["kic"] not in only:
+            continue
+        if "tasks" in s:  # Phase 1: one curve a star, a control star's control included
+            out += [(s["kic"], v) for v in s["tasks"] if not controls or v in CONTROL_VARIANTS]
             continue
         if listed is not None:
             out += [(k, v) for k, v in listed if k == s["kic"]]

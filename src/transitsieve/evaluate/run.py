@@ -3,13 +3,13 @@
 Per light curve a worker reads it with the method's cuts, prepares it as the analysis did, matches the method's
 `Signal`s to the curve's reference trains (`match.py`, `references.py`) and assesses every injected train's
 eligibility without the search (`eligibility.py`). The rows that name a star go to the sealed ledger as
-`EvaluationRow` `<method>/<sample>/<evaluator>/<kic>/<variant>/<train>`, the run's keys in `EvaluationIndex`
-`<method>/<sample>/<evaluator>`; the public `Evaluation` record `<method>/<sample>/<evaluator>` holds
+`EvaluationRow` `<method>/<sample>[/<split>]/<evaluator>/<kic>/<variant>/<train>`, the run's keys in
+`EvaluationIndex` `<method>/<sample>[/<split>]/<evaluator>`; the public `Evaluation` record of the same key holds
 only counts and intervals by cohort and stage. The DR25 pipeline's own recovery for the same injections (the INJ1
 table's `Recovered` with `Expected_MES` >= 10, `N_Transit` >= 3, period < 100 d) stands beside the method's.
 
-**The sealed group** is refused: a star whose `SplitAssignment` is not `development` is evaluated only with `--open`,
-and `--open` only for a method version with a `ReviewAssent` record (the code review before freeze, carrying the
+**The sealed group** is refused: a star whose split (`splits_of`) is not `development`, or `threshold` chosen by
+`--split threshold`, is evaluated only with `--open`, and `--open` only for a method version with a `ReviewAssent` record (the code review before freeze, carrying the
 method's SHA-256 and the commit) and a preregistration file whose SHA-256 a `Preregistration` record holds.
 """
 
@@ -49,14 +49,26 @@ class Refused(Exception):
     pass
 
 
-def guard(store: RecordStore, method_name: str, sha: str, kics: list[int], open_: bool,
-          preregistration: Path | None) -> None:
-    sealed = [k for k in kics if (r := store.get("SplitAssignment", str(k))) is None
-              or r.payload.get("split") != "development"]
-    if not sealed and not open_:
+def splits_of(store: RecordStore, sealed: SealedLedger, sample_key: str, kics: list[int]) -> dict[int, str]:
+    """Each star's split: the sealed ledger's `<sample>/<kic>` (Phase 1), else the public record of the 40-star test,
+    else "unassigned"."""
+    out = {}
+    for k in kics:
+        r = sealed.get("SplitAssignment", f"{sample_key}/{k}") or store.get("SplitAssignment", str(k))
+        out[k] = r.payload.get("split", "unassigned") if r else "unassigned"
+    return out
+
+
+def guard(store: RecordStore, method_name: str, sha: str, splits: dict[int, str], open_: bool,
+          preregistration: Path | None, chosen: str | None = None) -> None:
+    """`development` is free; `threshold` only when it was chosen by itself (`--split threshold`: the threshold is
+    checked there before freeze, without review assent); everything else is the sealed group."""
+    free = {"development"} | ({"threshold"} if chosen == "threshold" else set())
+    closed = [k for k, v in splits.items() if v not in free]
+    if not closed and not open_:
         return
     if not open_:
-        raise Refused(f"{len(sealed)} stars outside the development split; the sealed group needs --open")
+        raise Refused(f"{len(closed)} stars outside the development split; the sealed group needs --open")
     assent = store.get("ReviewAssent", method_name)
     if assent is None or assent.payload.get("method") != sha or not assent.payload.get("commit"):
         raise Refused(f"no review assent for {method_name} with this method file")
@@ -171,44 +183,59 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def control_false_alarms(store: RecordStore, name: str) -> dict[str, Any]:
-    per: dict[str, int] = {}
-    curves = {tuple(r.key.split("/")[1:]) for r in store.records("StarAnalysis")
-              if r.key.startswith(name + "/") and r.key.split("/")[2] in CONTROL_VARIANTS}
+def control_false_alarms(store: RecordStore, name: str, curves: list[tuple[int, str]]) -> dict[str, Any]:
+    """Detections on the evaluated control curves: every signal on one is a false alarm."""
+    want = set(curves)
+    per: dict[tuple[int, str], int] = {}
     for r in store.records("Signal"):
         m, k, v, _ = r.key.split("/")
-        if m == name and v in CONTROL_VARIANTS:
-            per[f"{k}/{v}"] = per.get(f"{k}/{v}", 0) + 1
-    return {"controls": len(curves), "with_a_signal": len(per), "signals": sum(per.values())}
+        if m == name and (int(k), v) in want:
+            per[(int(k), v)] = per.get((int(k), v), 0) + 1
+    return {"controls": len(want), "with_a_signal": len(per), "signals": sum(per.values())}
 
 
 def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_key: str = "sample-40",
-                 open_: bool = False, preregistration: Path | None = None) -> int:
+                 open_: bool = False, preregistration: Path | None = None, split: str | None = None) -> int:
     method, sha = load_method(method_path)
     name = method["name"]
     store = RecordStore(cache / "records")
+    sealed = SealedLedger(cache / "sealed")
     tasks = tasks_of(store, None, False, sample_key)
     try:
-        guard(store, name, sha, sorted({k for k, _ in tasks}), open_, preregistration)
+        controls = tasks_of(store, None, True, sample_key)
+    except SystemExit:  # a sample without controls
+        controls = []
+    splits = splits_of(store, sealed, sample_key, sorted({k for k, _ in tasks + controls}))
+    if split:
+        tasks = [t for t in tasks if splits[t[0]] == split]
+        controls = [t for t in controls if splits[t[0]] == split]
+        if not tasks:
+            raise SystemExit(f"no task of {sample_key} in the split {split}")
+    controls = sorted(set(controls))
+    curves = [t for t in tasks if t[1] not in CONTROL_VARIANTS]
+    try:
+        guard(store, name, sha, {k: splits[k] for k, _ in tasks + controls}, open_, preregistration, split)
     except Refused as e:
         raise SystemExit(f"refused: {e}")
-    missing = [f"{k}/{v}" for k, v in tasks
+    missing = [f"{k}/{v}" for k, v in curves + controls
                if (r := store.get("StarAnalysis", f"{name}/{k}/{v}")) is None or r.payload["method"] != sha]
     if missing:
-        raise SystemExit(f"{len(missing)} of {len(tasks)} tasks not analysed with this method file: {missing[:5]}")
-    sealed = SealedLedger(cache / "sealed")
+        raise SystemExit(f"{len(missing)} of {len(curves) + len(controls)} curves not analysed with this method file: "
+                         f"{missing[:5]}")
     rows_by_kic = {int(r.key.split("/")[1]): r.payload for r in sealed.records("HostRows")
                    if r.key.startswith(sample_key + "/")}
+    label = sample_key if split is None else f"{sample_key}/{split}"
     cap = limits.max_workers()
     workers = cap if workers is None else min(workers, cap)
     used = limits.pin()
     limits.worker_init()
     t0 = time.time()
-    print(json.dumps({"curves": len(tasks), "workers": workers, "cores": used, "cpu_share": limits.CPU_SHARE}), flush=True)
+    print(json.dumps({"curves": len(curves), "controls": len(controls), "workers": workers, "cores": used,
+                      "cpu_share": limits.CPU_SHARE}), flush=True)
     rows: list[dict[str, Any]] = []
     failed = 0
     with ProcessPoolExecutor(max_workers=workers, initializer=limits.worker_init) as pool:
-        futs = {pool.submit(evaluate_curve, cache, method_path, k, v, rows_by_kic.get(k, {})): (k, v) for k, v in tasks}
+        futs = {pool.submit(evaluate_curve, cache, method_path, k, v, rows_by_kic.get(k, {})): (k, v) for k, v in curves}
         with limits.Throttle(lambda: list(getattr(pool, "_processes", {}) or {})):
             for f in as_completed(futs):
                 try:
@@ -223,15 +250,17 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
     keys = []
     for r in rows:
         if r.get("train") is not None:
-            keys.append(f"{name}/{sample_key}/{ev}/{r['kic']}/{r['variant']}/{r['train']}")
+            keys.append(f"{name}/{label}/{ev}/{r['kic']}/{r['variant']}/{r['train']}")
             sealed.put("EvaluationRow", keys[-1], r)
     # the index names every row of this evaluation, so a reader needs no listing of the ledger
-    sealed.put("EvaluationIndex", f"{name}/{sample_key}/{ev}", {"method": sha, "rows": sorted(keys)})
-    summary = summarize(rows) | {"dr25_pipeline": dr25_reference(rows_by_kic, tasks, rows),
-                                 "controls": control_false_alarms(store, name), "method": sha, "evaluator": ev,
+    sealed.put("EvaluationIndex", f"{name}/{label}/{ev}", {"method": sha, "rows": sorted(keys)})
+    summary = summarize(rows) | {"dr25_pipeline": dr25_reference(rows_by_kic, curves, rows),
+                                 "controls": control_false_alarms(store, name, controls), "method": sha,
+                                 "evaluator": ev, "split": split,
                                  "eligibility": {"min_events": eligibility.MIN_EVENTS,
                                                  "min_expected_snr": eligibility.MIN_SNR,
-                                                 "max_duration_hours": eligibility.MAX_DURATION_HOURS}}
-    store.put("Evaluation", f"{name}/{sample_key}/{ev}", summary)
+                                                 "max_duration_hours": eligibility.MAX_DURATION_HOURS,
+                                                 "reference_cut": "a/R* > 1 + Rp/R*"}}
+    store.put("Evaluation", f"{name}/{label}/{ev}", summary)
     print(json.dumps(summary | {"wall_s": round(time.time() - t0, 1)}), flush=True)
     return 0

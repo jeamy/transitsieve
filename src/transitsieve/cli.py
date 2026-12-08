@@ -29,14 +29,29 @@ def _fetch(a: argparse.Namespace) -> int:
     if a.stage == "sample":
         return run.cmd_sample(a.cache, a.config)
     if a.stage == "lc":
-        return run.cmd_lc(a.cache, a.max_gb, a.max_files)
+        return run.cmd_lc(a.cache, a.max_gb, a.max_files, a.sample)
     return run.cmd_verify(a.cache)
+
+
+def _split_members(cache: Path, sample_key: str, split: str) -> set[int]:
+    """The stars of one split, read here in the CLI: the analysis may not import the sealed ledger (T4, T6), so it
+    gets only the star numbers, and nothing public records which split they came from."""
+    from .records.sealed import SealedLedger
+
+    out = {int(r.key.split("/")[1]) for r in SealedLedger(cache / "sealed").records("SplitAssignment")
+           if r.key.startswith(sample_key + "/") and r.payload["split"] == split}
+    if not out:
+        raise SystemExit(f"no star of {sample_key} in the split {split}")
+    return out
 
 
 def _analyse(a: argparse.Namespace) -> int:
     from .analysis import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
+    if a.split:
+        members = _split_members(a.cache, a.sample, a.split)
+        only = members if only is None else only & members
     return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls, sample_key=a.sample)
 
 
@@ -57,7 +72,7 @@ def _evaluate(a: argparse.Namespace) -> int:
     from .evaluate import run
 
     return run.cmd_evaluate(a.cache, a.method, a.workers, sample_key=a.sample, open_=a.open,
-                            preregistration=a.preregistration)
+                            preregistration=a.preregistration, split=a.split)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -77,6 +92,7 @@ def main(argv: list[str] | None = None) -> int:
         if name == "sample":
             p.add_argument("--config", type=Path, default=Path("config/sample-40.toml"))
         if name == "lc":
+            p.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
             p.add_argument("--max-gb", type=float)
             p.add_argument("--max-files", type=int)
     fetch.set_defaults(run=_fetch)
@@ -88,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--controls", action="store_true", help="the T3 controls (inverted, scrambled) instead of the stars")
     an.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
     an.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
+    an.add_argument("--split", choices=("development", "threshold", "sealed", "reserve"),
+                    help="only the stars of one split of the sample (Phase 1)")
     an.set_defaults(run=_analyse)
     co = commands.add_parser("controls", help="list the inverted and scrambled controls of the sample's stars")
     co.add_argument("--cache", type=Path, default=Path("cache"))
@@ -109,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--method", type=Path, required=True)
     ev.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
     ev.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
+    ev.add_argument("--split", choices=("development", "threshold", "sealed", "reserve"),
+                    help="only the stars of one split (Phase 1); threshold needs no review assent, sealed and reserve do")
     ev.add_argument("--open", action="store_true", help="evaluate stars of the sealed group (needs review assent)")
     ev.add_argument("--preregistration", type=Path, help="the preregistration file whose SHA-256 is recorded")
     ev.set_defaults(run=_evaluate)

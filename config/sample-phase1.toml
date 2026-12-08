@@ -1,0 +1,39 @@
+# The Phase 1 sample (pilot plan "Phase 1"; implementation plan T6), decided with the user on 2026-12-08.
+# The master seed was drawn once with Python's `secrets.randbits(63)` on 2026-12-08 and is fixed here before any
+# light curve of this sample was fetched. archive/phase1.py says how the file is read.
+kind = "phase1"
+name = "phase1"
+master_seed = 1933679765075077685
+stars = 5000                 # the reserve included
+exclude = ["sample-40"]      # the 40 development stars of the download test
+
+[fractions]                  # of the stars; the reserve is drawn from the same strata
+inj1 = 0.25
+confirmed = 0.05
+inj2 = 0.05
+inj3 = 0.10
+field = 0.30
+inv = 0.075
+scr = 0.075
+reserve = 0.10
+
+[split]                      # of each stratum's non-reserve stars, inside each INJ1 cell
+development = 0.6
+threshold = 0.2
+sealed = 0.2
+
+[inj1]
+mes_bins = [0.0, 7.1, 10.0, 20.0]        # lower edges of the Expected_MES bins, the last one open
+mes_weights = [0.15, 0.15, 0.5, 0.2]
+period_bins = [0.5, 10.0, 30.0, 100.0]  # days; equal thirds inside each MES bin, a short cell's shortfall evenly to the others
+
+[threshold_rule]
+# Run first on the threshold split alone. If kepler-4 (SDE 10) recovers at least min_strict_recovery of the split's
+# eligible INJ1 trains strictly, 10 is frozen and the development and sealed splits run with kepler-4. Otherwise the
+# threshold split is searched again at each of the lower thresholds, and the highest one that reaches the rate is
+# taken (the one with the highest rate if none does), before the other splits are searched.
+method = "kepler-4"
+keep = 10.0
+lower = [9.5, 9.0]
+min_strict_recovery = 0.85
+cohort = "the threshold split's eligible INJ1 trains (evaluate --split threshold)"

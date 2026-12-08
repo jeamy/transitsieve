@@ -9,8 +9,9 @@ import pytest
 from transitsieve.evaluate import eligibility, intervals
 from transitsieve.evaluate.match import Sig, Train, assign, judge
 from transitsieve.evaluate.references import trains_of
-from transitsieve.evaluate.run import Refused, dr25_reference, guard, loss_stage
+from transitsieve.evaluate.run import Refused, dr25_reference, guard, loss_stage, splits_of
 from transitsieve.records import RecordStore
+from transitsieve.records.sealed import SealedLedger
 
 SPAN = (131.5, 1590.9)  # a Kepler span of Q1 to Q17
 
@@ -146,25 +147,31 @@ def test_intervals_match_published_values():
 
 def test_the_sealed_group_is_refused_without_review_assent_and_preregistration(tmp_path):
     store = RecordStore(tmp_path / "records")
-    store.put("SplitAssignment", "1", {"split": "development"})
-    store.put("SplitAssignment", "2", {"split": "sealed"})
-    guard(store, "kepler-9", "a" * 64, [1], False, None)  # development only: no guard
-    with pytest.raises(Refused, match="needs --open"):
-        guard(store, "kepler-9", "a" * 64, [1, 2], False, None)
+    sealed = SealedLedger(tmp_path / "sealed")
+    store.put("SplitAssignment", "1", {"split": "development"})  # the 40-star test's public record
+    for k, v in ((2, "sealed"), (3, "threshold"), (4, "reserve")):
+        sealed.put("SplitAssignment", f"phase1/{k}", {"split": v})
+    splits = splits_of(store, sealed, "phase1", [1, 2, 3, 4, 5])
+    assert splits == {1: "development", 2: "sealed", 3: "threshold", 4: "reserve", 5: "unassigned"}
+    guard(store, "kepler-9", "a" * 64, {1: "development"}, False, None)  # development only: no guard
+    guard(store, "kepler-9", "a" * 64, {3: "threshold"}, False, None, "threshold")  # chosen by itself: no assent
+    for chosen, part in ((None, {3: "threshold"}), ("threshold", {3: "threshold", 2: "sealed"}),
+                         ("reserve", {4: "reserve"}), (None, {5: "unassigned"})):
+        with pytest.raises(Refused, match="needs --open"):
+            guard(store, "kepler-9", "a" * 64, part, False, None, chosen)
     with pytest.raises(Refused, match="no review assent"):
-        guard(store, "kepler-9", "a" * 64, [1, 2], True, None)
+        guard(store, "kepler-9", "a" * 64, {2: "sealed"}, True, None)
     store.put("ReviewAssent", "kepler-9", {"method": "b" * 64, "commit": "abc"})
     with pytest.raises(Refused, match="no review assent"):  # assent for another method file
-        guard(store, "kepler-9", "a" * 64, [1, 2], True, None)
+        guard(store, "kepler-9", "a" * 64, {2: "sealed"}, True, None)
     store2 = RecordStore(tmp_path / "records2")
-    store2.put("SplitAssignment", "2", {"split": "sealed"})
     store2.put("ReviewAssent", "kepler-9", {"method": "a" * 64, "commit": "abc"})
     pre = tmp_path / "pre.toml"
     pre.write_text("threshold = 10\n")
     with pytest.raises(Refused, match="preregistration"):
-        guard(store2, "kepler-9", "a" * 64, [2], True, pre)
+        guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre)
     store2.put("Preregistration", "kepler-9", {"sha256": hashlib.sha256(pre.read_bytes()).hexdigest()})
-    guard(store2, "kepler-9", "a" * 64, [2], True, pre)
+    guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre)
     pre.write_text("threshold = 9\n")
     with pytest.raises(Refused, match="preregistration"):
-        guard(store2, "kepler-9", "a" * 64, [2], True, pre)
+        guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre)

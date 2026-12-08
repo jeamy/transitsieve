@@ -1,6 +1,7 @@
 """`transitsieve controls`: the inverted and scrambled controls of the sample's stars, listed (implementation plan T3).
 
-For every star of the sample: an inverted control (`inv`) and one scrambled control in an order drawn from the named
+For every star of the sample (in a Phase 1 sample only the control stars, each with the one control it lists): an
+inverted control (`inv`) and one scrambled control in an order drawn from the named
 stream `scramble/<kic>` of the sample's master seed (`scr1`, `scr2` or `scr3`, as in the pilot plan: one of the three
 DR25 orders a star). Each is a `ControlItem` record keyed `<sample>/<kic>/<variant>`: the transform, the order, the
 stream and its entropy, and the star's DR25 files by SHA-256 from which the analysis builds it. The curves themselves
@@ -36,6 +37,9 @@ def cmd_controls(cache: Path, config: Path, sample_key: str = "sample-40") -> in
     counts: dict[str, int] = {}
     for s in rec.payload["stars"]:
         kic = s["kic"]
+        wanted = [v for v in s.get("tasks", ["inv", "scr"]) if v == "inv" or v.startswith("scr")]
+        if not wanted:  # Phase 1: only the control stars have a control
+            continue
         files = [{"key": f["key"], "sha256": f["sha256"]} for f in files_of(store, kic, "dr25")]
         if not files:
             raise SystemExit(f"no DR25 files of {kic}: run `transitsieve fetch lc` first")
@@ -43,6 +47,10 @@ def cmd_controls(cache: Path, config: Path, sample_key: str = "sample-40") -> in
         items = {"inv": {"transform": "invert", "after": "detrend"},
                  order: {"transform": "scramble", "order": list(ORDERS[order]), "after": "normalize",
                          "stream": name, "entropy": f"{entropy:064x}"}}
+        if "tasks" in s:
+            if any(v not in items for v in wanted):
+                raise SystemExit(f"{kic}: the sample lists {wanted}, the seed draws {order}")
+            items = {v: items[v] for v in wanted}
         for variant, body in items.items():
             store.put(RECORD, f"{sample_key}/{kic}/{variant}", {"kic": kic, "variant": variant, "source": files} | body)
             counts[variant] = counts.get(variant, 0) + 1
