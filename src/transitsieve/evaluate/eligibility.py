@@ -4,10 +4,11 @@ Eligible for the acceptance target: at least three observed events and an expect
 least 10, from the injected depth, the sampling and the measured noise, and a reference duration of at most 15 h.
 No `Signal` record is read here.
 
-- **Duration**: at most 15 h, the longest pulse the DR25 pipeline searched (decided with the user, 2026-12-07). A
-  property of the reference, not of the method: some injections are unphysical (`i_dor` near or below 1, durations
-  of 73 to 396 h in the 40-star sample) and no transit search targets them; DR25 recovered none.
-
+- **A physical reference** (decided with the user, 2026-12-08): a duration of at most 30 h, and where the table gives
+  `i_dor` (a/R*), `i_dor > 1 + i_ror` (the planet's orbit clears the star). Properties of the reference, not of the
+  method: some injections are unphysical (`i_dor` 0.24 and 0.69, durations of 266 and 396 h in the 40-star sample),
+  no transit search targets them, and DR25 recovered none. `physical` applies the same cut to the DR25 pipeline's
+  reference (`run.dr25_reference`), so the two recoveries compare the same population.
 - **Observed event**: a reference midpoint in the span with at least half of its expected in-transit cadences among
   the cadences that passed the quality cuts (data availability; clipping and variability removal are the method's
   own steps, so what they take is a loss of the preprocessing stage, not an ineligible train).
@@ -30,7 +31,16 @@ from .match import Train, midpoints
 
 MIN_EVENTS = 3
 MIN_SNR = 10.0
-MAX_DURATION_HOURS = 15.0
+MAX_DURATION_HOURS = 30.0
+
+
+def physical(duration_hours: float | None, dor: float | None, ror: float | None) -> str | None:
+    """None for a physical reference, else the reason it is not."""
+    if duration_hours is not None and duration_hours > MAX_DURATION_HOURS:
+        return f"duration {duration_hours:.1f} h over {MAX_DURATION_HOURS:g} h"
+    if dor is not None and not dor > 1.0 + (ror or 0.0):
+        return f"a/R* {dor:g} not above 1 + Rp/R* {1.0 + (ror or 0.0):g}"
+    return None
 
 
 def _phase_offset(t: np.ndarray, period: float, epoch: float) -> np.ndarray:
@@ -66,8 +76,9 @@ def noise_at_duration(t: np.ndarray, flat: np.ndarray, trains: list[tuple[float,
 
 
 def assess(t_cut: np.ndarray, t: np.ndarray, flat: np.ndarray, train: Train, depth_ppm: float | None,
-           all_trains: list[Train]) -> dict[str, Any]:
-    """`t_cut`: times after the quality cuts (sorted); `t`, `flat`: the method's prepared series."""
+           all_trains: list[Train], dor: float | None = None, ror: float | None = None) -> dict[str, Any]:
+    """`t_cut`: times after the quality cuts (sorted); `t`, `flat`: the method's prepared series; `dor`, `ror`: the
+    injection's a/R* and Rp/R* where the table gives them."""
     cadence = float(np.median(np.diff(t_cut)))
     duration = train.duration
     out: dict[str, Any] = {"events": None, "expected_snr": None, "measured_depth_ppm": None, "eligible": False}
@@ -85,8 +96,8 @@ def assess(t_cut: np.ndarray, t: np.ndarray, flat: np.ndarray, train: Train, dep
         out["expected_snr"] = float(depth_ppm * 1e-6 / sigma * np.sqrt(n_in / (duration / cadence)))
     out["sigma_duration_ppm"] = None if not np.isfinite(sigma) else sigma * 1e6
     out["in_transit_cadences"] = n_in
-    long = duration * 24 > MAX_DURATION_HOURS
-    out["eligible"] = bool(out["events"] >= MIN_EVENTS and (out["expected_snr"] or 0) >= MIN_SNR and not long)
-    if long:
-        out["reason"] = f"duration {duration * 24:.1f} h over {MAX_DURATION_HOURS:g} h"
+    unphysical = physical(duration * 24, dor, ror)
+    out["eligible"] = bool(out["events"] >= MIN_EVENTS and (out["expected_snr"] or 0) >= MIN_SNR and not unphysical)
+    if unphysical:
+        out["reason"] = unphysical
     return out

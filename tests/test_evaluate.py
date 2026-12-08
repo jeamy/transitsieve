@@ -9,7 +9,7 @@ import pytest
 from transitsieve.evaluate import eligibility, intervals
 from transitsieve.evaluate.match import Sig, Train, assign, judge
 from transitsieve.evaluate.references import trains_of
-from transitsieve.evaluate.run import Refused, guard, loss_stage
+from transitsieve.evaluate.run import Refused, dr25_reference, guard, loss_stage
 from transitsieve.records import RecordStore
 
 SPAN = (131.5, 1590.9)  # a Kepler span of Q1 to Q17
@@ -101,11 +101,25 @@ def test_expected_snr_follows_white_noise_and_counts_only_observed_events():
     assert e["events"] == 2 and not e["eligible"]
 
 
-def test_a_reference_duration_over_15_hours_is_not_eligible():
-    for dur_h, ok in ((14.9, True), (15.1, False)):
+def test_an_unphysical_reference_is_not_eligible():
+    for dur_h, dor, ror, ok in ((29.9, None, None, True), (30.1, None, None, False), (10.0, 1.05, 0.03, True),
+                                (10.0, 1.02, 0.03, False), (10.0, 0.69, 0.01, False)):
         t, y, train = _white(depth_ppm=2000.0, period=40.0, dur_h=dur_h)
-        e = eligibility.assess(t, t, y, train, 2000.0, [train])
+        e = eligibility.assess(t, t, y, train, 2000.0, [train], dor, ror)
         assert e["events"] >= 3 and e["expected_snr"] >= 10 and e["eligible"] is ok
+
+
+def test_the_dr25_reference_is_given_unfiltered_on_physical_references_and_on_the_same_trains():
+    good = {"Expected_MES": 20, "N_Transit": 10, "i_period": 30.0, "i_dur": 6.0, "i_dor": 40.0, "i_ror": 0.02,
+            "Recovered": 1}
+    long = good | {"i_dur": 73.5, "i_dor": 2.8, "Recovered": 0}
+    inside = good | {"i_dor": 0.7, "Recovered": 0}
+    rows = [{"kind": "injected", "variant": "inj1", "eligible": True, "nasa_recovered": 1}]
+    d = dr25_reference({1: {"inj1": [good]}, 2: {"inj1": [long]}, 3: {"inj1": [inside]}},
+                       [(1, "inj1"), (2, "inj1"), (3, "inj1"), (1, "dr25")], rows)
+    assert (d["unfiltered"]["eligible"], d["unfiltered"]["recovered"]) == (3, 1)
+    assert (d["physical"]["eligible"], d["physical"]["recovered"]) == (1, 1)
+    assert (d["same_trains"]["eligible"], d["same_trains"]["recovered"]) == (1, 1)
 
 
 def test_red_noise_lowers_the_expected_snr():

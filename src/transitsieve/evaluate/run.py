@@ -99,7 +99,7 @@ def evaluate_curve(cache: Path, method_path: Path, kic: int, variant: str, rows:
                                "match": m["kind"], "signal": m.get("signal"), "offset_hours": m.get("offset_hours")}
         if t.kind == "injected":
             inj = injection_row(rows, t, variant) or {}
-            e = eligibility.assess(t_cut, s.time, flat, t, inj.get("i_depth"), trains)
+            e = eligibility.assess(t_cut, s.time, flat, t, inj.get("i_depth"), trains, inj.get("i_dor"), inj.get("i_ror"))
             row |= e | {"depth_ppm": inj.get("i_depth"), "nasa_expected_mes": inj.get("Expected_MES"),
                         "nasa_n_transit": inj.get("N_Transit"), "nasa_recovered": inj.get("Recovered")}
             if m["kind"] != "strict":
@@ -121,15 +121,29 @@ def loss_stage(kind: str | None, e: dict[str, Any], depth: float | None) -> str:
     return "search"
 
 
-def dr25_reference(rows_by_kic: dict[int, dict[str, Any]], tasks: list[tuple[int, str]]) -> dict[str, Any]:
-    picked = [r for k, v in tasks if v == "inj1" for r in rows_by_kic.get(k, {}).get("inj1") or []
-              if (r.get("Expected_MES") or 0) >= 10 and (r.get("N_Transit") or 0) >= 3 and r["i_period"] < 100]
+def _recovery(rule: str, picked: list[dict[str, Any]]) -> dict[str, Any]:
     k = sum(1 for r in picked if r.get("Recovered") == 1)
-    out = {"rule": "Expected_MES >= 10, N_Transit >= 3, period < 100 d", "eligible": len(picked), "recovered": k}
+    out = {"rule": rule, "eligible": len(picked), "recovered": k}
     if picked:
         out |= {"fraction": k / len(picked), "clopper_pearson": intervals.clopper_pearson(k, len(picked)),
                 "wilson": intervals.wilson(k, len(picked))}
     return out
+
+
+def dr25_reference(rows_by_kic: dict[int, dict[str, Any]], tasks: list[tuple[int, str]],
+                   rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The DR25 pipeline's own recovery of the sample's INJ1 trains, three ways: its usual rule, the same rule on the
+    physical references (`eligibility.physical`), and on exactly the trains this evaluation found eligible."""
+    inj1 = [r for k, v in tasks if v == "inj1" for r in rows_by_kic.get(k, {}).get("inj1") or []]
+    usual = [r for r in inj1
+             if (r.get("Expected_MES") or 0) >= 10 and (r.get("N_Transit") or 0) >= 3 and r["i_period"] < 100]
+    cut = [r for r in usual if eligibility.physical(r.get("i_dur"), r.get("i_dor"), r.get("i_ror")) is None]
+    ours = [{"Recovered": r.get("nasa_recovered")} for r in rows
+            if r.get("kind") == "injected" and r["variant"] == "inj1" and r["eligible"]]
+    rule = "Expected_MES >= 10, N_Transit >= 3, period < 100 d"
+    return {"unfiltered": _recovery(rule, usual),
+            "physical": _recovery(rule + f", duration <= {eligibility.MAX_DURATION_HOURS:g} h, a/R* > 1 + Rp/R*", cut),
+            "same_trains": _recovery("the INJ1 trains eligible here", ours)}
 
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -213,7 +227,7 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
             sealed.put("EvaluationRow", keys[-1], r)
     # the index names every row of this evaluation, so a reader needs no listing of the ledger
     sealed.put("EvaluationIndex", f"{name}/{sample_key}/{ev}", {"method": sha, "rows": sorted(keys)})
-    summary = summarize(rows) | {"dr25_pipeline": dr25_reference(rows_by_kic, tasks),
+    summary = summarize(rows) | {"dr25_pipeline": dr25_reference(rows_by_kic, tasks, rows),
                                  "controls": control_false_alarms(store, name), "method": sha, "evaluator": ev,
                                  "eligibility": {"min_events": eligibility.MIN_EVENTS,
                                                  "min_expected_snr": eligibility.MIN_SNR,
