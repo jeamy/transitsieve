@@ -58,7 +58,8 @@ def _analyse(a: argparse.Namespace) -> int:
 def _controls(a: argparse.Namespace) -> int:
     from .controls import run
 
-    return run.cmd_controls(a.cache, a.config, sample_key=a.sample)
+    only = _split_members(a.cache, a.sample, a.split) if a.split else None
+    return run.cmd_controls(a.cache, a.config, sample_key=a.sample, only=only)
 
 
 def _dossiers(a: argparse.Namespace) -> int:
@@ -111,6 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     co.add_argument("--cache", type=Path, default=Path("cache"))
     co.add_argument("--config", type=Path, default=Path("config/sample-40.toml"))
     co.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
+    co.add_argument("--split", choices=("development", "threshold", "sealed", "reserve"),
+                    help="only the stars of one split of the sample (Phase 1)")
     co.set_defaults(run=_controls)
     do = commands.add_parser("dossiers", help="a pseudonymous dossier and plot sheet for every signal of a method")
     do.add_argument("--cache", type=Path, default=Path("cache"))

@@ -28,7 +28,7 @@ def order_of(master: int, kic: int) -> tuple[str, str, int]:
     return pick, name, stream_entropy(master, name)
 
 
-def cmd_controls(cache: Path, config: Path, sample_key: str = "sample-40") -> int:
+def cmd_controls(cache: Path, config: Path, sample_key: str = "sample-40", only: set[int] | None = None) -> int:
     master = tomllib.loads(config.read_text())["master_seed"]
     store = RecordStore(cache / "records")
     rec = store.get("Sample", sample_key)
@@ -37,6 +37,8 @@ def cmd_controls(cache: Path, config: Path, sample_key: str = "sample-40") -> in
     counts: dict[str, int] = {}
     for s in rec.payload["stars"]:
         kic = s["kic"]
+        if only is not None and kic not in only:
+            continue
         wanted = [v for v in s.get("tasks", ["inv", "scr"]) if v == "inv" or v.startswith("scr")]
         if not wanted:  # Phase 1: only the control stars have a control
             continue
