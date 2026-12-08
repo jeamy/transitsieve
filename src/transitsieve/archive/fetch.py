@@ -36,6 +36,17 @@ class VerifyError(Exception):
     """The bytes are not what the product promises; nothing is renamed or recorded."""
 
 
+class Unavailable(RuntimeError):
+    """The archive did not answer through every retry (a dropped connection, a 5xx, a cut body); nothing is
+    recorded, and a later run fetches the file again."""
+
+
+def backoff(attempt: int) -> float:
+    """Seconds before retry `attempt` + 1: 5, 10, 20, ... up to 5 minutes, about 15 minutes over the default
+    retries, long enough to wait out a short archive outage."""
+    return min(5.0 * 2 ** attempt, 300.0)
+
+
 Check = Callable[[Path], dict[str, Any]]
 
 
@@ -90,14 +101,15 @@ class Limits:
 @dataclass(frozen=True)
 class Result:
     key: str
-    state: str  # "reused", "fetched", "limited"
+    state: str  # "reused", "fetched", "limited", "unavailable"
     path: Path
     record: dict[str, Any] | None
+    error: str | None = None
 
 
 class Fetcher:
     def __init__(self, cache: Path, store: RecordStore, http: httpx.Client, *, limits: Limits | None = None,
-                 retries: int = 3, sleep: Callable[[float], None] = time.sleep):
+                 retries: int = 8, sleep: Callable[[float], None] = time.sleep):
         self.cache, self.store, self.http = Path(cache), store, http
         self.limits = limits or Limits()
         self.retries, self.sleep = retries, sleep
@@ -135,8 +147,8 @@ class Fetcher:
                 for size in admitted:
                     self.limits.release(size)
                 if attempt >= max(0, self.retries):
-                    raise RuntimeError(f"{url}: {e}") from e
-                self.sleep(2.0 * (attempt + 1))
+                    raise Unavailable(f"{url}: {e}") from e
+                self.sleep(backoff(attempt))
         if got is None:
             return Result(key, "limited", path, None)
         size, sha, headers = got

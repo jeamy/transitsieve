@@ -146,7 +146,13 @@ def cmd_lc(cache: Path, max_gb: float | None, max_files: int | None, sample_key:
     for r in results:
         states[r.state] = states.get(r.state, 0) + 1
     cut = lightcurves.record_truncation(store, run, results)
-    _say(run=run, states=states, fetched_bytes=limits.bytes, truncated=cut and cut["count"])
+    failed = lightcurves.record_unavailable(store, run, results)
+    _say(run=run, states=states, fetched_bytes=limits.bytes, truncated=cut and cut["count"],
+         unavailable=failed and failed["count"])
+    if failed:
+        for key in failed["unavailable"]:
+            _say(unavailable=key, error=failed["errors"][key])
+        return 1  # a rerun fetches what is missing and reuses the rest
     return 0
 
 
@@ -184,7 +190,7 @@ def cmd_verify(cache: Path) -> int:
             missing += plan_rec.payload["files"] - len(present)
         elif keys_sha != plan_rec.payload["keys_sha256"]:
             bad.append(f"FetchPlan/{plan_rec.key}")
-    for t in ("Environment", "ManifestItem", "Sample", "SplitAssignment", "FetchPlan", "Truncation"):
+    for t in ("Environment", "ManifestItem", "Sample", "SplitAssignment", "FetchPlan", "Truncation", "FetchFailure"):
         store.verify(t)
     if (cache / "sealed").exists():
         sealed = SealedLedger(cache / "sealed")

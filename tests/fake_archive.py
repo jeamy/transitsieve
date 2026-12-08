@@ -56,6 +56,7 @@ class FakeArchive:
         self.requests: list[str] = []
         self.cut: set[str] = set()  # URLs whose next response breaks off in the middle
         self.changed: dict[str, bytes] = {}  # URLs that now answer other bytes
+        self.down: dict[str, int] = {}  # URLs whose next n requests drop the connection without an answer
         self.wrong_release: set[str] = set()
         self.active = self.peak = 0
         self._lock = threading.Lock()
@@ -125,6 +126,12 @@ class FakeArchive:
             self.active += 1
             self.peak = max(self.peak, self.active)
         try:
+            with self._lock:
+                drop = self.down.get(url, 0) > 0
+                if drop:
+                    self.down[url] -= 1
+            if drop:
+                raise httpx.RemoteProtocolError("Server disconnected without sending a response.", request=request)
             if self.delay and "fits" in url:
                 time.sleep(self.delay)
             status, data = self.body(request)

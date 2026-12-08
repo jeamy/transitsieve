@@ -23,7 +23,7 @@ from astropy.io import fits
 from ..records import RecordStore
 from . import sources
 from .catalogs import script_lines, wget_path
-from .fetch import Fetcher, Result, VerifyError
+from .fetch import Fetcher, Result, Unavailable, VerifyError
 
 LLC = re.compile(r'href="(kplr(\d{9})-(\d{13})_llc\.fits)"')
 WORKERS = 4  # NASA asks for at most four parallel downloads
@@ -106,8 +106,14 @@ def plan(f: Fetcher, cache: Path, stars: list[dict[str, Any]]) -> list[Item]:
 
 
 def fetch(f: Fetcher, items: list[Item], *, workers: int = WORKERS) -> list[Result]:
+    """A file the archive does not answer through every retry is left out as `unavailable` and the others go on;
+    a file that answers with the wrong bytes (`VerifyError`, `DigestConflict`) still stops the run."""
     def one(it: Item) -> Result:
-        return f.fetch(it.key, it.url, it.rel, product=it.product, version="DR25", check=check_fits(it.kic, it.release))
+        try:
+            return f.fetch(it.key, it.url, it.rel, product=it.product, version="DR25",
+                           check=check_fits(it.kic, it.release))
+        except Unavailable as e:
+            return Result(it.key, "unavailable", f.cache / it.rel, None, str(e))
 
     with ThreadPoolExecutor(max_workers=min(workers, WORKERS)) as pool:
         return list(pool.map(one, items))
@@ -127,6 +133,15 @@ def record_truncation(store: RecordStore, run: str, results: list[Result]) -> di
         return None
     payload = {"left_out": left, "count": len(left)}
     store.put("Truncation", run, payload)
+    return payload
+
+
+def record_unavailable(store: RecordStore, run: str, results: list[Result]) -> dict[str, Any] | None:
+    failed = sorted((r for r in results if r.state == "unavailable"), key=lambda r: r.key)
+    if not failed:
+        return None
+    payload = {"unavailable": [r.key for r in failed], "count": len(failed), "errors": {r.key: r.error for r in failed}}
+    store.put("FetchFailure", run, payload)
     return payload
 
 

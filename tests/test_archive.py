@@ -5,7 +5,7 @@ import pytest
 
 from fake_archive import QUARTERS, FakeArchive
 from transitsieve.archive import catalogs, lightcurves, sample
-from transitsieve.archive.fetch import Fetcher, Limits, VerifyError, sha256_of
+from transitsieve.archive.fetch import Fetcher, Limits, VerifyError, backoff, sha256_of
 from transitsieve.records import DigestConflict, RecordStore
 
 FULL = "1" * 18
@@ -148,6 +148,37 @@ def test_an_archive_that_now_sends_other_bytes_stops_the_run(setup):
     fake.changed[items[0].url] = lc_bytes(11, 1, rows=51)
     with pytest.raises(DigestConflict):
         lightcurves.fetch(fetcher(RecordStore(cache / "records"), cache, http), items[:1])
+
+
+def test_a_dropped_connection_is_retried_with_growing_pauses(setup):
+    fake, http, store, cache = setup
+    f, items = planned(setup)
+    waits = []
+    f.sleep = waits.append
+    fake.down[items[0].url] = 3
+    r = lightcurves.fetch(f, items[:1])[0]
+    assert r.state == "fetched" and fake.requests.count(items[0].url) == 4
+    assert waits == [5.0, 10.0, 20.0]
+    assert [backoff(a) for a in range(8)] == [5.0, 10.0, 20.0, 40.0, 80.0, 160.0, 300.0, 300.0]
+
+
+def test_a_file_the_archive_never_answers_is_left_out_and_the_run_goes_on(setup):
+    fake, http, store, cache = setup
+    f, items = planned(setup)
+    fake.down[items[1].url] = 100
+    results = lightcurves.fetch(f, items)
+    states = {r.key: r.state for r in results}
+    assert states.pop(items[1].key) == "unavailable" and set(states.values()) == {"fetched"}
+    assert fake.requests.count(items[1].url) == f.retries + 1
+    assert not (cache / items[1].rel).exists() and store.get("ManifestItem", items[1].key) is None
+    assert not list(cache.rglob("*.part"))
+    got = lightcurves.record_unavailable(store, "run-1", results)
+    assert got["unavailable"] == [items[1].key] and "Server disconnected" in got["errors"][items[1].key]
+    assert lightcurves.record_unavailable(store, "run-2", [r for r in results if r.state != "unavailable"]) is None
+    fake.down.clear()  # the next run fetches it and reuses the rest
+    again = lightcurves.fetch(fetcher(RecordStore(cache / "records"), cache, http), items)
+    assert {r.key: r.state for r in again}[items[1].key] == "fetched"
+    assert sum(r.state == "reused" for r in again) == len(items) - 1
 
 
 def test_a_file_limit_fetches_that_many_and_records_the_rest(setup):
