@@ -8,10 +8,10 @@ them for periodic dips, writes a pseudonymous dossier with plot sheets for every
 low-cost model, alone or at a FORUM table, improves the shortlist a person inspects. A separate evaluator holds the
 answers (planets, eclipsing binaries, injected signals) and scores the rankings against them.
 
-The plans are in the phi-spaces repository:
+The plans are in the [phi-spaces repository](https://github.com/jeamy/phi-space):
 
-- the pilot: what is measured and why, `docs/exoplanet-transit-search-plan-2026-12-05.en.md`;
-- the implementation plan: milestones T0 to T11 of this repository, `docs/transitsieve-implementation-plan-2026-12-05.en.md`.
+- the pilot: what is measured and why, [docs/exoplanet-transit-search-plan-2026-12-05.en.md](https://github.com/jeamy/phi-space/blob/master/docs/exoplanet-transit-search-plan-2026-12-05.en.md);
+- the implementation plan: milestones T0 to T11 of this repository, [docs/transitsieve-implementation-plan-2026-12-05.en.md](https://github.com/jeamy/phi-space/blob/master/docs/transitsieve-implementation-plan-2026-12-05.en.md).
 
 Where the two disagree, the pilot plan's science wins.
 
