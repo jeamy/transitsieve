@@ -80,7 +80,8 @@ def _evaluate(a: argparse.Namespace) -> int:
 def _report(a: argparse.Namespace) -> int:
     from .report import page
 
-    return page.cmd_report(a.cache, a.method, a.workers, sample_key=a.sample, split=a.split, out=a.out,
+    return page.cmd_report(a.cache, a.method, a.workers, sample_key=a.sample,
+                           splits=tuple(a.split or page.OPEN_SPLITS), out=a.out,
                            pictures=not a.no_pictures)
 
 
@@ -150,8 +151,9 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("--method", type=Path, required=True)
     rp.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
     rp.add_argument("--sample", default="phase1", help="the sample key (default phase1)")
-    rp.add_argument("--split", choices=("development", "threshold"), required=True)
-    rp.add_argument("--out", type=Path, help="default <cache>/report/<method>/<sample>-<split>")
+    rp.add_argument("--split", choices=("development", "threshold"), action="append",
+                    help="a split to show; repeat for both (default: development and threshold)")
+    rp.add_argument("--out", type=Path, help="default <cache>/report/<method>/<sample>")
     rp.add_argument("--no-pictures", action="store_true", help="the page without the plot sheets")
     rp.set_defaults(run=_report)
     args = parser.parse_args(argv)

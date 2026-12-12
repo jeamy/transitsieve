@@ -41,28 +41,32 @@ def entry(n, match=None, flags=(), sde=12.0):
             "centroid_sigma": 1.0, "flags": list(flags), "match": match, "picture": f"x-{n}.webp"}
 
 
-def test_the_page_sorts_signals_into_found_missed_and_unknown():
+def test_the_page_merges_the_splits_into_folding_sections():
     koi = {"train": "koi K00001.01 confirmed", "period": 3.5, "match": "strict", "signal": 1, "offset_hours": 0.2,
            "kepler_name": "Kepler-1 b", "depth_ppm": 410.0, "same_as": ""}
     lost = {"train": "koi K00001.02 candidate", "period": 70.0, "match": None, "signal": None, "offset_hours": None,
             "kepler_name": None, "depth_ppm": 90.0, "same_as": ""}
     curves = [curve(111, [entry(1, koi), entry(2, flags=["secondary 4.0σ"]), entry(3, sde=30.0)], [koi, lost]),
               curve(222, [entry(1, sde=9.8)], [])]
-    meta = {"method": "kepler-5", "sha": "a" * 64, "sample": "phase1", "split": "threshold", "label": "phase1-threshold",
-            "evaluator": "e" * 12, "curves_done": 2, "curves_total": 3, "built": "now", "evaluation": None,
+    meta = {"method": "kepler-5", "sha": "a" * 64, "sample": "phase1", "split": "threshold", "evaluator": "e" * 12,
+            "curves_done": 2, "curves_total": 3, "built": "now", "evaluation": None,
             "controls": {"controls": 150, "with_a_signal": 73, "signals": 120}}
-    html = page.render_page(curves, meta)
-    assert "Signals without a catalogue entry (3)" in html
-    assert "Known objects found (1)" in html and "Known objects missed (1)" in html
-    assert "73 of 150 control curves" in html and "(49%)" in html
+    dev = meta | {"split": "development", "curves_done": 1, "curves_total": 9, "controls": None}
+    html = page.render_page([(curves, meta), ([curve(333, [entry(1, sde=20.0)], [])], dev)])
+    assert "<summary>Signals without a catalogue entry (4, 3 without a flag)</summary>" in html
+    assert "<details open><summary>Signals without" in html
+    assert "<details><summary>Known objects found (1)</summary>" in html
+    assert "<details><summary>Known objects missed (1)</summary>" in html
+    assert "73 / 150 (49%), 120 signals" in html and "not evaluated yet" in html
+    assert "<b>2 / 3</b>" in html and "<b>1 / 9</b>" in html
     assert "Kepler-1 b" in html and "K00001.02" in html
-    # unflagged first, by SDE: 111/3 (30) before 222/1 (9.8), the flagged 111/2 last
-    rows = html.split("Signals without a catalogue entry (3)")[1].split("Known objects found")[0]
-    assert rows.index("x-3-thumb") < rows.index("KIC 222") < rows.index("x-2-thumb")
-    assert "2 of 3 DR25 curves analysed" in html
+    # one table for both splits, unflagged first by SDE: 111/3 (30), 333/1 (20, development), 222/1 (9.8), flagged last
+    rows = html.split("Signals without a catalogue entry (4")[1].split("Known objects found")[0]
+    assert rows.index("x-3-thumb") < rows.index("KIC 333") < rows.index("KIC 222") < rows.index("x-2-thumb")
+    assert "<td>development</td>" in rows
 
 
 @pytest.mark.parametrize("split", ["sealed", "reserve"])
 def test_the_sealed_splits_are_refused(split, tmp_path: Path):
     with pytest.raises(SystemExit, match="opened once, by the evaluator"):
-        page.cmd_report(tmp_path, Path("config/method-kepler-5.toml"), 1, sample_key="phase1", split=split)
+        page.cmd_report(tmp_path, Path("config/method-kepler-5.toml"), 1, sample_key="phase1", splits=(split,))
