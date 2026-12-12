@@ -45,3 +45,9 @@ def test_the_rule_is_the_default_and_lifted_only_by_the_variable():
     free = subprocess.run([sys.executable, "-c", code], env=env | {"TRANSITSIEVE_UNLIMITED": "1"},
                           capture_output=True, text=True, check=True).stdout.split()
     assert free == ["1.0", "1.0", str(n)]
+    part = subprocess.run([sys.executable, "-c", code], env=env | {"TRANSITSIEVE_UNLIMITED": "1", "TRANSITSIEVE_CPU_SHARE": "0.9"},
+                          capture_output=True, text=True, check=True).stdout.split()
+    assert part == ["1.0", "0.9", str(n)]
+    ignored = subprocess.run([sys.executable, "-c", code], env=env | {"TRANSITSIEVE_CPU_SHARE": "1.0"},
+                             capture_output=True, text=True, check=True).stdout.split()
+    assert ignored == held
