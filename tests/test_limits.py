@@ -34,3 +34,14 @@ def test_the_throttle_holds_a_busy_process_to_its_share():
     finally:
         child.kill()
         child.wait()
+
+
+def test_the_rule_is_the_default_and_lifted_only_by_the_variable():
+    code = "from transitsieve import limits; print(limits.CORE_SHARE, limits.CPU_SHARE, len(limits.cores()))"
+    env = {k: v for k, v in os.environ.items() if k != "TRANSITSIEVE_UNLIMITED"}
+    n = len(os.sched_getaffinity(0))
+    held = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True).stdout.split()
+    assert held == ["0.5", "0.8", str(max(1, int(n * 0.5)))]
+    free = subprocess.run([sys.executable, "-c", code], env=env | {"TRANSITSIEVE_UNLIMITED": "1"},
+                          capture_output=True, text=True, check=True).stdout.split()
+    assert free == ["1.0", "1.0", str(n)]

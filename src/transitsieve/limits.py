@@ -14,8 +14,11 @@ import signal
 import threading
 from collections.abc import Callable, Iterable
 
-CORE_SHARE = 0.5  # of the cores the process may use
-CPU_SHARE = 0.8  # of each core's time
+# The rule holds for this machine. Another machine whose owner lifts it (the user for 192.168.1.174, 2026-12-12)
+# sets TRANSITSIEVE_UNLIMITED=1 in its environment: every core, the whole of each core's time. Never set it here.
+UNLIMITED = os.environ.get("TRANSITSIEVE_UNLIMITED") == "1"
+CORE_SHARE = 1.0 if UNLIMITED else 0.5  # of the cores the process may use
+CPU_SHARE = 1.0 if UNLIMITED else 0.8  # of each core's time
 NICE = 10
 
 
