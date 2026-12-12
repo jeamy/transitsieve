@@ -1,6 +1,6 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
-So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5) and `evaluate` (T6); `rank-a`, `rank-b`, `batch run|resume|status`
+So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6) and `report` (the operator's page); `rank-a`, `rank-b`, `batch run|resume|status`
 and `replay` come with their milestones (implementation plan T1 to T8).
 """
 
@@ -77,6 +77,13 @@ def _evaluate(a: argparse.Namespace) -> int:
                             preregistration=a.preregistration, split=a.split)
 
 
+def _report(a: argparse.Namespace) -> int:
+    from .report import page
+
+    return page.cmd_report(a.cache, a.method, a.workers, sample_key=a.sample, split=a.split, out=a.out,
+                           pictures=not a.no_pictures)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="transitsieve", description="A calibrated exoplanet transit search.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -137,6 +144,16 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--open", action="store_true", help="evaluate stars of the sealed group (needs review assent)")
     ev.add_argument("--preregistration", type=Path, help="the preregistration file whose SHA-256 is recorded")
     ev.set_defaults(run=_evaluate)
+    rp = commands.add_parser("report", help="the operator's HTML page of a method's signals on real light curves, "
+                                            "with a WebP plot sheet each (development and threshold only)")
+    rp.add_argument("--cache", type=Path, default=Path("cache"))
+    rp.add_argument("--method", type=Path, required=True)
+    rp.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
+    rp.add_argument("--sample", default="phase1", help="the sample key (default phase1)")
+    rp.add_argument("--split", choices=("development", "threshold"), required=True)
+    rp.add_argument("--out", type=Path, help="default <cache>/report/<method>/<sample>-<split>")
+    rp.add_argument("--no-pictures", action="store_true", help="the page without the plot sheets")
+    rp.set_defaults(run=_report)
     args = parser.parse_args(argv)
     return args.run(args)
 
