@@ -1,5 +1,8 @@
 # transitsieve
 
+> **Pre-alpha, a test project.** Under active development: commands, records and results change without notice.
+> Nothing here is a scientific result yet, and no signal it finds is a planet claim.
+
 A calibrated exoplanet transit search with Kepler, TESS and Gaia. It fetches light curves from the archives, sieves
 them for periodic dips, writes a pseudonymous dossier with plot sheets for every signal, and measures whether a
 low-cost model, alone or at a FORUM table, improves the shortlist a person inspects. A separate evaluator holds the
