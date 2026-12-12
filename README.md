@@ -15,9 +15,19 @@ The plans are in the phi-spaces repository:
 
 Where the two disagree, the pilot plan's science wins.
 
-**State:** T0 (environment), T4 (records) and T1 (archive worker) done. `transitsieve fetch catalogs --scripts`,
-`fetch sample`, `fetch lc`, `fetch verify` fetch the target lists and the 40-star test sample with its light curves
-into `cache/`; analysis (T2) is next.
+**State** (2026-12-12):
+
+- Done: T0 (environment), T1 (archive worker), T2 (analysis worker, method versions `kepler-0` to `kepler-6` in
+  `config/`), T3 (inverted and scrambled controls, injections), T4 (records), T5 (dossiers and plot sheets) and T6
+  (the evaluator: strict matching, eligibility, losses by stage, Clopper-Pearson and Wilson intervals, the DR25
+  pipeline's own recovery beside it).
+- Phase 1 runs on 5,000 stars (`config/sample-phase1.toml`), one curve a star, split by star into development,
+  threshold, sealed and reserve; the split is in the sealed ledger.
+- The threshold split is measured at SDE 10, 9.5 and 9.0. None reaches the preregistered 85 % strict INJ1 recovery
+  (142, 145 and 146 of 175 trains); `kepler-5` (9.5) is taken, because 9.0 gains one train and costs 28 more controls
+  with a signal.
+- Running: the development split with `kepler-5`. Next: the sealed split behind `evaluate --open`, then arms A and B
+  (T7).
 
 ## Environment
 
@@ -31,6 +41,11 @@ uv run transitsieve env     # Python, every dependency, numpy's and scipy's whee
 ```
 
 New dependencies only after asking: the list in `pyproject.toml` is the one the implementation plan names.
+
+Runs keep to the machine's limits (`src/transitsieve/limits.py`): `analyse`, `evaluate` and `dossiers` use half the
+cores and 80 % of their time, at nice 10. On a machine whose owner lifts that, `TRANSITSIEVE_UNLIMITED=1` gives every
+core and `TRANSITSIEVE_CPU_SHARE` the share of their time. A run split across machines comes back into one store with
+`scripts/merge-records.py`, which refuses a record that differs from one held.
 
 ## Layout
 
