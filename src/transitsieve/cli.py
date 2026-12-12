@@ -52,7 +52,8 @@ def _analyse(a: argparse.Namespace) -> int:
     if a.split:
         members = _split_members(a.cache, a.sample, a.split)
         only = members if only is None else only & members
-    return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls, sample_key=a.sample)
+    return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls,
+                           sample_key=a.sample, backend=a.backend)
 
 
 def _controls(a: argparse.Namespace) -> int:
@@ -100,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     an = commands.add_parser("analyse", help="the analysis worker: cuts, detrending, the BLS sieve, measurements")
     an.add_argument("--cache", type=Path, default=Path("cache"))
     an.add_argument("--method", type=Path, default=Path("config/method-kepler-1.toml"))
+    an.add_argument("--backend", choices=("cpu", "cuda"), default="cpu", help="BLS backend (CUDA uses one worker)")
     an.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
     an.add_argument("--replay", action="store_true", help="analyse finished tasks again (the replay check)")
     an.add_argument("--controls", action="store_true", help="the T3 controls (inverted, scrambled) instead of the stars")

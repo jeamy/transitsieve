@@ -26,11 +26,13 @@ that peak is kept beside it. `repeat_tolerance`, where set, replaces the harmoni
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import hashlib
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 import numpy as np
-from astropy.timeseries import BoxLeastSquares
+from .backends.base import Plan, Spectrum
+from .timing import timed
 
 G_AU3_MSUN_D2 = 2.9591220828559e-4  # G in AU^3 / (Msun d^2)
 RSUN_AU = 0.00465047
@@ -69,18 +71,6 @@ def period_grid(method: dict[str, Any], span: float) -> np.ndarray:
     return np.sort(1 / f)
 
 
-@dataclass
-class Plan:
-    periods: np.ndarray
-    durations: np.ndarray
-    blocks: list[tuple[int, int, int]]  # (start, stop, number of durations allowed)
-    d_max: float
-
-    def describe(self) -> dict[str, Any]:
-        return {"periods": int(len(self.periods)), "durations": [round(float(d) * 24, 4) for d in self.durations],
-                "blocks": len(self.blocks), "d_max_hours": round(self.d_max * 24, 4)}
-
-
 def plan(method: dict[str, Any], span: float, star: dict[str, Any] | None) -> Plan:
     periods = period_grid(method, span)
     ceil = ceiling_days(periods, method, star)
@@ -98,25 +88,23 @@ def plan(method: dict[str, Any], span: float, star: dict[str, Any] | None) -> Pl
     return Plan(periods, durs, blocks, d_max)
 
 
-@dataclass
-class Spectrum:
-    power: np.ndarray
-    duration: np.ndarray
-    transit_time: np.ndarray
-    depth: np.ndarray
-
-
 def spectrum(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, objective: str,
-             oversample: int = 10) -> Spectrum:
+             oversample: int = 10, *, backend: str = "cpu") -> Spectrum:
     """`oversample`: astropy's phase bins per shortest duration of a call (its default 10; `grid.bls_oversample`)."""
-    bls = BoxLeastSquares(t, y, dy)
-    parts = []
-    for a, b, k in p.blocks:
-        durs = p.durations[:k]
-        durs = durs[durs < p.periods[a]]  # astropy: every duration shorter than every period of the call
-        r = bls.power(p.periods[a:b], durs, objective=objective, oversample=oversample)
-        parts.append((np.asarray(r.power), np.asarray(r.duration), np.asarray(r.transit_time), np.asarray(r.depth)))
-    return Spectrum(*(np.concatenate([x[i] for x in parts]) for i in range(4)))
+    from .backends import astropy_cpu
+
+    if backend == "cpu":
+        adapter = astropy_cpu
+    elif backend == "cuda":
+        from . import cuda as adapter
+    elif hasattr(backend, "spectrum"):
+        adapter = backend
+    else:
+        raise ValueError(f"unknown search backend: {backend}")
+    result = adapter.spectrum(t, y, dy, p, objective, oversample)
+    if any(v.shape != p.periods.shape for v in vars(result).values()):
+        raise ValueError("incomplete BLS spectrum")
+    return result
 
 
 def normalized(power: np.ndarray, block: int, floor: float) -> np.ndarray:
@@ -159,26 +147,33 @@ class Candidate:
     sde_raw: float | None = None  # kepler-2: the SDE of the raw spectrum at the normalized spectrum's peak
 
 
-def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: dict[str, Any]) -> tuple[list[Candidate], int]:
+def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: dict[str, Any], *,
+          backend: str = "cpu", trace: dict | None = None) -> tuple[list[Candidate], int]:
     """The candidates and the number of BLS passes run."""
     s = method["search"]
     keep = np.isfinite(y)
     found: list[Candidate] = []
     passes = 0
+    reason = "candidate_cap"
+    if trace is not None:
+        trace.update(peaks=[], threshold=s["sde_threshold"])
     while len(found) < s["k_max"] and passes < s.get("max_passes", s["k_max"]):
         if not keep.any():  # the masks took every cadence (KIC 10286253: a binary at 2.24 d, 4 passes of 6 to 12 h)
+            reason = "empty_mask"
             break
         passes += 1
-        spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"],
-                        method["grid"].get("bls_oversample", 10))
+        with timed("spectrum", pass_number=passes, periods=len(p.periods)):
+            spec = spectrum(t[keep], y[keep], None if dy is None else dy[keep], p, s["objective"],
+                        method["grid"].get("bls_oversample", 10), backend=backend)
         raw = None
         if "spectrum_block" in s:
-            with np.errstate(divide="ignore", invalid="ignore"):
+            with timed("normalization"), np.errstate(divide="ignore", invalid="ignore"):
                 z = normalized(spec.power, s["spectrum_block"], s["spectrum_mad_floor"])
             if not np.isfinite(z).all():
                 # the masks left blocks of constant power, so a MAD of zero (4050047 scr3 under kepler-3: a 0.51 d
                 # signal and its repeats); the same stop as masks that took every cadence, which a NaN level reached
                 # before, so no record changes
+                reason = "invalid_spectrum"
                 break
             i = int(np.argmax(z))
             level, raw = sde(z, i), sde(spec.power, i)
@@ -186,19 +181,32 @@ def sieve(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, p: Plan, method: 
             i = int(np.argmax(spec.power))
             level = sde(spec.power, i)
         if not np.isfinite(level) or level < s["sde_threshold"]:
+            reason = "below_threshold" if np.isfinite(level) else "invalid_spectrum"
+            if trace is not None and np.isfinite(level):
+                trace["stop_sde"] = level
             break
         c = Candidate(float(p.periods[i]), float(spec.transit_time[i]), float(spec.duration[i]), float(spec.depth[i]),
                       float(spec.power[i]), level, passes, sde_raw=raw)
-        keep &= ~in_transit(t, c.period, c.t0, c.duration * (0.5 + s["mask_buffer"]))
+        with timed("masking"):
+            keep &= ~in_transit(t, c.period, c.t0, c.duration * (0.5 + s["mask_buffer"]))
         tol = s.get("repeat_tolerance", s["harmonic_tolerance"])
         same = next((f for f in found if abs(c.period / f.period - 1) <= tol), None)
-        if same is not None and "max_passes" in s:
+        repeat = same is not None and "max_passes" in s
+        if trace is not None:
+            trace["peaks"].append({"candidate": asdict(c), "index": i, "repeat": same.pass_ if repeat else None,
+                                   "count": len(found) + int(not repeat),
+                                   "mask": hashlib.sha256(np.packbits(keep).tobytes()).hexdigest()})
+        if repeat:
             alias = {"period": c.period, "t0": c.t0, "ratio": 1.0, "sde": c.sde, "pass": c.pass_, "repeat": True}
             if raw is not None:
                 alias["sde_raw"] = raw
             same.aliases.append(alias)
             continue
         found.append(c)
+    if trace is not None:
+        if reason == "candidate_cap" and len(found) < s["k_max"]:
+            reason = "pass_cap"
+        trace.update(stop=reason, passes=passes)
     return merge_aliases(found, method), passes
 
 

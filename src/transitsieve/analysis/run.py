@@ -75,14 +75,15 @@ def prepare_series(s: Series, method: dict[str, Any], star: dict[str, Any] | Non
     return s, flat, trend, det, p, clipped
 
 
-def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None, control: str | None = None) -> dict[str, Any]:
+def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None, control: str | None = None,
+                   *, backend: str = "cpu") -> dict[str, Any]:
     """Everything after reading: the golden test runs this on its fixture. `control` names a T3 control: `scr1`-`scr3`
     move the quarters after the normalization, `inv` inverts the detrended series right after detrending
     (KSCI-19114-002, sections 2.3, 2.4)."""
     s, flat, _, det, p, clipped = prepare_series(s, method, star, control)
     span = float(s.time.max() - s.time.min())
     t0 = time.process_time()
-    found, passes = search.sieve(s.time, flat, s.flux_err, p, method)
+    found, passes = search.sieve(s.time, flat, s.flux_err, p, method, backend=backend)
     signals = [measure(s, flat, c, [o for o in found if o is not c], method) for c in found]
     return {"signals": signals, "passes": passes, "clipped": clipped, "detrend": det, "grid": p.describe(),
             "points": int(np.isfinite(flat).sum()), "span_days": span, "search_cpu_s": time.process_time() - t0}
@@ -99,7 +100,8 @@ def _round(x: Any) -> Any:
     return x
 
 
-def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_key: str = "sample-40") -> dict[str, Any]:
+def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_key: str = "sample-40",
+                 *, backend: str = "cpu") -> dict[str, Any]:
     method, sha = load_method(method_path)
     name = method["name"]
     store = RecordStore(cache / "records")
@@ -121,7 +123,7 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
         raise ValueError(f"no {variant} files of {kic} in the manifest")
     s, cuts = read_star(cache, files, method)
     star = stellar_row(cache, kic)
-    out = analyse_series(s, method, star, control)
+    out = analyse_series(s, method, star, control, backend=backend)
     key = f"{name}/{kic}/{variant}"
     cuts |= {"clipped_upward": out["clipped"], "detrend": out["detrend"]}
     states = [store.put("QualityCut", key, _round(cuts))]
@@ -134,7 +136,7 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
     if control:
         summary["control"] = control
     states.append(store.put("StarAnalysis", key, _round(summary),
-                            provenance={"cpu_s": round(cpu, 2), "search_cpu_s": round(out["search_cpu_s"], 2),
+                            provenance={"backend": backend, "cpu_s": round(cpu, 2), "search_cpu_s": round(out["search_cpu_s"], 2),
                                         "wall_s": round(time.time() - wall0, 2), "host": platform.node()}))
     return {"key": key, "signals": len(out["signals"]), "passes": out["passes"], "cpu_s": round(cpu, 1),
             "periods": out["grid"]["periods"], "new": "written" in states}
@@ -180,7 +182,7 @@ def done_of(store: RecordStore, method_name: str, sha: str) -> set[tuple[int, st
 
 
 def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[int] | None, *, replay: bool = False,
-                controls: bool = False, sample_key: str = "sample-40") -> int:
+                controls: bool = False, sample_key: str = "sample-40", backend: str = "cpu") -> int:
     method, sha = load_method(method_path)
     store = RecordStore(cache / "records")
     store.put("MethodVersion", method["name"], {"name": method["name"], "sha256": sha, "config": method},
@@ -188,19 +190,26 @@ def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[i
     tasks = tasks_of(store, only, controls, sample_key)
     done = set() if replay else done_of(store, method["name"], sha)
     todo = [t for t in tasks if t not in done]
-    cap = limits.max_workers()
+    cap = 1 if backend == "cuda" else limits.max_workers()
     if workers is None or workers > cap:
         if workers is not None:
-            print(json.dumps({"note": f"{workers} workers asked, at most {cap} (half the cores)"}), flush=True)
+            print(json.dumps({"note": f"{workers} workers asked, at most {cap} for {backend}"}), flush=True)
         workers = cap
     used = limits.pin()
     limits.worker_init()
     t0 = time.time()
     failed = 0
-    print(json.dumps({"tasks": len(tasks), "done_before": len(tasks) - len(todo), "workers": workers, "cores": used,
+    print(json.dumps({"tasks": len(tasks), "backend": backend, "done_before": len(tasks) - len(todo), "workers": workers, "cores": used,
                       "cpu_share": limits.CPU_SHARE}), flush=True)
     with ProcessPoolExecutor(max_workers=workers, initializer=limits.worker_init) as pool:
-        futs = {pool.submit(analyse_star, cache, method_path, kic, v, sample_key): (kic, v) for kic, v in todo}
+        if todo and backend == "cuda":
+            from .cuda import check_device
+            try:
+                pool.submit(check_device).result()
+            except RuntimeError as exc:
+                print(json.dumps({"backend": backend, "error": str(exc)}), flush=True)
+                return 1
+        futs = {pool.submit(analyse_star, cache, method_path, kic, v, sample_key, backend=backend): (kic, v) for kic, v in todo}
         with limits.Throttle(lambda: list(getattr(pool, "_processes", {}) or {})):
             for f in as_completed(futs):
                 try:

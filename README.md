@@ -47,6 +47,32 @@ cores and 80 % of their time, at nice 10. On a machine whose owner lifts that, `
 core and `TRANSITSIEVE_CPU_SHARE` the share of their time. A run split across machines comes back into one store with
 `scripts/merge-records.py`, which refuses a record that differs from one held.
 
+## Optional CUDA period search
+
+On a Linux host with an NVIDIA GPU (compute capability 7.0 or newer), a compatible CUDA toolkit
+and driver, build the library in the project's Python environment, then select it for an analysis:
+
+```bash
+bash scripts/build-cuda.sh
+uv run transitsieve analyse --backend cuda --method config/method-kepler-5.toml --stars 7826620
+TRANSITSIEVE_TEST_CUDA=1 uv run pytest -q tests/test_cuda.py
+```
+
+The build targets the visible GPU by default. For the GTX 1660 Ti use `CUDA_ARCH=sm_75` to build
+without device access. Extra arguments go to nvcc, e.g. `-ccbin /usr/bin/g++-13.4`.
+
+CPU is the default. CUDA runs one analysis worker on the first visible GPU and batches periods within
+the device's available memory. Select a device with `CUDA_VISIBLE_DEVICES`. Preprocessing, masking
+between passes and candidate measurements run on the CPU. Both backends use the method's original
+grid and share the analysis records and resume logic. Use `--replay` to check a finished task again.
+`StarAnalysis` provenance records the backend on first write. Compare elapsed wall time for GPU runs,
+as process CPU seconds exclude time spent executing on the GPU.
+
+On 2026-12-12 a GTX 1660 Ti replayed KIC 7826620 (DR25, `kepler-4`) in 104.6 s through the
+analysis CLI. It reproduced the stored CPU result across 371,174 trial periods, seven passes and
+three signals, with matching record digests. The original task recorded 2,084.9 s wall time on
+`lux27`. This comparison is for one star; batch throughput depends on the number of CPU workers.
+
 ## Layout
 
 ```
@@ -70,4 +96,4 @@ Archive files (`cache/`), run outputs (`runs/`), the sealed ledger (`sealed/`) a
 
 ## Licence
 
-MIT, see `LICENSE`.
+MIT, see `LICENSE`. The CUDA adaptation of Astropy BLS includes its BSD-3-Clause notice in `src/transitsieve/analysis/bls.cu`.
