@@ -52,11 +52,9 @@ class Refused(Exception):
 def splits_of(store: RecordStore, sealed: SealedLedger, sample_key: str, kics: list[int]) -> dict[int, str]:
     """Each star's split: the sealed ledger's `<sample>/<kic>` (Phase 1), else the public record of the 40-star test,
     else "unassigned"."""
-    out = {}
-    for k in kics:
-        r = sealed.get("SplitAssignment", f"{sample_key}/{k}") or store.get("SplitAssignment", str(k))
-        out[k] = r.payload.get("split", "unassigned") if r else "unassigned"
-    return out
+    public = {r.key: r.payload["split"] for r in store.records("SplitAssignment")}
+    private = {r.key: r.payload["split"] for r in sealed.records("SplitAssignment") if r.key.startswith(sample_key + "/")}
+    return {k: private.get(f"{sample_key}/{k}", public.get(str(k), "unassigned")) for k in kics}
 
 
 def guard(store: RecordStore, method_name: str, sha: str, splits: dict[int, str], open_: bool,
@@ -80,24 +78,41 @@ def guard(store: RecordStore, method_name: str, sha: str, splits: dict[int, str]
         raise Refused("the preregistration file's SHA-256 is not the one recorded")
 
 
-def signals_of(store: RecordStore, name: str, kic: int, variant: str) -> list[Sig]:
-    out = []
+def signal_index(store: RecordStore, name: str, sha: str, tasks: list[tuple[int, str]]) -> dict:
+    """Snapshot completed curves first. Check each curve's method and contiguous, unique signal numbers."""
+    expected = dict.fromkeys(tasks)
+    for r in store.records("StarAnalysis"):
+        m, k, v = r.key.split("/")
+        key = (int(k), v)
+        if m == name and key in expected and r.payload["method"] == sha:
+            expected[key] = r.payload["signals"]
+    missing = sum(count is None for count in expected.values())
+    if missing:
+        raise ValueError(f"{missing} curves not analysed with this method file")
+    index = {key: [] for key in expected}
     for r in store.records("Signal"):
         m, k, v, n = r.key.split("/")
-        if m == name and int(k) == kic and v == variant:
+        key = (int(k), v)
+        if m == name and key in expected:
             p = r.payload
-            out.append(Sig(int(n), p["period"], p["t0"], p["duration_hours"] / 24, p["pass"], p["sde"]))
-    return sorted(out, key=lambda s: s.index)
+            if p["method"] != sha:
+                raise ValueError("stale signal method")
+            index[key].append(Sig(int(n), p["period"], p["t0"], p["duration_hours"] / 24, p["pass"], p["sde"]))
+    for key, values in index.items():
+        values.sort(key=lambda s: s.index)
+        if [s.index for s in values] != list(range(1, expected[key] + 1)):
+            raise ValueError(f"missing or duplicate signal for {key}")
+    return index
 
 
-def evaluate_curve(cache: Path, method_path: Path, kic: int, variant: str, rows: dict[str, Any]) -> list[dict[str, Any]]:
+def evaluate_curve(cache: Path, method_path: Path, kic: int, variant: str, rows: dict[str, Any],
+                   sigs: list[Sig]) -> list[dict[str, Any]]:
     method, _ = load_method(method_path)
     store = RecordStore(cache / "records")
     s_cut, _ = read_star(cache, files_of(store, kic, variant), method)
     t_cut = np.sort(s_cut.time)
     s, flat, _, _, _, _ = prepare_series(s_cut, method, stellar_row(cache, kic), None)
     trains = trains_of(rows, variant)
-    sigs = signals_of(store, method["name"], kic, variant)
     first, last = float(s.time.min()), float(s.time.max())
     matched = assign(trains, sigs, first, last)
     out, seen = [], set()
@@ -183,17 +198,6 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def control_false_alarms(store: RecordStore, name: str, curves: list[tuple[int, str]]) -> dict[str, Any]:
-    """Detections on the evaluated control curves: every signal on one is a false alarm."""
-    want = set(curves)
-    per: dict[tuple[int, str], int] = {}
-    for r in store.records("Signal"):
-        m, k, v, _ = r.key.split("/")
-        if m == name and (int(k), v) in want:
-            per[(int(k), v)] = per.get((int(k), v), 0) + 1
-    return {"controls": len(want), "with_a_signal": len(per), "signals": sum(per.values())}
-
-
 def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_key: str = "sample-40",
                  open_: bool = False, preregistration: Path | None = None, split: str | None = None) -> int:
     method, sha = load_method(method_path)
@@ -217,13 +221,13 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
         guard(store, name, sha, {k: splits[k] for k, _ in tasks + controls}, open_, preregistration, split)
     except Refused as e:
         raise SystemExit(f"refused: {e}")
-    missing = [f"{k}/{v}" for k, v in curves + controls
-               if (r := store.get("StarAnalysis", f"{name}/{k}/{v}")) is None or r.payload["method"] != sha]
-    if missing:
-        raise SystemExit(f"{len(missing)} of {len(curves) + len(controls)} curves not analysed with this method file: "
-                         f"{missing[:5]}")
+    try:
+        index = signal_index(store, name, sha, curves + controls)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    selected_keys = {f"{sample_key}/{k}" for k, _ in curves}
     rows_by_kic = {int(r.key.split("/")[1]): r.payload for r in sealed.records("HostRows")
-                   if r.key.startswith(sample_key + "/")}
+                   if r.key in selected_keys}
     label = sample_key if split is None else f"{sample_key}/{split}"
     cap = limits.max_workers()
     workers = cap if workers is None else min(workers, cap)
@@ -235,7 +239,7 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
     rows: list[dict[str, Any]] = []
     failed = 0
     with ProcessPoolExecutor(max_workers=workers, initializer=limits.worker_init) as pool:
-        futs = {pool.submit(evaluate_curve, cache, method_path, k, v, rows_by_kic.get(k, {})): (k, v) for k, v in curves}
+        futs = {pool.submit(evaluate_curve, cache, method_path, k, v, rows_by_kic.get(k, {}), index[k, v]): (k, v) for k, v in curves}
         with limits.Throttle(lambda: list(getattr(pool, "_processes", {}) or {})):
             for f in as_completed(futs):
                 try:
@@ -255,7 +259,8 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
     # the index names every row of this evaluation, so a reader needs no listing of the ledger
     sealed.put("EvaluationIndex", f"{name}/{label}/{ev}", {"method": sha, "rows": sorted(keys)})
     summary = summarize(rows) | {"dr25_pipeline": dr25_reference(rows_by_kic, curves, rows),
-                                 "controls": control_false_alarms(store, name, controls), "method": sha,
+                                 "controls": {"controls": len(controls), "with_a_signal": sum(bool(index[t]) for t in controls),
+                                              "signals": sum(len(index[t]) for t in controls)}, "method": sha,
                                  "evaluator": ev, "split": split,
                                  "eligibility": {"min_events": eligibility.MIN_EVENTS,
                                                  "min_expected_snr": eligibility.MIN_SNR,

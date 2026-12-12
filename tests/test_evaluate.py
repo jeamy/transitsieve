@@ -175,3 +175,32 @@ def test_the_sealed_group_is_refused_without_review_assent_and_preregistration(t
     pre.write_text("threshold = 9\n")
     with pytest.raises(Refused, match="preregistration"):
         guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre)
+
+
+def test_global_assignment_preserves_both_strict_recoveries():
+    trains = [Train("A", "catalogue", 10., 1., 0.2), Train("B", "catalogue", 10., 1.09, 0.2)]
+    signals = [sig(10., 1., index=1), sig(10., 0.94, index=2)]
+    for ts, ss in [(trains, signals), (trains[::-1], signals[::-1])]:
+        result = assign(ts, ss, 0., 100.)
+        assert [(result[g]["signal"], result[g]["kind"]) for g in "AB"] == [(2, "strict"), (1, "strict")]
+
+
+def test_assignment_matches_exhaustive_small_graphs(monkeypatch):
+    from itertools import product
+    from transitsieve.evaluate import match
+    rng = np.random.default_rng(42)
+    trains = [Train(str(i), "catalogue", 10., 1., None) for i in range(4)]
+    signals = [sig(10., 1., index=i) for i in range(1, 5)]
+    for _ in range(35):
+        edges = {(t.name, s.index): (str(rng.choice(["strict", "alias-half"])), int(rng.integers(3)))
+                 for t in trains for s in signals if rng.random() < 0.6}
+        monkeypatch.setattr(match, "judge", lambda s, t, *_: edges.get((t.name, s.index)))
+        options = []
+        for indices in product(range(5), repeat=4):
+            pairs = [(str(i), j) for i, j in enumerate(indices) if j]
+            if len(set(j for _, j in pairs)) != len(pairs) or any(p not in edges for p in pairs):
+                continue
+            strict = sum(edges[p][0] == "strict" for p in pairs)
+            options.append((-strict, strict - len(pairs), sum(edges[p][1] for p in pairs), pairs))
+        got = assign(trains[::-1], signals[::-1], 0., 100.)
+        assert sorted((g, r["signal"]) for g, r in got.items() if r["kind"]) == min(options)[-1]

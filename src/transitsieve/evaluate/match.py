@@ -8,8 +8,7 @@ can fail here at the far end of the span; that is intended.
 **Aliases** are reported apart, never as strict: a signal at half the period whose midpoints cover every reference
 midpoint (and fall in between as well), or at twice the period whose every midpoint lands on a reference midpoint.
 
-Assignment is one to one: each train takes its best signal (strict before alias, then the smallest worst offset) and
-a signal serves at most one train. The functions here are pure: periods and times in days, on the light curves' clock.
+Assignment maximizes the number of strict, then alias matches across train groups and minimizes total offset. The functions here are pure: periods and times in days, on the light curves' clock.
 """
 
 from __future__ import annotations
@@ -78,18 +77,38 @@ def judge(sig: Sig, train: Train, first: float, last: float) -> tuple[str, float
 
 
 def assign(trains: list[Train], sigs: list[Sig], first: float, last: float) -> dict[str, dict[str, Any]]:
-    """Per train group: the matched signal, the kind and the offset (or kind None). One to one, best pairs first."""
-    pairs = []
-    for t in trains:
-        for s in sigs:
-            j = judge(s, t, first, last)
-            if j:
-                pairs.append((0 if j[0] == "strict" else 1, j[1], t.group or t.name, s.index, j[0]))
-    pairs.sort()
-    out: dict[str, dict[str, Any]] = {(t.group or t.name): {"kind": None} for t in trains}
-    used: set[int] = set()
-    for _, w, g, i, kind in pairs:
-        if out[g]["kind"] is None and i not in used:
-            out[g] = {"kind": kind, "signal": i, "offset_hours": w * 24}
-            used.add(i)
+    """Optimize across groups, using one bit per available signal. Ties use stable group and signal keys."""
+    groups = sorted({t.group or t.name for t in trains})
+    bits = {index: 1 << pos for pos, index in enumerate(sorted(s.index for s in sigs))}
+    if len(bits) != len(sigs):
+        raise ValueError("duplicate signal index")
+    edges = {g: {} for g in groups}
+    for train in trains:
+        group = edges[train.group or train.name]
+        for sig in sigs:
+            result = judge(sig, train, first, last)
+            if result is None:
+                continue
+            kind, offset = result
+            edge = (kind != "strict", offset, kind)
+            if sig.index not in group or edge < group[sig.index]:
+                group[sig.index] = edge
+    # Value ordered lexicographically: negative match counts, total offset, assignment.
+    states = {0: (0, 0, 0.0, ())}
+    for group in groups:
+        next_states = dict(states)
+        for mask, (strict, alias, cost, pairs) in states.items():
+            for index, (is_alias, offset, kind) in edges[group].items():
+                bit = bits[index]
+                if mask & bit:
+                    continue
+                value = (strict - int(not is_alias), alias - int(is_alias), cost + offset,
+                         pairs + ((group, index, kind, offset),))
+                used = mask | bit
+                if used not in next_states or value < next_states[used]:
+                    next_states[used] = value
+        states = next_states
+    out = {g: {"kind": None} for g in groups}
+    for group, index, kind, offset in min(states.values())[3]:
+        out[group] = {"kind": kind, "signal": index, "offset_hours": 24 * offset}
     return out
