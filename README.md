@@ -15,7 +15,7 @@ The plans are in the [phi-spaces repository](https://github.com/jeamy/phi-space)
 
 Where the two disagree, the pilot plan's science wins.
 
-**State** (2026-12-12):
+**State** (2026-12-13):
 
 - Done: T0 (environment), T1 (archive worker), T2 (analysis worker, method versions `kepler-0` to `kepler-6` in
   `config/`), T3 (inverted and scrambled controls, injections), T4 (records), T5 (dossiers and plot sheets) and T6
@@ -26,8 +26,12 @@ Where the two disagree, the pilot plan's science wins.
 - The threshold split is measured at SDE 10, 9.5 and 9.0. None reaches the preregistered 85 % strict INJ1 recovery
   (142, 145 and 146 of 175 trains); `kepler-5` (9.5) is taken, because 9.0 gains one train and costs 28 more controls
   with a signal.
-- Running: the development split with `kepler-5`. Next: the sealed split behind `evaluate --open`, then arms A and B
-  (T7).
+- The development split with `kepler-5` is done (2,248 curves and 449 controls, finished on the GPU with
+  `analyse --backend cuda`): 449 of 514 INJ1 trains strictly (87.4 %, Clopper-Pearson 84.2–90.1 %); DR25's pipeline
+  recovers 464 of the same trains. 229 of the 449 controls carry a signal.
+- `transitsieve report` writes the operator's page of the development and threshold splits (each signal's plot sheet
+  as WebP; known objects found and missed, signals without a catalogue entry). The page is for the operator only.
+- Next: the sealed split behind `evaluate --open`, then arms A and B (T7).
 
 ## Environment
 
