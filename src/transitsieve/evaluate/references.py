@@ -3,7 +3,8 @@
 `dr25`: the star's KOIs and its eclipsing-binary entry. `inj1`-`inj3`: the injection rows of that table, and beside
 them the host's own KOIs and binary as trains of kind `host`, so a real signal on an injection host is labelled apart
 from the injected train (pilot plan, Phase 1) and neither counts as a false alarm nor takes the injection's match.
-INJ3 has two rows a star (primary and secondary, one period): one train, matched by either row. Controls have none.
+INJ3 has two rows a star (primary and secondary, one period): one train group, matched by either row; `match.assign`
+assigns signals to groups globally and one-to-one. Controls have none.
 
 Times are on the light curves' clock (BKJD): KOI `koi_time0bk` and the injection epochs as stored, the Villanova
 binary epoch as BJD - 2,454,833. Durations in days; the binary table has none.

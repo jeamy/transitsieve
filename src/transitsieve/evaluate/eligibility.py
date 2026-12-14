@@ -1,7 +1,7 @@
 """Eligibility of a reference train, independent of the search (pilot plan, Phase 1; implementation plan T6).
 
 Eligible for the acceptance target: at least three observed events and an expected combined signal-to-noise of at
-least 10, from the injected depth, the sampling and the measured noise, and a reference duration of at most 15 h.
+least 10, from the injected depth, the sampling and the measured noise, and a physical reference (below).
 No `Signal` record is read here.
 
 - **A physical reference** (decided with the user, 2026-12-08): a duration of at most 30 h, and where the table gives

@@ -2,6 +2,9 @@
 eligibility without the search, the intervals and the guard of the sealed group."""
 
 import hashlib
+import multiprocessing
+import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -9,7 +12,9 @@ import pytest
 from transitsieve.evaluate import eligibility, intervals
 from transitsieve.evaluate.match import Sig, Train, assign, judge
 from transitsieve.evaluate.references import trains_of
-from transitsieve.evaluate.run import Refused, dr25_reference, guard, loss_stage, splits_of
+from transitsieve.evaluate import run
+from transitsieve.evaluate.run import (Refused, build_differs, claim_opening, dr25_reference, guard, loss_stage,
+                                         preregistered_evaluator, splits_of)
 from transitsieve.records import RecordStore
 from transitsieve.records.sealed import SealedLedger
 
@@ -166,15 +171,122 @@ def test_the_sealed_group_is_refused_without_review_assent_and_preregistration(t
         guard(store, "kepler-9", "a" * 64, {2: "sealed"}, True, None)
     store2 = RecordStore(tmp_path / "records2")
     store2.put("ReviewAssent", "kepler-9", {"method": "a" * 64, "commit": "abc"})
-    pre = tmp_path / "pre.toml"
-    pre.write_text("threshold = 10\n")
+    same = {"build": lambda commit: None, "evaluator": "0123456789ab"}
+    pre = tmp_path / "pre.md"
+    pre.write_text(PREREG.format(ev="0123456789ab"))
     with pytest.raises(Refused, match="preregistration"):
-        guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre)
+        guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre, **same)
     store2.put("Preregistration", "kepler-9", {"sha256": hashlib.sha256(pre.read_bytes()).hexdigest()})
-    guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre)
-    pre.write_text("threshold = 9\n")
+    assert guard(store2, "kepler-9", "a" * 64, {2: "sealed", 1: "development"}, True, pre, **same) == ["sealed"]
+    pre.write_text(PREREG.format(ev="0123456789ab") + "changed\n")
     with pytest.raises(Refused, match="preregistration"):
-        guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre)
+        guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre, **same)
+
+
+PREREG = "# Preregistration\n\n| | |\n|---|---|\n| Evaluator digest | `{ev}` (SHA-256 over evaluate/*.py) |\n"
+
+
+def _opened(tmp_path, ev_in_file="0123456789ab"):
+    store = RecordStore(tmp_path / "records")
+    store.put("ReviewAssent", "kepler-9", {"method": "a" * 64, "commit": "abc"})
+    pre = tmp_path / "pre.md"
+    pre.write_text(PREREG.format(ev=ev_in_file))
+    store.put("Preregistration", "kepler-9", {"sha256": hashlib.sha256(pre.read_bytes()).hexdigest()})
+    return store, pre
+
+
+def test_the_assent_binds_the_running_build(tmp_path):
+    """Review item 1: an assent for another commit does not open the sealed group."""
+    store, pre = _opened(tmp_path)
+    seen = []
+    with pytest.raises(Refused, match="not the reviewed commit: changed since abc"):
+        guard(store, "kepler-9", "a" * 64, {2: "sealed"}, True, pre, evaluator="0123456789ab",
+              build=lambda commit: seen.append(commit) or f"changed since {commit}: src/transitsieve/x.py")
+    assert seen == ["abc"]
+    store.put("ReviewAssent", "kepler-8", {"method": "a" * 64, "commit": ""})
+    with pytest.raises(Refused, match="no review assent"):  # an assent without a commit
+        guard(store, "kepler-8", "a" * 64, {2: "sealed"}, True, pre, evaluator="0123456789ab", build=lambda c: None)
+
+
+def test_the_preregistration_fixes_the_evaluator(tmp_path):
+    """Review item 2: a changed evaluator cannot open the split under a valid preregistration."""
+    store, pre = _opened(tmp_path)
+    with pytest.raises(Refused, match="fixes evaluator 0123456789ab, this evaluator is fedcba987654"):
+        guard(store, "kepler-9", "a" * 64, {2: "sealed"}, True, pre, build=lambda c: None, evaluator="fedcba987654")
+    store2, pre2 = _opened(tmp_path / "none", ev_in_file="not-a-digest")
+    with pytest.raises(Refused, match="fixes evaluator none"):
+        guard(store2, "kepler-9", "a" * 64, {2: "sealed"}, True, pre2, build=lambda c: None, evaluator="0123456789ab")
+    assert preregistered_evaluator((Path(__file__).parents[1] / "preregistrations/phase1/2026-12-14.md")
+                                   .read_text()) is not None
+
+
+def test_a_sealed_split_is_opened_once(tmp_path):
+    """Review item 3: the claim is keyed by the cohort alone; a second attempt, by any method, is refused."""
+    sealed = SealedLedger(tmp_path / "sealed")
+    claim_opening(sealed, "phase1", ["sealed"], {"method": "a" * 64, "evaluator": "0123456789ab", "commit": "abc"})
+    with pytest.raises(Refused, match="opened already"):
+        claim_opening(sealed, "phase1", ["sealed"], {"method": "a" * 64, "evaluator": "0123456789ab", "commit": "abc"})
+    with pytest.raises(Refused, match="opened already"):  # another method version, another evaluator
+        claim_opening(sealed, "phase1", ["sealed"], {"method": "b" * 64, "evaluator": "fedcba987654", "commit": "def"})
+    claim_opening(sealed, "phase1", ["reserve"], {"method": "a" * 64})  # another cohort is its own claim
+    claim_opening(sealed, "sample-40", ["sealed"], {"method": "a" * 64})
+    held = sealed.get("SealedOpening", "phase1/sealed").payload
+    assert (held["method"], held["commit"], held["split"]) == ("a" * 64, "abc", "sealed")
+
+
+def _claim(root: str, q) -> None:
+    try:
+        claim_opening(SealedLedger(root), "phase1", ["sealed"], {"method": "a" * 64})
+        q.put("won")
+    except Refused:
+        q.put("refused")
+
+
+def test_concurrent_openings_let_exactly_one_through(tmp_path):
+    ctx = multiprocessing.get_context("spawn")
+    q = ctx.Queue()
+    SealedLedger(tmp_path / "sealed")
+    procs = [ctx.Process(target=_claim, args=(str(tmp_path / "sealed"), q)) for _ in range(6)]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join(60)
+    results = sorted(q.get(timeout=5) for _ in procs)
+    assert results == ["refused"] * 5 + ["won"]
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+def test_build_differs_compares_the_checkout_with_the_commit(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    (repo / "src/transitsieve").mkdir(parents=True)
+    (repo / "config").mkdir()
+    (repo / "src/transitsieve/a.py").write_text("x = 1\n")
+    (repo / "config/method-kepler-9.toml").write_text("name = 'kepler-9'\n")
+    (repo / "README.md").write_text("readme\n")
+    _git(repo, "init", "-q")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "add", ".")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "reviewed")
+    reviewed = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    monkeypatch.setattr(run, "REPO", repo)
+    m = "config/method-kepler-9.toml"
+    assert build_differs(reviewed, m) is None
+    assert "not in this checkout" in build_differs("0" * 40, m)
+    (repo / "README.md").write_text("a later readme\n")  # a document only: the build is the same
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "docs")
+    assert build_differs(reviewed, m) is None
+    (repo / "config/method-kepler-9.toml").write_text("name = 'kepler-9'\nchanged = 1\n")
+    assert "config/method-kepler-9.toml" in build_differs(reviewed, m)
+    _git(repo, "checkout", "-q", "--", "config")
+    (repo / "src/transitsieve/a.py").write_text("x = 2\n")  # uncommitted
+    assert "src/transitsieve/a.py" in build_differs(reviewed, m)
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "code")  # committed later
+    assert "src/transitsieve/a.py" in build_differs(reviewed, m)
+    _git(repo, "reset", "-q", "--hard", "HEAD~1")
+    (repo / "src/transitsieve/new.py").write_text("y = 1\n")  # untracked code
+    assert "untracked code" in build_differs(reviewed, m)
 
 
 def test_global_assignment_preserves_both_strict_recoveries():

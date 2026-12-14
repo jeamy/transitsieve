@@ -10,14 +10,25 @@ table's `Recovered` with `Expected_MES` >= 10, `N_Transit` >= 3, period < 100 d)
 
 **The sealed group** is refused: a star whose split (`splits_of`) is not `development`, or `threshold` chosen by
 `--split threshold`, is evaluated only with `--open`, and `--open` only for a method version with a `ReviewAssent` record (the code review before freeze, carrying the
-method's SHA-256 and the commit) and a preregistration file whose SHA-256 a `Preregistration` record holds.
+method's SHA-256 and the commit) and a preregistration file whose SHA-256 a `Preregistration` record holds. Since the
+review of 2026-12-14 (`reviews/2026-12-14-kepler-5`): the assent's commit must be the running build (`build_differs`),
+the preregistration must fix this evaluator's digest, and each closed split is opened once (`claim_opening`, a
+`SealedOpening` record in the sealed ledger, written before any label is read).
+
+**INJ3**: its primary and secondary rows form one train group. The group is matched by either row; its eligibility
+and its loss stage come from the group's first row in the injection table's order (`trains_of` keeps the order of the
+sealed `HostRows`), whichever of the two eclipses that row describes.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
+import secrets
+import subprocess
 import time
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -29,6 +40,7 @@ from ..analysis.read import files_of, read_star
 from ..analysis.run import CONTROL_VARIANTS, load_method, prepare_series, stellar_row, tasks_of
 from ..records import RecordStore
 from ..records.sealed import SealedLedger
+from ..records.store import DigestConflict
 from . import eligibility, intervals
 from .match import Sig, assign
 from .references import injection_row, trains_of
@@ -57,25 +69,101 @@ def splits_of(store: RecordStore, sealed: SealedLedger, sample_key: str, kics: l
     return {k: private.get(f"{sample_key}/{k}", public.get(str(k), "unassigned")) for k in kics}
 
 
+REPO = Path(__file__).resolve().parents[3]
+# What decides a result: the code, the locked environment and the project file. A commit that changes none of them
+# (a README, a review record) leaves the reviewed build intact.
+BUILD_PATHS = ("src/transitsieve", "uv.lock", "pyproject.toml", "scripts/build-cuda.sh")
+PREREG_EVALUATOR = re.compile(r"^\|\s*Evaluator digest\s*\|\s*`([0-9a-f]{12})`", re.MULTILINE)
+
+
+def _git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=False)
+
+
+def build_differs(commit: str, method_file: str | None = None) -> str | None:
+    """Why the running build is not the reviewed `commit`, or None when it is (review item 1, 2026-12-14).
+
+    The commit must be in this checkout's history, and neither a later commit nor an uncommitted change may touch
+    `BUILD_PATHS` or the method file since it. Untracked Python files under `src/transitsieve` count as a change: they
+    could be imported."""
+    if not (REPO / ".git").exists():
+        return f"no git checkout at {REPO}, so the build cannot be compared with commit {commit}"
+    full = _git("rev-parse", "--verify", f"{commit}^{{commit}}")
+    if full.returncode:
+        return f"commit {commit} is not in this checkout"
+    if _git("merge-base", "--is-ancestor", full.stdout.strip(), "HEAD").returncode:
+        return f"commit {commit} is not an ancestor of HEAD"
+    paths = list(BUILD_PATHS) + ([method_file] if method_file else [])
+    changed = _git("diff", "--name-only", full.stdout.strip(), "--", *paths).stdout.split()
+    if changed:
+        return f"changed since {commit[:12]}: {', '.join(changed[:5])}{' …' if len(changed) > 5 else ''}"
+    untracked = [p for p in _git("ls-files", "--others", "--exclude-standard", "--", "src/transitsieve").stdout.split()
+                 if p.endswith(".py")]
+    if untracked:
+        return f"untracked code under src/transitsieve: {', '.join(untracked[:5])}"
+    return None
+
+
+def preregistered_evaluator(text: str) -> str | None:
+    """The evaluator digest the preregistration fixes (its table row "Evaluator digest | `<12 hex>`"), or None."""
+    m = PREREG_EVALUATOR.search(text)
+    return m.group(1) if m else None
+
+
 def guard(store: RecordStore, method_name: str, sha: str, splits: dict[int, str], open_: bool,
-          preregistration: Path | None, chosen: str | None = None) -> None:
+          preregistration: Path | None, chosen: str | None = None, *,
+          build: Callable[[str], str | None] | None = None, evaluator: str | None = None) -> list[str]:
     """`development` is free; `threshold` only when it was chosen by itself (`--split threshold`: the threshold is
-    checked there before freeze, without review assent); everything else is the sealed group."""
+    checked there before freeze, without review assent); everything else is the sealed group.
+
+    Opening it needs, in this order (the review of 2026-12-14, items 1 and 2):
+    - a `ReviewAssent` for this method file, whose `commit` is the running build (`build`, default `build_differs`);
+    - the preregistration file, whose SHA-256 the `Preregistration` record holds;
+    - the evaluator digest that file fixes, equal to this evaluator's (`evaluator`, default `evaluator_digest()`).
+
+    Returns the closed splits the stars belong to: `cmd_evaluate` claims each once before it reads a label."""
     free = {"development"} | ({"threshold"} if chosen == "threshold" else set())
-    closed = [k for k, v in splits.items() if v not in free]
+    closed = sorted({v for v in splits.values() if v not in free})
     if not closed and not open_:
-        return
+        return []
     if not open_:
-        raise Refused(f"{len(closed)} stars outside the development split; the sealed group needs --open")
+        n = sum(1 for v in splits.values() if v not in free)
+        raise Refused(f"{n} stars outside the development split; the sealed group needs --open")
     assent = store.get("ReviewAssent", method_name)
     if assent is None or assent.payload.get("method") != sha or not assent.payload.get("commit"):
         raise Refused(f"no review assent for {method_name} with this method file")
+    differs = (build or build_differs)(str(assent.payload["commit"]))
+    if differs:
+        raise Refused(f"the running build is not the reviewed commit: {differs}")
     if preregistration is None or not preregistration.exists():
         raise Refused("--open needs the preregistration file")
-    digest = hashlib.sha256(preregistration.read_bytes()).hexdigest()
+    data = preregistration.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
     pre = store.get("Preregistration", method_name)
     if pre is None or pre.payload.get("sha256") != digest:
         raise Refused("the preregistration file's SHA-256 is not the one recorded")
+    fixed = preregistered_evaluator(data.decode("utf-8", "replace"))
+    ours = evaluator if evaluator is not None else evaluator_digest()
+    if fixed != ours:
+        raise Refused(f"the preregistration fixes evaluator {fixed or 'none'}, this evaluator is {ours}")
+    return closed
+
+
+def claim_opening(sealed: SealedLedger, sample_key: str, closed: list[str], info: dict[str, Any]) -> None:
+    """Claims the single opening of each closed split of the sample (review item 3), before any label is read.
+
+    The key is the cohort alone, `<sample>/<split>`, not the method, the evaluator or a label, so no other version
+    gets a second look at the same stars. The ledger's write is locked and the payload carries a nonce, so of two
+    attempts, at once or one after the other, exactly one is written and the other meets a DigestConflict. A run
+    that fails after its claim keeps it: opening again is a decision taken by hand, outside this program."""
+    for split in closed:
+        payload = info | {"sample": sample_key, "split": split, "nonce": secrets.token_hex(16), "ts": time.time()}
+        try:
+            sealed.put("SealedOpening", f"{sample_key}/{split}", payload)
+        except DigestConflict:
+            held = sealed.get("SealedOpening", f"{sample_key}/{split}")
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(held.payload.get("ts", 0))) if held else "?"
+            raise Refused(f"the {split} split of {sample_key} was opened already ({when}); it is opened once") from None
 
 
 def signal_index(store: RecordStore, name: str, sha: str, tasks: list[tuple[int, str]]) -> dict:
@@ -218,7 +306,14 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
     controls = sorted(set(controls))
     curves = [t for t in tasks if t[1] not in CONTROL_VARIANTS]
     try:
-        guard(store, name, sha, {k: splits[k] for k, _ in tasks + controls}, open_, preregistration, split)
+        rel = Path(method_path).resolve()
+        method_file = str(rel.relative_to(REPO)) if rel.is_relative_to(REPO) else None
+        closed = guard(store, name, sha, {k: splits[k] for k, _ in tasks + controls}, open_, preregistration, split,
+                       build=lambda commit: build_differs(commit, method_file))
+        if closed:  # the sealed group: claimed once, before its labels are read
+            assent = store.get("ReviewAssent", name)
+            claim_opening(sealed, sample_key, closed, {"method": sha, "evaluator": evaluator_digest(),
+                                                       "commit": assent.payload["commit"] if assent else None})
     except Refused as e:
         raise SystemExit(f"refused: {e}")
     try:

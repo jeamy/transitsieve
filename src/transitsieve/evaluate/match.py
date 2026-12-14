@@ -8,7 +8,10 @@ can fail here at the far end of the span; that is intended.
 **Aliases** are reported apart, never as strict: a signal at half the period whose midpoints cover every reference
 midpoint (and fall in between as well), or at twice the period whose every midpoint lands on a reference midpoint.
 
-Assignment maximizes the number of strict, then alias matches across train groups and minimizes total offset. The functions here are pure: periods and times in days, on the light curves' clock.
+**Assignment** is global and one-to-one: over all train groups of a light curve at once, it maximizes the number of
+strict matches, then the number of alias matches, then minimizes the total offset (`assign`, an exact search over
+signal bitmasks; ties broken by stable group and signal keys). A signal serves at most one group. The functions here
+are pure: periods and times in days, on the light curves' clock.
 """
 
 from __future__ import annotations
