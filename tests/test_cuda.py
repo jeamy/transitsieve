@@ -34,8 +34,10 @@ def test_ties_keep_first_duration_and_phase():
         np.testing.assert_array_equal(getattr(got, field), getattr(ref, field))
 
 
-def test_masked_passes_on_kepler_fixture():
-    method, _ = load_method(ROOT / "config/method-kepler-6.toml")
+@pytest.mark.parametrize("version", ["kepler-5", "kepler-6"])
+def test_masked_passes_on_kepler_fixture(version):
+    """The whole analysis on the golden curve, CUDA against Astropy: kepler-5 is the frozen version of Phase 1."""
+    method, _ = load_method(ROOT / f"config/method-{version}.toml")
     curve, _ = golden_series()
     ref = analyse_series(curve, method, SUN)
     got = analyse_series(curve, method, SUN, backend="cuda")
