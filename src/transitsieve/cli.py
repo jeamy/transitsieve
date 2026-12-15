@@ -1,7 +1,8 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
-So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6) and `report` (the operator's page); `rank-a`, `rank-b`, `batch run|resume|status`
-and `replay` come with their milestones (implementation plan T1 to T8).
+So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6), `report` (the operator's
+page), `rank-a` (T7), `forum sign-in` and `batch run|status` (T8); `rank-b` and `replay` come with their milestones
+(implementation plan T1 to T8).
 """
 
 from __future__ import annotations
@@ -85,6 +86,42 @@ def _report(a: argparse.Namespace) -> int:
                            pictures=not a.no_pictures)
 
 
+def _rank_a(a: argparse.Namespace) -> int:
+    from .arms import a as arm_a
+
+    return arm_a.cmd_rank_a(a.cache, a.method, a.batch, a.template)
+
+
+SCOPES = {"forum": ["forum:read", "forum:write", "forum:run"], "files": ["files:read", "files:write"]}
+
+
+def _sign_in(a: argparse.Namespace) -> int:
+    from .forum import oauth
+
+    oauth.sign_in(a.label, a.endpoint, a.scopes.split() if a.scopes else SCOPES[a.label], secrets_path=a.secrets)
+    print(json.dumps({"signed_in": a.label, "secrets": str(a.secrets)}))
+    return 0
+
+
+def _batch(a: argparse.Namespace) -> int:
+    from .batch.run import Batch, BatchConfig, BatchStop
+    from .forum.mcp import McpClient
+    from .forum.oauth import OAuthTokens
+
+    cfg = BatchConfig.load(a.config)
+    forum_t, files_t = (OAuthTokens(x, secrets_path=a.secrets) for x in ("forum", "files"))
+    b = Batch(cfg, a.cache, McpClient(forum_t.endpoint, forum_t), McpClient(files_t.endpoint, files_t))
+    if a.action == "status":
+        print(json.dumps(b.status()))
+        return 0
+    try:
+        print(json.dumps(b.run()))
+    except BatchStop as e:
+        print(json.dumps({"batch": cfg.batch, "stopped": str(e), **b.status()}))
+        return 2
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="transitsieve", description="A calibrated exoplanet transit search.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -156,6 +193,26 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("--out", type=Path, help="default <cache>/report/<method>/<sample>")
     rp.add_argument("--no-pictures", action="store_true", help="the page without the plot sheets")
     rp.set_defaults(run=_report)
+    ra = commands.add_parser("rank-a", help="arm A: rank a dossier set by SDE, then SNR, then pseudonym (T7)")
+    ra.add_argument("--cache", type=Path, default=Path("cache"))
+    ra.add_argument("--method", required=True, help="the method's name, e.g. kepler-5")
+    ra.add_argument("--batch", required=True, help="the batch the pseudonyms belong to")
+    ra.add_argument("--template", required=True, help="the dossier template, its first 12 hex digits")
+    ra.set_defaults(run=_rank_a)
+    fo = commands.add_parser("forum", help="the MCP connection to FORUM and FILES (T8)")
+    fo_cmd = fo.add_subparsers(dest="action", required=True)
+    si = fo_cmd.add_parser("sign-in", help="sign in once in the browser; the refresh token goes to the secret file")
+    si.add_argument("label", choices=("forum", "files"))
+    si.add_argument("--endpoint", required=True, help="the MCP endpoint, e.g. https://codeforum.eibrain.org/api/mcp")
+    si.add_argument("--scopes", help="space-separated (default: read, write and, for FORUM, run)")
+    si.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
+    si.set_defaults(run=_sign_in)
+    ba = commands.add_parser("batch", help="one batch of arm C in its FORUM room (T8)")
+    ba.add_argument("action", choices=("run", "status"), help="run (or resume) the batch, or show its open step")
+    ba.add_argument("--config", type=Path, required=True, help="the batch file (BatchConfig as TOML)")
+    ba.add_argument("--cache", type=Path, default=Path("cache"))
+    ba.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
+    ba.set_defaults(run=_batch)
     args = parser.parse_args(argv)
     return args.run(args)
 

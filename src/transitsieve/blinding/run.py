@@ -8,7 +8,9 @@ clipped-point count is held against the `QualityCut` record), renders each signa
 check (and, since only this module knows the star, that the star's number is in neither), and writes
 `<cache>/dossiers/<method>/<batch>/<template>/<pid>.md` and `.jpg`, `<template>` the first 12 hex digits of the
 template's SHA-256, so a changed template is a new version beside the old one. The public `Dossier` record, keyed
-`<method>/<batch>/<template>/<pid>`, holds the digests, sizes, JPEG quality, method and template digests: no star, no signal key. Workers run within the
+`<method>/<batch>/<template>/<pid>`, holds the digests, sizes, JPEG quality, method and template digests: no star, no signal key.
+The public `PoolScore` record under the same key holds the signal's SDE and SNR at full precision, arm A's input
+(`arms/a.py`); the dossier shows them rounded. Workers run within the
 machine's limits as the analysis does (`limits.py`).
 """
 
@@ -99,6 +101,10 @@ def render_curve(cache: Path, method_path: Path, kic: int, variant: str, pid: st
                "text_lines": body.count("\n"), "sheet_sha256": hashlib.sha256(jpeg).hexdigest(),
                "sheet_bytes": len(jpeg), "jpeg_quality": quality}
         store.put("Dossier", f"{name}/{batch}/{tsha[:12]}/{spid}", rec)
+        # arm A's input (T7): the frozen score at full precision under the pseudonym, since the dossier shows it
+        # rounded and the arms may not read the sealed ledger that links a pseudonym to its signal
+        store.put("PoolScore", f"{name}/{batch}/{tsha[:12]}/{spid}",
+                  {"pid": spid, "method": sha, "sde": sig["sde"], "snr": sig.get("snr")})
         written.append(rec)
     return written
 

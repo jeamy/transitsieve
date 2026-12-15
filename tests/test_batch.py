@@ -1,0 +1,176 @@
+"""One batch of arm C against a fake FORUM and FILES (implementation plan T8): the steps end to end, a lost reply at
+the create, the upload and the start, a kill after a partial upload, an orphan run claimed, a failed report falling
+back, and a replay giving the same ranking."""
+
+import hashlib
+import json
+
+import httpx
+import pytest
+
+from fake_mcp import FakeFiles, FakeForum, FakeServers, Killed
+from transitsieve.batch import verify
+from transitsieve.batch.run import Batch, BatchConfig, BatchStop
+from transitsieve.forum.mcp import McpClient, StaticTokens
+from transitsieve.records import RecordStore
+
+METHOD, DBATCH, TEMPLATE = "kepler-5", "dev-1", "abcdefabcdef"
+PIDS = [f"{a}{b}CDF-1" for a in "BGHJKL" for b in "BGHJKL"][:34]
+
+
+def dossier(pid: str, k: int) -> str:
+    return (f"# Signal {pid}\n\nPicture: {pid}.jpg\n\n| Measurement | Value |\n|---|---|\n"
+            f"| Period | {3 + k / 10:.3f} d |\n| Duration | 3.60 h |\n| Depth | {300 + k} ± 30 ppm |\n"
+            f"| Odd minus even | 0.{k % 10} σ |\n\n## Alternatives found by the search\n\n- None\n")
+
+
+def good_report(band: list[str], task: dict) -> str:
+    order = sorted(band, reverse=True)
+    lines = "\n".join(f"{11 + i} {p}" for i, p in enumerate(order))
+    k = PIDS.index(order[0])
+    return (f"## Ranking\n\n```transit-ranking\n{lines}\n```\n\n## Evidence\n\n{order[0]} has a depth of "
+            f"{300 + k} ppm and a period of {3 + k / 10:.3f} d.\n\n## Next observations\n\nRadial velocities.")
+
+
+@pytest.fixture
+def world(tmp_path):
+    cache = tmp_path / "cache"
+    store = RecordStore(cache / "records")
+    src = cache / "dossiers" / METHOD / DBATCH / TEMPLATE
+    src.mkdir(parents=True)
+    for k, pid in enumerate(PIDS):
+        text, jpeg = dossier(pid, k), b"\xff\xd8fake-jpeg-" + pid.encode()
+        (src / f"{pid}.md").write_text(text)
+        (src / f"{pid}.jpg").write_bytes(jpeg)
+        store.put("Dossier", f"{METHOD}/{DBATCH}/{TEMPLATE}/{pid}",
+                  {"pid": pid, "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                   "sheet_sha256": hashlib.sha256(jpeg).hexdigest()})
+    store.put("Ranking", f"A/{METHOD}/{DBATCH}/{TEMPLATE}", {"arm": "A", "order": PIDS, "rule": "test",
+                                                            "scores_digest": "d"})
+    clock = {"t": 1_000_000.0}
+    files = FakeFiles("ws1")
+    files.mkdir("transit/b1/input")
+    files.mkdir("transit/b1/output")
+    forum = FakeForum(files, report=good_report, clock=lambda: clock["t"])
+    forum.room("transit-b1", "transit/b1/input", "transit/b1/output")
+    servers = FakeServers(forum, files)
+    cfg = BatchConfig(batch="b1", method=METHOD, dossier_batch=DBATCH, template=TEMPLATE, base="A",
+                      room="transit-b1", workspace="ws1", read_folder="transit/b1/input",
+                      project_folder="transit/b1/output", models=["fake/a", "fake/b", "fake/c"], budget_usd=1.5)
+
+    def batch():
+        http = httpx.Client(transport=httpx.MockTransport(servers))
+        mk = lambda host: McpClient(f"https://{host}/api/mcp", StaticTokens("t"), client=http)
+        return Batch(cfg, cache, mk("forum.test"), mk("files.test"), clock=lambda: clock["t"], log=lambda e: None)
+
+    return {"cache": cache, "store": store, "forum": forum, "files": files, "servers": servers, "batch": batch,
+            "clock": clock, "cfg": cfg}
+
+
+def test_one_batch_end_to_end(world):
+    out = world["batch"]().run()
+    assert out == {"ranking": "C/b1", "fallback": False}
+    rec = world["store"].get("Ranking", "C/b1").payload
+    band = PIDS[10:30]
+    assert rec["order"][:10] == PIDS[:10] and rec["order"][30:] == PIDS[30:]
+    assert rec["order"][10:30] == sorted(band, reverse=True) and rec["stand_in"] is True
+    task = world["forum"].tasks["t1"]
+    assert task["args"]["pictures"] == "view" and task["args"]["describe"] == "none" and task["args"]["workspace"]
+    assert task["args"]["outline"] == ["Ranking", "Evidence", "Next observations"]
+    assert "b1" in task["args"]["name"] and "`b1`" in task["args"]["brief"]
+    assert len(task["images"]) == 20 and task["accepted"] == ("B", 3)
+    assert task["start"]["budgetUsd"] == 1.5 and task["start"]["way"] == "parallel"
+    assert "transit/b1/output/transit-ranking-report.md" in world["files"].files
+    report = world["store"].get("JournalStep", "b1/report/outcome").payload
+    assert all(report["verdict"]["viewed"].values())  # the older run's views are not counted, these cover all
+    assert world["batch"]().run() == out  # done: a no-op
+    assert world["forum"].runs_started == 1
+
+
+@pytest.mark.parametrize("fault", ["after", "before"])
+def test_a_lost_create_reply_is_reconciled_by_name(world, fault):
+    world["servers"].faults[("forum_task_create", 1)] = fault
+    with pytest.raises(Exception):
+        world["batch"]().run()
+    world["batch"]().run()
+    assert len(world["forum"].tasks) == 1
+    assert world["store"].get("Ranking", "C/b1").payload["fallback"] is False
+
+
+def test_a_lost_upload_reply_and_a_kill_after_a_partial_upload(world):
+    world["servers"].faults[("forum_image_add", 3)] = "after"
+    world["servers"].faults[("forum_image_add", 7)] = "kill"
+    with pytest.raises(Killed):
+        world["batch"]().run()
+    assert len(world["forum"].tasks["t1"]["images"]) == 7
+    world["batch"]().run()
+    assert len(world["forum"].tasks["t1"]["images"]) == 20
+    assert world["servers"].calls["forum_image_add"] == 20  # the seven held were not sent again
+
+
+def test_a_damaged_picture_is_healed_with_the_same_id(world):
+    b = world["batch"]()
+    b._step("freeze", {}, b._freeze)  # noqa: SLF001 - drive the steps to the pictures
+    orig = world["forum"].handle
+
+    def drop_one(name, a):
+        r = orig(name, a)
+        if name == "forum_image_add" and world["servers"].calls[name] == 5:
+            world["forum"].tasks[a["task"]]["images"].pop(a["imageId"])  # stored, then the file lost
+        return r
+
+    world["forum"].handle = drop_one
+    world["batch"]().run()
+    assert len(world["forum"].tasks["t1"]["images"]) == 20 and world["servers"].calls["forum_image_add"] == 21
+
+
+@pytest.mark.parametrize("fault", ["after", "before"])
+def test_a_lost_start_reply_claims_the_orphan_or_starts_once(world, fault):
+    world["servers"].faults[("forum_run_start", 1)] = fault
+    with pytest.raises(Exception):
+        world["batch"]().run()
+    world["clock"]["t"] += 30
+    world["batch"]().run()
+    assert world["forum"].runs_started == 1
+    step = world["store"].get("JournalStep", "b1/run/outcome").payload
+    assert step.get("reconciled") is (True if fault == "after" else None)
+
+
+def test_a_failed_report_falls_back_to_the_base_and_is_not_accepted(world):
+    def bad(band, task):
+        lines = "\n".join(f"{11 + i} {p}" for i, p in enumerate(band[:-1]))  # one member left out
+        return f"## Ranking\n\n```transit-ranking\n{lines}\n```\n\n## Evidence\n\nKIC 1234567 looks fine."
+
+    world["forum"].report = bad
+    assert world["batch"]().run() == {"ranking": "C/b1", "fallback": True}
+    assert world["store"].get("Ranking", "C/b1").payload["order"] == PIDS
+    assert world["forum"].tasks["t1"]["accepted"] is None
+    fb = json.loads(world["files"].files["transit/b1/output/transit-ranking-fallback.json"][0])
+    assert any("missing" in p for p in fb["problems"]) and any("identifier" in p or "catalogue" in p for p in fb["problems"])
+
+
+def test_a_foreign_file_or_a_full_project_folder_stops_the_batch(world):
+    world["files"].files["transit/b1/output/old.md"] = ("x", 1)
+    with pytest.raises(BatchStop, match="not empty"):
+        world["batch"]().run()
+
+
+def test_an_unlinked_room_stops_before_the_create(world):
+    world["forum"].rooms["transit-b1"]["link"] = None
+    with pytest.raises(BatchStop, match="not linked"):
+        world["batch"]().run()
+    assert world["servers"].calls["forum_task_create"] == 0
+
+
+def test_the_check_of_a_report():
+    band = ["BBBBB-1", "CCCCC-2"]
+    dossiers = {"BBBBB-1": "| Depth | 391 ± 30 ppm |\n| Period | 26.323 d |", "CCCCC-2": "| Depth | 100 ± 9 ppm |"}
+    good = "```transit-ranking\n11 CCCCC-2\n12 BBBBB-1\n```\nBBBBB-1 dips by 391 ppm every 26.32 d."
+    v = verify.verify(good, band, 11, dossiers, {"BBBBB-1"})
+    assert v.ok and v.order == ["CCCCC-2", "BBBBB-1"] and v.viewed == {"BBBBB-1": True, "CCCCC-2": False}
+    assert not verify.verify(good.replace("391 ppm", "392 ppm"), band, 11, dossiers).ok
+    assert not verify.verify(good.replace("12 BBBBB-1", "13 BBBBB-1"), band, 11, dossiers).ok
+    assert not verify.verify(good + "\nLike Kepler-22b.", band, 11, dossiers).ok
+    assert not verify.verify(good + "\n" + good, band, 11, dossiers).ok
+    # a sentence naming both signals is not held to one dossier
+    assert verify.verify(good + "\nBBBBB-1 and CCCCC-2 differ: 391 ppm against 100 ppm.", band, 11, dossiers).ok
