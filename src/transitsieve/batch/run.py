@@ -103,6 +103,7 @@ def brief(cfg: BatchConfig, band: list[str]) -> str:
     return "\n\n".join([
         f"Batch `{cfg.batch}`. Rank the {len(band)} transit signals of this batch from the most to the least likely to "
         "be a real transit of a planet across its star, as the order in which they deserve follow-up.",
+        "The signals of the band, in the first screen's order: " + ", ".join(band) + ".",
         f"The source: `reference/band.md` holds every signal's dossier, in the order a first screen ranked them (ranks "
         f"{first} to {last}); `reference/<signal>.md` holds each alone, and `reference/index.md` lists them. Each signal "
         "has a plot sheet as a picture of this task, named `<signal>.jpg`: ask for the sheets you inspect.",
@@ -388,7 +389,7 @@ class Batch:
             head = self.forum.call("forum_result", {"room": self.cfg.room, "task": task})
         except ToolError as e:  # the run ended without a document (its budget spent, a failure): arm C's failure
             return self._no_report(spent, f"the run ended without a document: {e}")
-        if head.get("which") != "result":  # no result of the run, only the newest version of a table
+        if head.get("which") not in ("result", "accepted"):  # neither the run's result nor a version the table took
             return self._no_report(spent, f"the run gave no result (forum_result: {head.get('which')})",
                                    head.get("table"), head.get("version"))
         table, version = head["table"], head["version"]
