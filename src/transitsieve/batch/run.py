@@ -172,6 +172,10 @@ class Batch:
         return {"batch": self.cfg.batch, "open": r.step, "state": r.state}
 
     def run(self) -> dict:
+        held = self.journal.store.get("JournalStep", f"{self.cfg.batch}/freeze/intent")
+        if held is not None and held.payload["config"] != json.loads(json.dumps(asdict(self.cfg))):
+            raise BatchStop("the batch file differs from the one frozen at the batch's start: restore it, or "
+                            "draw a new batch")
         frozen = self._step("freeze", {"config": asdict(self.cfg)}, self._freeze)
         self._step("files", {"manifest": frozen["manifest"]}, lambda i: self._files(frozen))
         task = self._step("task", {"name": task_name(self.cfg), "at": self.clock()},
@@ -379,7 +383,14 @@ class Batch:
 
     def _report(self, frozen: dict, task: str, run: dict) -> dict:
         ended = self._wait(run["runId"])
-        head = self.forum.call("forum_result", {"room": self.cfg.room, "task": task})
+        spent = {k: ended.get(k) for k in ("runId", "phase", "usage", "models")}
+        try:
+            head = self.forum.call("forum_result", {"room": self.cfg.room, "task": task})
+        except ToolError as e:  # the run ended without a document (its budget spent, a failure): arm C's failure
+            return self._no_report(spent, f"the run ended without a document: {e}")
+        if head.get("which") != "result":  # no result of the run, only the newest version of a table
+            return self._no_report(spent, f"the run gave no result (forum_result: {head.get('which')})",
+                                   head.get("table"), head.get("version"))
         table, version = head["table"], head["version"]
         _, sections = self.forum.pages("forum_result", {"room": self.cfg.room, "task": task, "table": table,
                                                         "version": version},
@@ -394,8 +405,11 @@ class Batch:
         report_path = self.dir / "report.md"
         report_path.write_text(text, encoding="utf-8", newline="\n")
         return {"which": head.get("which"), "table": table, "version": version, "sha256": sha256_text(text),
-                "run": {k: ended.get(k) for k in ("runId", "phase", "usage", "models")},
-                "views": views, "verdict": verdict.as_record()}
+                "run": spent, "views": views, "verdict": verdict.as_record()}
+
+    def _no_report(self, spent: dict, why: str, table: str | None = None, version: int | None = None) -> dict:
+        return {"which": None, "table": table, "version": version, "sha256": None, "run": spent, "views": [],
+                "verdict": verify.Verdict(ok=False, problems=[why]).as_record()}
 
     def _accept(self, task: str, report: dict) -> dict:
         if not report["verdict"]["ok"]:
@@ -426,3 +440,42 @@ class Batch:
                    "report_sha256": report["sha256"], "order": final}
         self.store.put("Ranking", f"C/{cfg.batch}", payload)
         return {"ranking": f"C/{cfg.batch}", "fallback": not ok}
+
+
+def replay(cache: Path, batch: str) -> dict:
+    """The batch's ranking again from what it froze: the report's digest against the journal, the check run again
+    on the frozen inputs and the recorded views, arm C's order rebuilt and compared with `Ranking C/<batch>`."""
+    store = RecordStore(cache / "records")
+    journal = Journal(store, batch, STEPS)
+    frozen, report, closed = (journal.outcome(s) for s in ("freeze", "report", "close"))
+    if closed is None:
+        raise BatchStop(f"the batch {batch} is not closed")
+    cfg = BatchConfig(**store.get("JournalStep", f"{batch}/freeze/intent").payload["config"])
+    d = cache / "batches" / batch
+    if report["sha256"] is None:
+        verdict = report["verdict"]
+    else:
+        text = (d / "report.md").read_text(encoding="utf-8")
+        if sha256_text(text) != report["sha256"]:
+            raise BatchStop("the kept report differs from the one the batch read")
+        texts = {}
+        for name, m in frozen["manifest"].items():
+            t = (d / "input" / name).read_text(encoding="utf-8")
+            if sha256_text(t) != m["sha256"]:
+                raise BatchStop(f"the kept input {name} differs from the manifest")
+            texts[name] = t
+        by_id = {p["imageId"]: pid for pid, p in frozen["pictures"].items()}
+        run_id = report["run"]["runId"]
+        viewed = {by_id[i] for v in report["views"] if v.get("runId") == run_id for i in v.get("views", []) if i in by_id}
+        verdict = verify.verify(text, frozen["band"], cfg.band_first,
+                                {p: texts[f"{p}.md"] for p in frozen["band"]}, viewed).as_record()
+        if verdict != report["verdict"]:
+            raise BatchStop("the check gives another verdict now")
+    order = frozen["order"]
+    band = verdict["order"] if verdict["ok"] else frozen["band"]
+    final = order[:cfg.band_first - 1] + band + order[cfg.band_last:]
+    held = store.get("Ranking", f"C/{batch}").payload["order"]
+    if final != held:
+        raise BatchStop("the rebuilt ranking differs from Ranking C")
+    return {"batch": batch, "replayed": True, "fallback": not verdict["ok"]}
+

@@ -28,8 +28,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from ..dossier import checks
-
 BLOCK = re.compile(r"^```transit-ranking[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 LINE = re.compile(r"^\s*(\d{1,3})\s*[.):]?\s+([A-Z]{5}-\d{1,2})\s*$")
 PID = re.compile(r"\b[A-Z]{5}-\d{1,2}\b")
@@ -43,7 +41,10 @@ LEAKS = (
      "a mission or catalogue name"),
     (re.compile(r"\b(KIC|KOI|TIC|TOI|EPIC|Kepler|K2)[- ]?\d+", re.I), "an identifier"),
     (re.compile(r"\d{6,}"), "a run of six or more digits"),
-    *[(rx, what) for rx, what in checks.PATTERNS[3:6]],  # sexagesimal and degree coordinates
+    # the coordinate patterns of the dossier's checks
+    (re.compile(r"\b\d{1,3}[h:]\s?\d{1,2}[m:]\s?\d{1,2}(\.\d+)?s?\b"), "a sexagesimal coordinate"),
+    (re.compile(r"[+-]?\d{1,3}(\.\d+)?\s?°"), "an angle in degrees"),
+    (re.compile(r"\b\d{1,3}d\s?\d{1,2}m\b"), "a sexagesimal coordinate"),
 )
 # a cited measurement: a number and one of the dossier's units
 CITED = re.compile(r"(?<![\w.])([+-]?\d[\d,]*(?:\.\d+)?)\s?(ppm|d|h|σ|mas)(?![\w])")

@@ -1,7 +1,7 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
 So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6), `report` (the operator's
-page), `rank-a` (T7), `forum sign-in` and `batch run|status` (T8); `rank-b` and `replay` come with their milestones
+page), `rank-a` (T7), `forum sign-in` and `batch run|status|replay` (T8); `rank-b` and `replay` come with their milestones
 (implementation plan T1 to T8).
 """
 
@@ -64,10 +64,22 @@ def _controls(a: argparse.Namespace) -> int:
     return run.cmd_controls(a.cache, a.config, sample_key=a.sample, only=only)
 
 
+def _has_splits(cache: Path, sample_key: str) -> bool:
+    from .records.sealed import SealedLedger
+
+    return any(r.key.startswith(sample_key + "/") for r in SealedLedger(cache / "sealed").records("SplitAssignment"))
+
+
 def _dossiers(a: argparse.Namespace) -> int:
     from .blinding import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
+    if a.split:
+        members = _split_members(a.cache, a.sample, a.split)
+        only = members if only is None else only & members
+    elif _has_splits(a.cache, a.sample):
+        # dossiers carry SDE and SNR under the pseudonyms (PoolScore): a split sample is rendered one split at a time
+        raise SystemExit(f"{a.sample} is split: name the split (--split development or threshold)")
     return run.cmd_dossiers(a.cache, a.method, a.config, a.workers, only, batch=a.batch, sample_key=a.sample)
 
 
@@ -109,11 +121,16 @@ def _batch(a: argparse.Namespace) -> int:
     from .forum.oauth import OAuthTokens
 
     cfg = BatchConfig.load(a.config)
+    if a.action == "replay":  # from the cache alone, no connection
+        from .batch.run import replay
+        print(json.dumps(replay(a.cache, cfg.batch)))
+        return 0
     forum_t, files_t = (OAuthTokens(x, secrets_path=a.secrets) for x in ("forum", "files"))
     b = Batch(cfg, a.cache, McpClient(forum_t.endpoint, forum_t), McpClient(files_t.endpoint, files_t))
     if a.action == "status":
         print(json.dumps(b.status()))
         return 0
+
     try:
         print(json.dumps(b.run()))
     except BatchStop as e:
@@ -170,6 +187,8 @@ def main(argv: list[str] | None = None) -> int:
     do.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
     do.add_argument("--batch", default="sample-40", help="the batch the pseudonyms belong to (default sample-40)")
     do.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
+    do.add_argument("--split", choices=("development", "threshold"),
+                    help="only the stars of one split (a split sample needs it; sealed and reserve wait for T9)")
     do.set_defaults(run=_dossiers)
 
     ev = commands.add_parser("evaluate", help="strict recovery, eligibility and losses by stage of a method version")
@@ -208,7 +227,8 @@ def main(argv: list[str] | None = None) -> int:
     si.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
     si.set_defaults(run=_sign_in)
     ba = commands.add_parser("batch", help="one batch of arm C in its FORUM room (T8)")
-    ba.add_argument("action", choices=("run", "status"), help="run (or resume) the batch, or show its open step")
+    ba.add_argument("action", choices=("run", "status", "replay"),
+                    help="run (or resume) the batch, show its open step, or rebuild its ranking from what it froze")
     ba.add_argument("--config", type=Path, required=True, help="the batch file (BatchConfig as TOML)")
     ba.add_argument("--cache", type=Path, default=Path("cache"))
     ba.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))

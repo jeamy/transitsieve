@@ -109,8 +109,6 @@ def test_a_lost_upload_reply_and_a_kill_after_a_partial_upload(world):
 
 
 def test_a_damaged_picture_is_healed_with_the_same_id(world):
-    b = world["batch"]()
-    b._step("freeze", {}, b._freeze)  # noqa: SLF001 - drive the steps to the pictures
     orig = world["forum"].handle
 
     def drop_one(name, a):
@@ -174,3 +172,58 @@ def test_the_check_of_a_report():
     assert not verify.verify(good + "\n" + good, band, 11, dossiers).ok
     # a sentence naming both signals is not held to one dossier
     assert verify.verify(good + "\nBBBBB-1 and CCCCC-2 differ: 391 ppm against 100 ppm.", band, 11, dossiers).ok
+
+
+def test_replay_rebuilds_the_ranking_and_notices_a_changed_report(world):
+    from transitsieve.batch.run import replay
+
+    world["batch"]().run()
+    assert replay(world["cache"], "b1") == {"batch": "b1", "replayed": True, "fallback": False}
+    kept = world["cache"] / "batches" / "b1" / "report.md"
+    kept.write_text(kept.read_text().replace("Radial", "radial"))
+    with pytest.raises(BatchStop, match="kept report differs"):
+        replay(world["cache"], "b1")
+
+
+def test_a_run_without_a_document_or_without_a_result_falls_back(world):
+    orig = world["forum"].handle
+
+    def no_doc(name, a):
+        r = orig(name, a)
+        if name == "forum_wait":
+            for t in world["forum"].tasks.values():
+                t["doc"] = None  # the budget was spent before a version was written
+        return r
+
+    world["forum"].handle = no_doc
+    assert world["batch"]().run() == {"ranking": "C/b1", "fallback": True}
+    rep = world["store"].get("JournalStep", "b1/report/outcome").payload
+    assert "without a document" in rep["verdict"]["problems"][0] and rep["run"]["runId"]
+    from transitsieve.batch.run import replay
+    assert replay(world["cache"], "b1")["fallback"] is True
+
+
+def test_newest_instead_of_a_result_falls_back(world):
+    orig = world["forum"].handle
+
+    def newest(name, a):
+        r = orig(name, a)
+        if name == "forum_result" and "structuredContent" in r:
+            r["structuredContent"]["which"] = "newest"
+        return r
+
+    world["forum"].handle = newest
+    assert world["batch"]().run()["fallback"] is True
+    assert world["forum"].tasks["t1"]["accepted"] is None
+
+
+def test_a_changed_batch_file_stops_the_resume(world, monkeypatch):
+    import dataclasses
+
+    world["servers"].faults[("forum_run_start", 1)] = "before"
+    with pytest.raises(Exception):
+        world["batch"]().run()
+    b = world["batch"]()
+    b.cfg = dataclasses.replace(b.cfg, budget_usd=9.0)
+    with pytest.raises(BatchStop, match="differs from the one frozen"):
+        b.run()
