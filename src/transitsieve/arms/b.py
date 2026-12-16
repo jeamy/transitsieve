@@ -15,6 +15,11 @@ plan, Phase 2, "The three arms" and "Arm B").
   again in one call, and the model returns their order; ranks 1 to `merge_size`, and so the band 11 to 30, come from
   that one ordering, the rest follow by calibrated score.
 
+The model is called through pi-ai (`pi.py`), on the credentials the person signed in with (`transitsieve pi-login`):
+an API key, or a subscription's sign-in. A subscription is allowed; the estimate and the run say so before the first
+call (its calls are not billed per token, the ledger books them at the catalog price and no usage export reconciles
+them), and the plan records the access, so a resume on another kind of access stops.
+
 Every answer is kept as an `ArmBGroup`/`ArmBMerge` record; the order is the `Ranking` record
 `B/<method>/<batch>/<template>`. Arm B never reads the sealed ledger (`tests/test_import_graph.py`).
 """
@@ -22,19 +27,21 @@ Every answer is kept as an `ArmBGroup`/`ArmBMerge` record; the order is the `Ran
 from __future__ import annotations
 
 import hashlib
+import datetime as dt
 import json
 import math
 import re
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from ..records import RecordStore
 from ..records.seeds import stream, stream_entropy
 from ..records.store import digest
-from .ledger import CapReached, Ledger, read_prices
-from .providers import Client, Image, Part, ProviderError, Text, client
+from .ledger import CapReached, Ledger, Price, catalog_price, read_prices
+from .pi import DEFAULT_CREDENTIALS, Image, Part, PiBridge, ProviderError, Reply, Text
 
 TYPE = "Ranking"
 RULE = ("seeded groups with two anchors, scores calibrated (score - low) / (high - low) in each group, the top "
@@ -44,6 +51,19 @@ PID = re.compile(r"^[A-Z]{5}-\d{1,2}$")
 
 class ArmBError(Exception):
     pass
+
+
+class Model(Protocol):
+    def describe(self, provider: str, model: str) -> dict[str, Any]: ...
+
+    def send(self, model: str, system: str, parts: list[Part], max_tokens: int, *, provider: str) -> Reply: ...
+
+
+SUBSCRIPTION_NOTICE = (
+    "Note: the access to {provider} is a subscription's sign-in ({source}). Arm B's calls are then not billed per "
+    "token: the ledger books them at pi-ai's catalog price (slot accounting) and no usage export of the provider can "
+    "reconcile them; the subscription's rate limits apply, and its terms may not allow automated use. Sign in with an "
+    "API key instead (transitsieve pi-login {provider} --api-key) for a run whose cost the provider's bill shows.")
 
 
 @dataclass
@@ -62,7 +82,6 @@ class RunConfig:
     master_seed: int
     provider: str
     model: str
-    prices: Path
     cap_usd: float
     anchor_high: Path  # a dossier file (`<dir>/<pid>.md`); its sheet is `<pid>.jpg` beside it
     anchor_low: Path
@@ -70,6 +89,8 @@ class RunConfig:
     merge_size: int = 40
     max_tokens: int = 4000
     dossier_text: bool = False
+    image_tokens_max: int = 2000  # the bound of one sheet's input tokens for the cap (a 1568 x 780 sheet: about 1,600)
+    prices: Path | None = None  # a price table instead of pi-ai's catalog
 
     @staticmethod
     def load(path: Path) -> "RunConfig":
@@ -79,7 +100,9 @@ class RunConfig:
         master = tomllib.loads(seed_file.read_text(encoding="utf-8"))["master_seed"]
         cfg = RunConfig(run=doc["run"], method=doc["method"], dossier_batch=doc["dossier_batch"],
                         template=doc["template"], master_seed=int(master), provider=doc["provider"],
-                        model=doc["model"], prices=here / doc["prices"], cap_usd=float(doc["cap_usd"]),
+                        model=doc["model"], cap_usd=float(doc["cap_usd"]),
+                        prices=here / doc["prices"] if doc.get("prices") else None,
+                        image_tokens_max=int(doc.get("image_tokens_max", 2000)),
                         anchor_high=Path(doc["anchors"]["high"]), anchor_low=Path(doc["anchors"]["low"]),
                         group_size=int(doc.get("group_size", 20)), merge_size=int(doc.get("merge_size", 40)),
                         max_tokens=int(doc.get("max_tokens", 4000)), dossier_text=bool(doc.get("dossier_text", False)))
@@ -210,13 +233,40 @@ def calibrate(scores: dict[str, tuple[float, int]], high: str, low: str) -> dict
 
 
 class ArmB:
-    def __init__(self, cfg: RunConfig, cache: Path, model: Client, *, store: RecordStore | None = None,
-                 log=print):
+    def __init__(self, cfg: RunConfig, cache: Path, model: Model, *, store: RecordStore | None = None,
+                 log=print, today: str | None = None):
         self.cfg, self.cache, self.model, self.log = cfg, cache, model, log
         self.store = store or RecordStore(cache / "records")
         self.dir = cache / "dossiers" / cfg.method / cfg.dossier_batch / cfg.template
-        price = read_prices(cfg.prices, cfg.provider, cfg.model)
-        self.ledger = Ledger(self.store, f"B/{cfg.run}", price, cfg.cap_usd)
+        d = model.describe(cfg.provider, cfg.model)
+        if not d.get("found"):
+            raise ArmBError(f"pi-ai {d.get('piVersion')} has no model {cfg.provider}/{cfg.model}")
+        if not d.get("vision"):
+            raise ArmBError(f"{cfg.provider}/{cfg.model} takes no pictures")
+        limit = d.get("imagesMaxPerRequest")
+        if limit is not None and limit < max(cfg.group_size + 2, cfg.merge_size):
+            raise ArmBError(f"{cfg.provider}/{cfg.model} takes {limit} pictures a request, fewer than "
+                            f"{max(cfg.group_size + 2, cfg.merge_size)}")
+        self.described = d
+        auth = d.get("auth") or {}
+        self.access = {"type": auth.get("type"), "source": auth.get("source"), "subscription": bool(d.get("subscription"))}
+        held = self.store.get("ArmBPlan", f"B/{cfg.run}")
+        if held is not None:  # the price frozen at the first start
+            price = Price.from_record(held.payload["price"])
+        elif cfg.prices is not None:
+            price = read_prices(cfg.prices, cfg.provider, cfg.model)
+        else:
+            price = catalog_price(cfg.provider, cfg.model, d, cfg.image_tokens_max, today or dt.date.today().isoformat())
+        self.ledger = Ledger(self.store, f"B/{cfg.run}", price, cfg.cap_usd, subscription=self.access["subscription"])
+
+    def notice(self) -> str | None:
+        """What the person must know before the first call: a subscription's sign-in, or none at all."""
+        if self.access["type"] is None:
+            return (f"Not signed in to {self.cfg.provider}: transitsieve pi-login {self.cfg.provider} --api-key "
+                    f"(or without --api-key for a sign-in)")
+        if self.access["subscription"]:
+            return SUBSCRIPTION_NOTICE.format(provider=self.cfg.provider, source=self.access["source"] or "a sign-in")
+        return None
 
     # the inputs ---------------------------------------------------------------------------------------------------
     def pool(self) -> list[str]:
@@ -245,6 +295,7 @@ class ArmB:
         payload = {"run": cfg.run, "method": cfg.method, "batch": cfg.dossier_batch, "template": cfg.template,
                    "provider": cfg.provider, "model": cfg.model, "dossier_text": cfg.dossier_text,
                    "group_size": cfg.group_size, "merge_size": cfg.merge_size, "max_tokens": cfg.max_tokens,
+                   "price": self.ledger.price.as_record(), "access": self.access,
                    "seed_stream": name, "seed_entropy": str(stream_entropy(cfg.master_seed, name)),
                    "anchors": {"high": hi.pid, "low": lo.pid,
                                "sha256": {s.pid: hashlib.sha256(s.jpeg).hexdigest() for s in (hi, lo)}},
@@ -258,12 +309,11 @@ class ArmB:
         for attempt in (1, 2):
             worst = self.ledger.admit(SYSTEM, parts, self.cfg.max_tokens)
             try:
-                reply = self.model.send(self.cfg.model, SYSTEM, parts, self.cfg.max_tokens)
+                reply = self.model.send(self.cfg.model, SYSTEM, parts, self.cfg.max_tokens, provider=self.cfg.provider)
             except ProviderError as e:
-                if e.status is not None and e.status < 500 and e.status != 429:
-                    self.ledger.book(what, parts, None, 0.0, str(e))  # refused before it ran: not billed
+                if not e.sent:  # it never left this machine: nothing to book, nothing to ask again
                     raise ArmBError(f"{what}: {e}") from e
-                self.ledger.book(what, parts, None, worst, str(e))
+                self.ledger.book(what, parts, None, worst, str(e))  # perhaps billed: booked at its worst case
                 why = str(e)
                 continue
             booked = self.ledger.book(what, parts, reply, worst)
@@ -276,7 +326,10 @@ class ArmB:
 
     # the run ----------------------------------------------------------------------------------------------------------
     def run(self) -> dict[str, Any]:
-        cfg, plan = self.cfg, self.plan()
+        cfg = self.cfg
+        if self.access["type"] is None:
+            raise ArmBError(self.notice() or "not signed in")
+        plan = self.plan()
         hi, lo = self.anchors()
         calibrated: dict[str, float] = {}
         in_group: dict[str, int] = {}
@@ -333,37 +386,31 @@ class ArmB:
             worst += self.ledger.worst(SYSTEM, group_prompt(shown, hi.pid, lo.pid), cfg.max_tokens)
         merge = [Signal(p, b"", "x" * (1500 if cfg.dossier_text else 0)) for p in pool[:cfg.merge_size]]
         worst += self.ledger.worst(SYSTEM, merge_prompt(merge), cfg.max_tokens)
-        return {"pool": len(pool), "groups": len(groups), "calls": len(groups) + 1,
+        p = self.ledger.price
+        return {"model": f"{cfg.provider}/{cfg.model}", "access": self.access,
+                "price": {"usd_per_mtok_in": p.usd_per_mtok_in, "usd_per_mtok_out": p.usd_per_mtok_out,
+                          "source": p.source, "as_of": p.as_of},
+                "pool": len(pool), "groups": len(groups), "calls": len(groups) + 1,
                 "images": len(pool) + 2 * len(groups) + min(cfg.merge_size, len(pool)),
                 "worst_usd_without_retries": round(worst, 2), "cap_usd": cfg.cap_usd}
 
 
-def metered_key(secrets: dict, provider: str) -> str:
-    """Arm B's key from the secret file's `["arm-b"]` section; refuses one not declared metered (a subscription
-    login cannot be taken over, pilot plan, Phase 2)."""
-    sec = secrets.get("arm-b") or {}
-    if sec.get("provider") != provider:
-        raise ArmBError(f'the secret file has no ["arm-b"] key for {provider} (provider = "{provider}")')
-    if sec.get("metered") is not True:
-        raise ArmBError('arm B needs a metered key: set metered = true in ["arm-b"] only for a pay-per-use API key')
-    if not sec.get("key"):
-        raise ArmBError('["arm-b"] has no key')
-    return str(sec["key"])
-
-
-def cmd_rank_b(cache: Path, config: Path, secrets_path: Path, *, estimate_only: bool) -> int:
-    from ..forum.oauth import read_secrets
-
+def cmd_rank_b(cache: Path, config: Path, credentials: Path = DEFAULT_CREDENTIALS, *, estimate_only: bool) -> int:
     cfg = RunConfig.load(config)
-    if estimate_only:
-        arm = ArmB(cfg, cache, model=None)  # type: ignore[arg-type]
-        print(json.dumps(arm.estimate()))
-        return 0
-    key = metered_key(read_secrets(secrets_path), cfg.provider)
-    arm = ArmB(cfg, cache, client(cfg.provider, key))
+    bridge = PiBridge(credentials)
     try:
-        print(json.dumps(arm.run()))
-    except CapReached as e:
-        print(json.dumps({"stopped": str(e), "spent_usd": round(arm.ledger.spent, 4)}))
-        return 2
-    return 0
+        arm = ArmB(cfg, cache, bridge)
+        note = arm.notice()
+        if note:
+            print(note, file=sys.stderr)
+        if estimate_only:
+            print(json.dumps(arm.estimate()))
+            return 0
+        try:
+            print(json.dumps(arm.run()))
+        except CapReached as e:
+            print(json.dumps({"stopped": str(e), "spent_usd": round(arm.ledger.spent, 4)}))
+            return 2
+        return 0
+    finally:
+        bridge.close()

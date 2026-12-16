@@ -51,6 +51,21 @@ cores and 80 % of their time, at nice 10. On a machine whose owner lifts that, `
 core and `TRANSITSIEVE_CPU_SHARE` the share of their time. A run split across machines comes back into one store with
 `scripts/merge-records.py`, which refuses a record that differs from one held.
 
+## Arm B's model access
+
+Arm B calls its model through [pi-ai](https://www.npmjs.com/package/@earendil-works/pi-ai), the library FORUM uses, in
+a small Node bridge (`pi-bridge/`, pi-ai pinned in its lock file; Node 22 or later):
+
+```
+npm ci --prefix pi-bridge
+uv run transitsieve pi-login anthropic --api-key   # an API key, billed per token; without --api-key: a sign-in
+uv run transitsieve rank-b --config config/arm-b-<run>.toml --estimate   # the worst case, no call
+```
+
+The credential goes to `config/pi-credentials.json` (mode 600, never committed), not to the pi CLI's `auth.json` or
+FORUM's store. A subscription's sign-in works too; the estimate and the run say so first: its calls are not billed per
+token, the ledger books them at pi-ai's catalog price, and no usage export reconciles them.
+
 ## Optional CUDA period search
 
 On a Linux host with an NVIDIA GPU (compute capability 7.0 or newer), a compatible CUDA toolkit
@@ -87,11 +102,12 @@ src/transitsieve/
   records/    JSON Lines store, keys, digests, journal, replay        (T4)
   dossier/    Markdown dossiers, plot sheets, leakage checks          (T5)
   evaluate/   matching, recovery, intervals, review yield, ledger     (T6)
-  arms/       arm A (score), arm B (model groups and merge)           (T7)
+  arms/       arm A (score), arm B (groups and merge, through pi-ai)   (T7)
   forum/      MCP client for FORUM and FILES                          (T8)
   batch/      the batch orchestrator and its journal                  (T8)
   cli.py      transitsieve <command>
 config/            method versions, price tables, the secret file's template
+pi-bridge/         arm B's Node bridge to pi-ai
 preregistrations/  <phase>/<date>.md, frozen before each phase's sealed data is touched
 tests/
 ```

@@ -6,76 +6,34 @@ import json
 import re
 from pathlib import Path
 
-import httpx
 import pytest
 
 from transitsieve.arms import b
 from transitsieve.arms.ledger import CapReached, read_prices
-from transitsieve.arms.providers import Anthropic, Google, Image, OpenAI, ProviderError, Reply, Text, client
+from transitsieve.arms.pi import Image, PiBridge, ProviderError, Reply, Text, bridge_ready
 from transitsieve.records import RecordStore
+from transitsieve.records.store import DigestConflict
 
 JPEG = b"\xff\xd8\xff\xe0fake\xff\xd9"
 
 
-# the clients ----------------------------------------------------------------------------------------------------------
-def _transport(reply: dict, seen: list, status: int = 200, headers: dict | None = None):
-    def handle(req: httpx.Request) -> httpx.Response:
-        seen.append(req)
-        return httpx.Response(status, json=reply, headers=headers or {})
-    return httpx.Client(transport=httpx.MockTransport(handle))
+# the bridge (the real pi-ai, no credentials, no network) --------------------------------------------------------------
+needs_bridge = pytest.mark.skipif(bridge_ready() is not None, reason="node or pi-bridge/node_modules missing")
 
 
-PARTS = [Text("Signal AAAAA-1:"), Image(JPEG, "AAAAA-1")]
-
-
-def test_anthropic_request_and_reply():
-    seen: list = []
-    reply = {"id": "msg_1", "type": "message", "role": "assistant", "stop_reason": "end_turn",
-             "content": [{"type": "text", "text": '{"order": []}'}],
-             "usage": {"input_tokens": 1500, "cache_read_input_tokens": 100, "output_tokens": 40}}
-    c = Anthropic("k", http=_transport(reply, seen, headers={"request-id": "req_9"}))
-    r = c.send("m", "sys", PARTS, 100)
-    body = json.loads(seen[0].content)
-    assert seen[0].url.path == "/v1/messages" and seen[0].headers["x-api-key"] == "k"
-    assert body["system"] == "sys" and body["max_tokens"] == 100
-    assert body["messages"][0]["content"][1]["source"]["media_type"] == "image/jpeg"
-    assert (r.text, r.tokens_in, r.tokens_out, r.request_id, r.stop) == ('{"order": []}', 1600, 40, "req_9", "end_turn")
-
-
-def test_openai_request_and_reply():
-    seen: list = []
-    reply = {"id": "resp_1", "status": "completed", "output": [
-        {"type": "reasoning", "summary": []},
-        {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "x"}]}],
-        "usage": {"input_tokens": 900, "output_tokens": 12}}
-    r = OpenAI("k", http=_transport(reply, seen)).send("m", "sys", PARTS, 50)
-    body = json.loads(seen[0].content)
-    assert seen[0].url.path == "/v1/responses" and seen[0].headers["authorization"] == "Bearer k"
-    assert body["instructions"] == "sys" and body["max_output_tokens"] == 50
-    assert body["input"][0]["content"][1]["image_url"].startswith("data:image/jpeg;base64,")
-    assert (r.text, r.tokens_in, r.tokens_out, r.request_id) == ("x", 900, 12, "resp_1")
-
-
-def test_google_request_and_reply_counts_thoughts_as_output():
-    seen: list = []
-    reply = {"responseId": "g1", "candidates": [{"finishReason": "STOP", "content": {"role": "model", "parts": [
-        {"text": "thinking", "thought": True}, {"text": "y"}]}}],
-        "usageMetadata": {"promptTokenCount": 700, "candidatesTokenCount": 5, "thoughtsTokenCount": 30}}
-    r = Google("k", http=_transport(reply, seen)).send("gem", "sys", PARTS, 50)
-    body = json.loads(seen[0].content)
-    assert seen[0].url.path == "/v1beta/models/gem:generateContent" and seen[0].headers["x-goog-api-key"] == "k"
-    assert body["contents"][0]["parts"][1]["inline_data"]["mime_type"] == "image/jpeg"
-    assert (r.text, r.tokens_in, r.tokens_out, r.stop) == ("y", 700, 35, "STOP")
-
-
-def test_an_http_error_or_an_empty_answer_is_a_provider_error():
-    with pytest.raises(ProviderError) as e:
-        client("anthropic", "k", http=_transport({"error": {}}, [], status=429)).send("m", "s", PARTS, 10)
-    assert e.value.status == 429
-    with pytest.raises(ProviderError, match="no text"):
-        OpenAI.parse({"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}, "output": []})
-    with pytest.raises(ValueError):
-        client("mistral", "k")
+@needs_bridge
+def test_the_bridge_describes_a_model_and_refuses_a_call_without_credentials(tmp_path):
+    br = PiBridge(tmp_path / "cred" / "pi.json")
+    try:
+        d = br.describe("anthropic", "claude-haiku-5-5")
+        assert d["found"] and d["vision"] and d["auth"] is None and d["subscription"] is False
+        assert d["cost"]["input"] > 0 and d["piVersion"] == "1.10.0"
+        assert br.describe("anthropic", "no-such-model")["found"] is False
+        with pytest.raises(ProviderError) as e:
+            br.send("claude-haiku-5-5", "sys", [Text("hi"), Image(JPEG)], 10, provider="anthropic")
+        assert e.value.sent is False  # an auth failure never left the machine
+    finally:
+        br.close()
 
 
 # the pieces -----------------------------------------------------------------------------------------------------------
@@ -108,26 +66,28 @@ def test_calibration_by_the_anchors():
         b.calibrate({"H": (10.0, 2), "L": (10.0, 1), "X": (5.0, 3)}, "H", "L")
 
 
-def test_the_key_must_be_declared_metered():
-    with pytest.raises(b.ArmBError, match="no"):
-        b.metered_key({}, "anthropic")
-    with pytest.raises(b.ArmBError, match="metered"):
-        b.metered_key({"arm-b": {"provider": "anthropic", "key": "k"}}, "anthropic")
-    assert b.metered_key({"arm-b": {"provider": "anthropic", "key": "k", "metered": True}}, "anthropic") == "k"
-
-
 # a run with a fake model ----------------------------------------------------------------------------------------------
 SIG = re.compile(r"^Signal ([A-Z]{5}-\d{1,2}):", re.M)
 
 
 class Fake:
     """Scores each signal by a hidden truth; the high anchor 95, the low 5; the merge orders by the truth."""
-    provider = "anthropic"
 
-    def __init__(self, truth: dict[str, float], garbage: int = 0):
-        self.truth, self.garbage, self.calls = truth, garbage, 0
+    def __init__(self, truth: dict[str, float], garbage: int = 0, auth=("api_key", "stored credential"),
+                 subscription: bool = False, unsent: int = 0):
+        self.truth, self.garbage, self.calls, self.unsent = truth, garbage, 0, unsent
+        self.auth, self.subscription = auth, subscription
 
-    def send(self, model, system, parts, max_tokens):
+    def describe(self, provider, model):
+        return {"found": True, "piVersion": "1.10.0", "vision": True, "imagesMaxPerRequest": 600,
+                "cost": {"input": 1.0, "output": 5.0, "cacheRead": 0.1, "cacheWrite": 1.25},
+                "auth": {"type": self.auth[0], "source": self.auth[1]} if self.auth else None,
+                "subscription": self.subscription}
+
+    def send(self, model, system, parts, max_tokens, *, provider):
+        if self.unsent:
+            self.unsent -= 1
+            raise ProviderError("no credential", sent=False)
         self.calls += 1
         if self.garbage:
             self.garbage -= 1
@@ -163,12 +123,12 @@ def world(tmp_path):
     cfgdir.mkdir()
     (cfgdir / "seed.toml").write_text("master_seed = 12345\n")
     (cfgdir / "prices.toml").write_text(
-        '[[price]]\nprovider = "anthropic"\nmodel = "cheap-1"\nusd_per_mtok_in = 1.0\nusd_per_mtok_out = 5.0\n'
+        '[[price]]\nprovider = "anthropic"\nmodel = "cheap-1"\nusd_per_mtok_in = 2.0\nusd_per_mtok_out = 10.0\n'
         'image_tokens_max = 1700\nsource = "hand-written for the tests"\nas_of = "2026-12-16"\n')
 
     def config(cap: float = 5.0, **kw) -> b.RunConfig:
         text = (f'run = "t1"\nmethod = "m5"\ndossier_batch = "dev"\ntemplate = "abc"\nseed_config = "seed.toml"\n'
-                f'provider = "anthropic"\nmodel = "cheap-1"\nprices = "prices.toml"\ncap_usd = {cap}\n'
+                f'provider = "anthropic"\nmodel = "cheap-1"\nimage_tokens_max = 1700\ncap_usd = {cap}\n'
                 + "".join(f"{k} = {v}\n" for k, v in kw.items())
                 + f'[anchors]\nhigh = "{a / "HHHHH-1.md"}"\nlow = "{a / "LLLLL-1.md"}"\n')
         (cfgdir / "arm-b.toml").write_text(text)
@@ -216,8 +176,6 @@ def test_the_cap_stops_a_run_before_the_call_and_a_larger_one_resumes(world):
 
 
 def test_another_plan_under_the_same_run_stops(world):
-    from transitsieve.records.store import DigestConflict
-
     b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None).run()
     with pytest.raises(DigestConflict):
         b.ArmB(world["config"](group_size=10), world["cache"], Fake(world["truth"]), log=lambda *_: None).run()
@@ -229,3 +187,48 @@ def test_the_price_table_needs_its_source(tmp_path):
                  'image_tokens_max = 100\n')
     with pytest.raises(ValueError, match="source"):
         read_prices(p, "openai", "x")
+
+
+def test_the_price_is_pi_ais_catalog_frozen_at_the_first_start_or_a_table(world):
+    arm = b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None, today="2026-12-16")
+    assert (arm.ledger.price.usd_per_mtok_in, arm.ledger.price.source) == (1.0, "pi-ai 1.10.0 catalog")
+    arm.run()
+    plan = RecordStore(world["cache"] / "records").get("ArmBPlan", "B/t1").payload
+    assert plan["price"]["as_of"] == "2026-12-16"
+    later = b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None, today="2027-01-01")
+    assert later.ledger.price.as_of == "2026-12-16"
+    other = b.ArmB(world["config"](prices='"prices.toml"'), world["cache"].parent / "x", Fake(world["truth"]),
+                   store=RecordStore(world["cache"].parent / "r3"), log=lambda *_: None)
+    assert other.ledger.price.usd_per_mtok_in == 2.0
+
+
+def test_a_subscription_is_allowed_with_a_notice_and_recorded(world):
+    fake = Fake(world["truth"], auth=("oauth", "OAuth"), subscription=True)
+    arm = b.ArmB(world["config"](), world["cache"], fake, log=lambda *_: None)
+    assert "subscription" in arm.notice() and "not billed per token" in arm.notice()
+    assert arm.estimate()["access"]["subscription"] is True
+    arm.run()
+    store = RecordStore(world["cache"] / "records")
+    assert store.get("ArmBPlan", "B/t1").payload["access"] == {"type": "oauth", "source": "OAuth", "subscription": True}
+    assert all(r.payload["subscription"] for r in store.records("ArmBCall"))
+    assert b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None).notice() is None
+
+
+def test_a_resume_on_another_kind_of_access_stops(world):
+    arm = b.ArmB(world["config"](cap=0.2), world["cache"], Fake(world["truth"]), log=lambda *_: None)
+    with pytest.raises(CapReached):
+        arm.run()
+    sub = Fake(world["truth"], auth=("oauth", "OAuth"), subscription=True)
+    with pytest.raises(DigestConflict):
+        b.ArmB(world["config"](), world["cache"], sub, log=lambda *_: None).run()
+
+
+def test_without_a_sign_in_or_on_an_unsent_call_nothing_is_booked(world):
+    arm = b.ArmB(world["config"](), world["cache"], Fake(world["truth"], auth=None), log=lambda *_: None)
+    assert "pi-login" in arm.notice()
+    assert arm.estimate()["calls"] == 5
+    with pytest.raises(b.ArmBError, match="Not signed in"):
+        arm.run()
+    with pytest.raises(b.ArmBError, match="no credential"):
+        b.ArmB(world["config"](), world["cache"], Fake(world["truth"], unsent=1), log=lambda *_: None).run()
+    assert not list(RecordStore(world["cache"] / "records").records("ArmBCall"))

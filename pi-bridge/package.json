@@ -1,0 +1,10 @@
+{
+  "name": "transitsieve-pi-bridge",
+  "private": true,
+  "type": "module",
+  "description": "Arm B's model calls through pi-ai (implementation plan T7): one JSON request per line on stdin, one answer per line on stdout",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@earendil-works/pi-ai": "1.10.0"
+  }
+}

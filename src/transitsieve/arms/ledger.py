@@ -1,9 +1,15 @@
 """Arm B's spending ledger (implementation plan T7; pilot plan, "Spending ledger", tier 1).
 
-One `ArmBCall` record per provider call, written right after the reply: provider, model, the provider's token counts,
-the number of pictures, the price from the frozen price table and the tag `arm-b`, so a reconciliation against the
-provider's usage export (tier 2) can pick arm B's calls out of a bill FORUM shares. A call that fails after it was
-sent is booked too, at its worst case, since the provider may have billed it.
+One `ArmBCall` record per model call, written right after the reply: provider, model, the provider's token counts
+(through pi-ai), the number of pictures, the price frozen at the run's first start and the tag `arm-b`, so a
+reconciliation against the provider's usage export (tier 2) can pick arm B's calls out of a bill FORUM shares. Beside
+the booked amount each record keeps pi-ai's own cost of the call (the provider's billed cost where pi-ai has it). A
+call that fails after it was sent is booked too, at its worst case, since the provider may have billed it.
+
+The price is pi-ai's catalog entry of the model, frozen into the run's plan with pi-ai's version and the date, or a
+price table (`[[price]]` entries with their source and date) where the run file names one. On a subscription's
+sign-in the calls are not billed per token: the ledger then books what they would cost at that price (slot
+accounting), marked `subscription`, and the cap holds against that.
 
 The cap is checked before each call against the call's worst case: the input bounded from above (the characters of
 the text over three, plus each picture at the price table's bound per picture) and `max_tokens` out. A run stops when
@@ -19,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from ..records import RecordStore
-from .providers import Image, Part, Reply, Text
+from .pi import Image, Part, Reply, Text
 
 TAG = "arm-b"
 TYPE = "ArmBCall"
@@ -46,6 +52,20 @@ class Price:
     def as_record(self) -> dict[str, Any]:
         return dict(self.__dict__)
 
+    @staticmethod
+    def from_record(d: dict[str, Any]) -> "Price":
+        return Price(**d)
+
+
+def catalog_price(provider: str, model: str, described: dict[str, Any], image_tokens_max: int, as_of: str) -> Price:
+    """pi-ai's catalog price of the model (USD per million tokens), as `describe` gave it."""
+    c = described["cost"]
+    price = Price(provider, model, float(c["input"]), float(c["output"]), image_tokens_max,
+                  f"pi-ai {described['piVersion']} catalog", as_of)
+    if min(price.usd_per_mtok_in, price.usd_per_mtok_out) <= 0:
+        raise ValueError(f"pi-ai's catalog has no price for {provider}/{model}: name a price table in the run file")
+    return price
+
 
 def read_prices(path: Path, provider: str, model: str) -> Price:
     """The price of `provider`/`model` from a price table: `[[price]]` entries, each with its source and date."""
@@ -70,10 +90,11 @@ def tokens_in_bound(system: str, parts: list[Part], price: Price) -> int:
 
 
 class Ledger:
-    def __init__(self, store: RecordStore, run: str, price: Price, cap_usd: float):
+    def __init__(self, store: RecordStore, run: str, price: Price, cap_usd: float, *, subscription: bool = False):
         if cap_usd <= 0:
             raise ValueError("a cap is a positive amount")
         self.store, self.run, self.price, self.cap_usd = store, run, price, cap_usd
+        self.subscription = subscription
         self.calls = [r.payload for r in store.records(TYPE) if r.key.startswith(f"{run}/")]
 
     @property
@@ -96,12 +117,14 @@ class Ledger:
         if reply is not None:
             usd = self.price.cost(reply.tokens_in, reply.tokens_out)
             entry = {"tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out, "request_id": reply.request_id,
-                     "stop": reply.stop, "usage": reply.usage}
+                     "stop": reply.stop, "usage": reply.usage, "pi_usd": reply.pi_usd,
+                     "pi_usd_billed": reply.pi_usd_billed}
         else:  # sent, no reply: perhaps billed, booked at the worst case
-            usd, entry = worst, {"tokens_in": None, "tokens_out": None, "request_id": "", "stop": "", "usage": {}}
+            usd, entry = worst, {"tokens_in": None, "tokens_out": None, "request_id": "", "stop": "", "usage": {},
+                                 "pi_usd": None, "pi_usd_billed": False}
         payload = {"tag": TAG, "run": self.run, "n": n, "what": what, "provider": self.price.provider,
                    "model": self.price.model, "images": images, "usd": round(usd, 6), "worst_usd": round(worst, 6),
-                   "estimated": reply is None, "error": error, "price": self.price.as_record(), **entry}
+                   "estimated": reply is None, "subscription": self.subscription, "error": error, "price": self.price.as_record(), **entry}
         self.store.put(TYPE, f"{self.run}/{n:05d}", payload)
         self.calls.append(payload)
         return payload
