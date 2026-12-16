@@ -110,3 +110,65 @@ def test_one_batch_against_a_local_forum_and_files(harness, tmp_path):
     names = {e["name"] for e in files.call("files_list", {"workspace": "transit", "path": "output"})["entries"]}
     assert "transit-ranking-report.md" in names
     assert replay(cache, "live1")["replayed"] is True
+
+
+def unique_sheet(k: int) -> bytes:
+    """A sheet no other k shares (`sheet` repeats every 40)."""
+    img = Image.open(io.BytesIO(sheet(k % 40)))
+    for x in range(392):
+        img.putpixel((x, 5 + k), (200, 30, 30))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=75)
+    return buf.getvalue()
+
+
+def test_arm_b_through_a_local_forum(harness, tmp_path):
+    """Arm B (T7) through FORUM's single calls: the task with the sheets, the group calls and the merge on lea's own
+    access with the fake model `fake/alpha` (whose fake answers arm B's JSON), booked in the ledger."""
+    from transitsieve.arms import b
+    from transitsieve.arms.forum_model import ForumModel
+
+    cache = tmp_path / "cache"
+    src = cache / "dossiers" / "m5" / "dev" / "abc"
+    src.mkdir(parents=True)
+    pids = [f"{a}{c}CDF-1" for a in "BGHJKLMN" for c in "BGHJKLMN"][:50]
+    for k, pid in enumerate(pids):
+        (src / f"{pid}.md").write_text(f"# Signal {pid}\n")
+        (src / f"{pid}.jpg").write_bytes(unique_sheet(k))
+    anchors = tmp_path / "anchors"
+    anchors.mkdir()
+    for k, pid in enumerate(("HHHHH-1", "LLLLL-1")):
+        (anchors / f"{pid}.md").write_text(f"# Signal {pid}\n")
+        (anchors / f"{pid}.jpg").write_bytes(unique_sheet(100 + k))
+    (tmp_path / "seed.toml").write_text("master_seed = 12345\n")
+    (tmp_path / "prices.toml").write_text(
+        '[[price]]\nprovider = "fake"\nmodel = "alpha"\nusd_per_mtok_in = 0.5\nusd_per_mtok_out = 3.0\n'
+        'image_tokens_max = 1700\nsource = "the harness\'s fake price"\nas_of = "2026-12-16"\n')
+    (tmp_path / "arm-b.toml").write_text(
+        f'run = "live1"\nmethod = "m5"\ndossier_batch = "dev"\ntemplate = "abc"\nseed_config = "seed.toml"\n'
+        f'provider = "fake"\nmodel = "alpha"\nroom = "{harness["room"]}"\nprices = "prices.toml"\ncap_usd = 2.0\n'
+        f'[anchors]\nhigh = "{anchors / "HHHHH-1.md"}"\nlow = "{anchors / "LLLLL-1.md"}"\n')
+    cfg = b.RunConfig.load(tmp_path / "arm-b.toml")
+
+    def browser(url: str):
+        got = httpx.get(harness["approve"], params={"url": url}, timeout=60).json()
+        assert "location" in got, got
+        httpx.get(got["location"], timeout=10)
+
+    http = httpx.Client(timeout=120)
+    ft = oauth.sign_in("forum", harness["forum"], ["forum:read", "forum:write", "forum:run"],
+                       secrets_path=tmp_path / "secrets.toml", http=http, open_browser=browser, timeout=60)
+    forum = McpClient(harness["forum"], ft, client=http)
+    arm = b.ArmB(cfg, cache, ForumModel(forum, cfg.room, cfg.task_name, log=lambda e: None), log=lambda m: None)
+    assert arm.notice() is None
+    est = arm.estimate()
+    assert est["calls"] == 4 and 0.03 <= est["forum_daily_cap_usd_without_retries"] <= 1.0
+    out = arm.run()
+    assert out["candidates"] == 50 and out["calls"] == 4
+    store = RecordStore(cache / "records")
+    calls = [r.payload for r in store.records("ArmBCall")]
+    assert all(c["tokens_in"] and c["forum_usd"] for c in calls)
+    task = next(t["task"] for t in forum.call("forum_room", {"room": cfg.room})["tasks"] if t["name"] == "arm B live1")
+    assert len(forum.call("forum_task_images", {"room": cfg.room, "task": task})["images"]) == 52
+    again = b.ArmB(cfg, cache, ForumModel(forum, cfg.room, cfg.task_name, log=lambda e: None), log=lambda m: None)
+    assert again.run()["record"] == "exists"

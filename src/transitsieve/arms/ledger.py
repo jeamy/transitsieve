@@ -1,15 +1,16 @@
 """Arm B's spending ledger (implementation plan T7; pilot plan, "Spending ledger", tier 1).
 
-One `ArmBCall` record per model call, written right after the reply: provider, model, the provider's token counts
-(through pi-ai), the number of pictures, the price frozen at the run's first start and the tag `arm-b`, so a
-reconciliation against the provider's usage export (tier 2) can pick arm B's calls out of a bill FORUM shares. Beside
-the booked amount each record keeps pi-ai's own cost of the call (the provider's billed cost where pi-ai has it). A
-call that fails after it was sent is booked too, at its worst case, since the provider may have billed it.
+One `ArmBCall` record per model call, keyed by the call's id and written right after the reply: provider, model, the
+token counts FORUM's model process reports, the number of pictures, the price frozen at the run's first start and the
+tag `arm-b`, so a reconciliation against the provider's usage export (tier 2) can pick arm B's calls out of a bill
+FORUM shares. Beside the booked amount each record keeps FORUM's own cost of the call (pi-ai's catalog price). A call
+that fails after it was sent is booked too, at its worst case, since the provider may have billed it. The same call id
+is booked once: a resume that fetches an answer FORUM already holds books nothing again.
 
-The price is pi-ai's catalog entry of the model, frozen into the run's plan with pi-ai's version and the date, or a
-price table (`[[price]]` entries with their source and date) where the run file names one. On a subscription's
-sign-in the calls are not billed per token: the ledger then books what they would cost at that price (slot
-accounting), marked `subscription`, and the cap holds against that.
+The price is a price table (`[[price]]` entries with their source and date) the run file names, frozen into the run's
+plan; at the first start it is held to FORUM's blended list price of the model. On a subscription's sign-in the calls
+are not billed per token: the ledger then books what they would cost at that price (slot accounting), marked
+`subscription`, and the cap holds against that.
 
 The cap is checked before each call against the call's worst case: the input bounded from above (the characters of
 the text over three, plus each picture at the price table's bound per picture) and `max_tokens` out. A run stops when
@@ -25,10 +26,11 @@ from pathlib import Path
 from typing import Any
 
 from ..records import RecordStore
-from .pi import Image, Part, Reply, Text
+from .model import Image, Part, Reply, Text
 
 TAG = "arm-b"
 TYPE = "ArmBCall"
+UNUSABLE = "ArmBUnusable"
 
 
 class CapReached(Exception):
@@ -57,14 +59,9 @@ class Price:
         return Price(**d)
 
 
-def catalog_price(provider: str, model: str, described: dict[str, Any], image_tokens_max: int, as_of: str) -> Price:
-    """pi-ai's catalog price of the model (USD per million tokens), as `describe` gave it."""
-    c = described["cost"]
-    price = Price(provider, model, float(c["input"]), float(c["output"]), image_tokens_max,
-                  f"pi-ai {described['piVersion']} catalog", as_of)
-    if min(price.usd_per_mtok_in, price.usd_per_mtok_out) <= 0:
-        raise ValueError(f"pi-ai's catalog has no price for {provider}/{model}: name a price table in the run file")
-    return price
+def blended(price: Price) -> float:
+    """FORUM's blended list price per million tokens: 0.8 input + 0.2 output."""
+    return 0.8 * price.usd_per_mtok_in + 0.2 * price.usd_per_mtok_out
 
 
 def read_prices(path: Path, provider: str, model: str) -> Price:
@@ -111,20 +108,36 @@ class Ledger:
                              f"the cap is {self.cap_usd:.2f} USD")
         return worst
 
-    def book(self, what: str, parts: list[Part], reply: Reply | None, worst: float, error: str = "") -> dict:
+    def held(self, call_id: str) -> dict | None:
+        return next((c for c in self.calls if c.get("call_id") == call_id), None)
+
+    def spoilt(self, what: str) -> int:
+        """The calls for `what` that gave nothing usable: sent without an answer, or an answer that did not parse."""
+        bad = {r.key for r in self.store.records(UNUSABLE) if r.key.startswith(f"{self.run}/")}
+        return sum(1 for c in self.calls if c["what"] == what and
+                   (c["estimated"] or f"{self.run}/{c.get('call_id')}" in bad))
+
+    def unusable(self, call_id: str, why: str) -> None:
+        self.store.put(UNUSABLE, f"{self.run}/{call_id}", {"run": self.run, "call_id": call_id, "why": why})
+
+    def book(self, what: str, parts: list[Part], reply: Reply | None, worst: float, error: str = "", *,
+             call_id: str) -> dict:
+        had = self.held(call_id)
+        if had is not None:  # the same call fetched again: booked once
+            return had
         n = len(self.calls)
         images = sum(isinstance(p, Image) for p in parts)
         if reply is not None:
             usd = self.price.cost(reply.tokens_in, reply.tokens_out)
             entry = {"tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out, "request_id": reply.request_id,
-                     "stop": reply.stop, "usage": reply.usage, "pi_usd": reply.pi_usd,
-                     "pi_usd_billed": reply.pi_usd_billed}
+                     "stop": reply.stop, "usage": reply.usage, "forum_usd": reply.forum_usd}
         else:  # sent, no reply: perhaps billed, booked at the worst case
             usd, entry = worst, {"tokens_in": None, "tokens_out": None, "request_id": "", "stop": "", "usage": {},
-                                 "pi_usd": None, "pi_usd_billed": False}
-        payload = {"tag": TAG, "run": self.run, "n": n, "what": what, "provider": self.price.provider,
-                   "model": self.price.model, "images": images, "usd": round(usd, 6), "worst_usd": round(worst, 6),
-                   "estimated": reply is None, "subscription": self.subscription, "error": error, "price": self.price.as_record(), **entry}
-        self.store.put(TYPE, f"{self.run}/{n:05d}", payload)
+                                 "forum_usd": None}
+        payload = {"tag": TAG, "run": self.run, "n": n, "call_id": call_id, "what": what,
+                   "provider": self.price.provider, "model": self.price.model, "images": images,
+                   "usd": round(usd, 6), "worst_usd": round(worst, 6), "estimated": reply is None,
+                   "subscription": self.subscription, "error": error, "price": self.price.as_record(), **entry}
+        self.store.put(TYPE, f"{self.run}/{call_id}", payload)
         self.calls.append(payload)
         return payload

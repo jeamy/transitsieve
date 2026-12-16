@@ -9,6 +9,3 @@ runs/
 sealed/
 secrets*
 !config/secrets.template.toml
-# arm B's pi-ai credentials (T7) and the bridge's installed packages
-config/pi-credentials*
-pi-bridge/node_modules/

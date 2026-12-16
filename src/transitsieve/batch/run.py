@@ -33,7 +33,6 @@ against FORUM or FILES before anything is done again:
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import time
@@ -44,7 +43,9 @@ from pathlib import Path
 from typing import Any
 
 from ..dossier import band as band_file
+from ..forum import pictures as forum_pictures
 from ..forum.mcp import LostReply, McpClient, ToolError
+from ..forum.pictures import image_id
 from ..records import RecordStore
 from ..records.journal import Journal
 from . import verify
@@ -88,10 +89,6 @@ class BatchConfig:
 
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def image_id(sha: str) -> str:
-    return f"s-{sha[:32]}"
 
 
 def task_name(cfg: BatchConfig) -> str:
@@ -314,38 +311,14 @@ class Batch:
 
     # -- the pictures ----------------------------------------------------------------------------------------------
 
-    def _add(self, task: str, pid: str, pic: dict) -> None:
-        data = (self.cache / "dossiers" / self.cfg.method / self.cfg.dossier_batch / self.cfg.template /
-                pic["name"]).read_bytes()
-        try:
-            self.forum.call("forum_image_add", {"room": self.cfg.room, "task": task, "imageId": pic["imageId"],
-                                                "name": pic["name"], "data": base64.b64encode(data).decode()})
-        except LostReply as e:  # the same ID and bytes again add nothing; the readback decides
-            self.log({"batch": self.cfg.batch, "picture": pid, "add": repr(e)[:200]})
-
-    def _held(self, task: str) -> dict[str, dict]:
-        first = self.forum.call("forum_task_images", {"room": self.cfg.room, "task": task})
-        return {x["imageId"]: x for x in first.get("images", [])}
-
     def _pictures(self, frozen: dict, task: str) -> dict:
         pics = frozen["pictures"]
-        held = self._held(task)
-        for pid, pic in pics.items():
-            if pic["imageId"] not in held:
-                self._add(task, pid, pic)
-        for attempt in (1, 2):
-            held = self._held(task)
-            bad = [pid for pid, pic in pics.items()
-                   if (h := held.get(pic["imageId"])) is None or h.get("sha256") != pic["sha256"] or h.get("bytes") != pic["bytes"]]
-            if not bad:
-                break
-            if attempt == 2:
-                raise BatchStop(f"pictures missing or damaged after healing: {bad[:5]}")
-            for pid in bad:  # heal: the same ID and bytes
-                self._add(task, pid, pics[pid])
-        extra = sorted(set(held) - {p["imageId"] for p in pics.values()})
-        if extra:
-            raise BatchStop(f"the task holds pictures that are not the batch's: {extra[:5]}")
+        src = self.cache / "dossiers" / self.cfg.method / self.cfg.dossier_batch / self.cfg.template
+        try:
+            forum_pictures.ensure(self.forum, self.cfg.room, task, pics, lambda pid: (src / pics[pid]["name"]).read_bytes(),
+                            log=lambda e: self.log({"batch": self.cfg.batch, **e}), only=True)
+        except forum_pictures.PictureError as e:
+            raise BatchStop(str(e)) from None
         return {"pictures": len(pics)}
 
     # -- the run ---------------------------------------------------------------------------------------------------

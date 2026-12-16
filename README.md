@@ -53,18 +53,23 @@ core and `TRANSITSIEVE_CPU_SHARE` the share of their time. A run split across ma
 
 ## Arm B's model access
 
-Arm B calls its model through [pi-ai](https://www.npmjs.com/package/@earendil-works/pi-ai), the library FORUM uses, in
-a small Node bridge (`pi-bridge/`, pi-ai pinned in its lock file; Node 22 or later):
+Arm B calls its model through FORUM's model process over MCP, the layer arm C's runs use, on the access chosen on
+FORUM's page: an administrator's calls take the installation's providers, anyone else's their own API key (FORUM's
+settings, "My model access"). transitsieve holds no provider credential; it signs in to FORUM once (`forum sign-in`)
+and the room named in the run file holds arm B's task, whose pictures are the plot sheets it sends:
 
 ```
-npm ci --prefix pi-bridge
-uv run transitsieve pi-login anthropic --api-key   # an API key, billed per token; without --api-key: a sign-in
+uv run transitsieve forum sign-in forum --endpoint https://<forum>/api/mcp
 uv run transitsieve rank-b --config config/arm-b-<run>.toml --estimate   # the worst case, no call
+uv run transitsieve rank-b --config config/arm-b-<run>.toml
 ```
 
-The credential goes to `config/pi-credentials.json` (mode 600, never committed), not to the pi CLI's `auth.json` or
-FORUM's store. A subscription's sign-in works too; the estimate and the run say so first: its calls are not billed per
-token, the ledger books them at pi-ai's catalog price, and no usage export reconciles them.
+The run file names a price table (`[[price]]` with source and date); at the first start it is held to FORUM's list
+price of the model. The estimate gives both caps: the run's own (`cap_usd`) and what FORUM books against the
+connection's daily cap, set on FORUM's consent page (every call's worst case in whole cents). A task holds at most 200
+pictures, so the pool is a seeded sample of at most 198 dossiers beside the two anchors. A subscription's sign-in on
+FORUM works too; FORUM's providers page and the estimate say so first: its calls are not billed per token, the ledger
+books them at the price table, and no usage export reconciles them.
 
 ## Optional CUDA period search
 
@@ -102,12 +107,11 @@ src/transitsieve/
   records/    JSON Lines store, keys, digests, journal, replay        (T4)
   dossier/    Markdown dossiers, plot sheets, leakage checks          (T5)
   evaluate/   matching, recovery, intervals, review yield, ledger     (T6)
-  arms/       arm A (score), arm B (groups and merge, through pi-ai)   (T7)
+  arms/       arm A (score), arm B (groups and merge, through FORUM)   (T7)
   forum/      MCP client for FORUM and FILES                          (T8)
   batch/      the batch orchestrator and its journal                  (T8)
   cli.py      transitsieve <command>
 config/            method versions, price tables, the secret file's template
-pi-bridge/         arm B's Node bridge to pi-ai
 preregistrations/  <phase>/<date>.md, frozen before each phase's sealed data is touched
 tests/
 ```

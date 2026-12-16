@@ -1,39 +1,28 @@
-"""Arm B (T7): the provider clients against answers in each provider's documented shape (written by hand until a first
-real call replaces them), the groups, the calibration and the merge with a fake model, the retry, the resume and the
-cap that stops a run."""
+"""Arm B (T7): the groups, the sample, the calibration and the merge with a fake model, the retry, the resume (an
+answer FORUM already holds is fetched under the same call id and booked once) and the cap that stops a run; the FORUM
+model against a fake FORUM over MCP (the task, the pictures, the marks of their places, a lost reply, polling), and a
+whole run through it."""
 
 import json
 import re
-from pathlib import Path
 
+import httpx
 import pytest
 
+from fake_mcp import FakeFiles, FakeForum, FakeServers, ok, tool_error
 from transitsieve.arms import b
+from transitsieve.arms.forum_model import ForumModel, flatten, forum_worst_usd
 from transitsieve.arms.ledger import CapReached, read_prices
-from transitsieve.arms.pi import Image, PiBridge, ProviderError, Reply, Text, bridge_ready
+from transitsieve.arms.model import Image, ProviderError, Reply, Text
+from transitsieve.forum.mcp import McpClient, StaticTokens
 from transitsieve.records import RecordStore
 from transitsieve.records.store import DigestConflict
 
-JPEG = b"\xff\xd8\xff\xe0fake\xff\xd9"
+HIGH, LOW = "HHHHH-1", "LLLLL-1"
 
 
-# the bridge (the real pi-ai, no credentials, no network) --------------------------------------------------------------
-needs_bridge = pytest.mark.skipif(bridge_ready() is not None, reason="node or pi-bridge/node_modules missing")
-
-
-@needs_bridge
-def test_the_bridge_describes_a_model_and_refuses_a_call_without_credentials(tmp_path):
-    br = PiBridge(tmp_path / "cred" / "pi.json")
-    try:
-        d = br.describe("anthropic", "claude-haiku-5-5")
-        assert d["found"] and d["vision"] and d["auth"] is None and d["subscription"] is False
-        assert d["cost"]["input"] > 0 and d["piVersion"] == "1.10.0"
-        assert br.describe("anthropic", "no-such-model")["found"] is False
-        with pytest.raises(ProviderError) as e:
-            br.send("claude-haiku-5-5", "sys", [Text("hi"), Image(JPEG)], 10, provider="anthropic")
-        assert e.value.sent is False  # an auth failure never left the machine
-    finally:
-        br.close()
+def jpeg(pid: str) -> bytes:
+    return b"\xff\xd8\xff\xe0fake-" + pid.encode() + b"\xff\xd9"
 
 
 # the pieces -----------------------------------------------------------------------------------------------------------
@@ -45,15 +34,31 @@ def test_groups_are_seeded_balanced_and_cover_the_pool():
     assert g != b.groups_of(pool, 7, "r2", 20)
 
 
+def test_the_sample_is_seeded_and_never_more_than_a_task_holds():
+    pids = [_pid(i) for i in range(500)]
+    s = b.sample_of(pids, 7, "r1", 198)
+    assert len(s) == 198 == len(set(s)) and set(s) <= set(pids) and s == sorted(s)
+    assert s == b.sample_of(list(reversed(pids)), 7, "r1", 198) and s != b.sample_of(pids, 7, "r2", 198)
+    assert b.sample_of(pids[:50], 7, "r1", 198) == sorted(pids[:50])
+    assert b.POOL_MAX == 198
+
+
+def test_call_ids_fit_forum_for_the_longest_run_name():
+    run = "a" * 63
+    ids = {b.call_id(run, w, k) for w in ("group 0", "group 1", "merge") for k in (0, 1)}
+    assert len(ids) == 6 and all(re.fullmatch(r"[A-Za-z0-9_-]{8,64}", i) for i in ids)
+    assert b.call_id("r1", "merge", 0) != b.call_id("r2", "merge", 0)
+
+
 def test_a_group_answer_must_hold_every_signal_once():
     pids = ["AAAAA-1", "BBBBB-1"]
-    ok = '```json\n{"signals": [{"signal": "AAAAA-1", "score": 80, "rank": 1}, ' \
-         '{"signal": "BBBBB-1", "score": 20.5, "rank": 2}]}\n```'
-    assert b.parse_group(ok, pids) == {"AAAAA-1": (80.0, 1), "BBBBB-1": (20.5, 2)}
+    good = '```json\n{"signals": [{"signal": "AAAAA-1", "score": 80, "rank": 1}, ' \
+           '{"signal": "BBBBB-1", "score": 20.5, "rank": 2}]}\n```'
+    assert b.parse_group(good, pids) == {"AAAAA-1": (80.0, 1), "BBBBB-1": (20.5, 2)}
     for bad, why in [('{"signals": [{"signal": "AAAAA-1", "score": 80, "rank": 1}]}', "left out"),
-                     (ok.replace("BBBBB-1", "CCCCC-1"), "not in the group"),
-                     (ok.replace("20.5", "120"), "0 to 100"),
-                     (ok.replace('"rank": 2', '"rank": 1'), "ranks"),
+                     (good.replace("BBBBB-1", "CCCCC-1"), "not in the group"),
+                     (good.replace("20.5", "120"), "0 to 100"),
+                     (good.replace('"rank": 2', '"rank": 1'), "ranks"),
                      ("I think AAAAA-1 is best.", "not the JSON")]:
         with pytest.raises(ValueError, match=why):
             b.parse_group(bad, pids)
@@ -66,39 +71,66 @@ def test_calibration_by_the_anchors():
         b.calibrate({"H": (10.0, 2), "L": (10.0, 1), "X": (5.0, 3)}, "H", "L")
 
 
+def test_the_prompt_marks_the_place_of_every_picture():
+    text, images = flatten([Text("intro"), Text("Signal AAAAA-1:"), Image(b"1", "AAAAA-1"), Text("Signal BBBBB-1:"),
+                            Image(b"2", "BBBBB-1"), Text("answer")])
+    assert [i.label for i in images] == ["AAAAA-1", "BBBBB-1"]
+    assert text.startswith("2 pictures are attached after this text")
+    assert text.index("[picture 1: the sheet of Signal AAAAA-1]") < text.index("[picture 2: the sheet of Signal BBBBB-1]")
+
+
+def test_forums_worst_case_is_whole_cents_and_at_least_one():
+    assert forum_worst_usd(0.18, 3000, 0, 10) == 0.01
+    assert forum_worst_usd(3.6, 3000, 22, 4000) == pytest.approx(0.26)  # (40,664 x 1.25 + 20,000) x 3.6 / 1e6 = 0.255
+
+
 # a run with a fake model ----------------------------------------------------------------------------------------------
 SIG = re.compile(r"^Signal ([A-Z]{5}-\d{1,2}):", re.M)
 
 
-class Fake:
+def answer(text: str, truth: dict[str, float]) -> tuple[str, int, int]:
     """Scores each signal by a hidden truth; the high anchor 95, the low 5; the merge orders by the truth."""
+    pids = SIG.findall(text)
+    score = {p: 95.0 if p == HIGH else 5.0 if p == LOW else truth[p] for p in pids}
+    ranked = sorted(pids, key=lambda p: (-score[p], p))
+    if '"signals"' in text:
+        rows = [{"signal": p, "score": score[p], "rank": ranked.index(p) + 1} for p in pids]
+        return json.dumps({"signals": rows}), 30000, 400
+    return json.dumps({"order": ranked}), 50000, 300
 
-    def __init__(self, truth: dict[str, float], garbage: int = 0, auth=("api_key", "stored credential"),
-                 subscription: bool = False, unsent: int = 0):
-        self.truth, self.garbage, self.calls, self.unsent = truth, garbage, 0, unsent
-        self.auth, self.subscription = auth, subscription
+
+class Fake:
+    """FORUM's single calls in miniature: the same call id again returns its answer and costs nothing."""
+
+    def __init__(self, truth: dict[str, float], garbage: int = 0, subscription: bool = False, available: bool = True,
+                 unsent: int = 0, lost: int = 0, usd_per_m: float = 3.6):
+        self.truth, self.garbage, self.unsent, self.lost = truth, garbage, unsent, lost
+        self.subscription, self.available, self.usd_per_m = subscription, available, usd_per_m
+        self.answers: dict[str, Reply] = {}
+        self.calls = 0
 
     def describe(self, provider, model):
-        return {"found": True, "piVersion": "1.10.0", "vision": True, "imagesMaxPerRequest": 600,
-                "cost": {"input": 1.0, "output": 5.0, "cacheRead": 0.1, "cacheWrite": 1.25},
-                "auth": {"type": self.auth[0], "source": self.auth[1]} if self.auth else None,
-                "subscription": self.subscription}
+        return {"model": f"{provider}/{model}", "available": self.available, "images": True, "pictures": 42,
+                "maxTokens": 8000, "usdPerM": self.usd_per_m, "subscription": self.subscription}
 
-    def send(self, model, system, parts, max_tokens, *, provider):
+    def send(self, model, system, parts, max_tokens, *, provider, call_id):
+        if call_id in self.answers:
+            return self.answers[call_id]
         if self.unsent:
             self.unsent -= 1
-            raise ProviderError("no credential", sent=False)
+            raise ProviderError("FORUM refused the call: the daily cap", sent=False)
         self.calls += 1
+        if self.lost:
+            self.lost -= 1
+            raise ProviderError("no model process took the call in time", sent=True)
         if self.garbage:
             self.garbage -= 1
-            return Reply("Sure! Here is my ranking.", 30000, 10)
-        pids = [m for p in parts if isinstance(p, Text) for m in SIG.findall(p.text)]
-        score = {p: 95.0 if p == "HHHHH-1" else 5.0 if p == "LLLLL-1" else self.truth[p] for p in pids}
-        if any('"signals"' in p.text for p in parts if isinstance(p, Text)):
-            ranked = sorted(pids, key=lambda p: (-score[p], p))
-            rows = [{"signal": p, "score": score[p], "rank": ranked.index(p) + 1} for p in pids]
-            return Reply(json.dumps({"signals": rows}), 30000, 400)
-        return Reply(json.dumps({"order": sorted(pids, key=lambda p: (-score[p], p))}), 50000, 300)
+            reply = Reply("Sure! Here is my ranking.", 30000, 10, call_id)
+        else:
+            reply = Reply(*answer("\n".join(p.text for p in parts if isinstance(p, Text)), self.truth), call_id,
+                          forum_usd=0.01)
+        self.answers[call_id] = reply
+        return reply
 
 
 def _pid(i: int) -> str:
@@ -113,12 +145,12 @@ def world(tmp_path):
     truth = {p: 10 + 80 * i / 69 for i, p in enumerate(pool)}  # the later, the better
     for p in pool:
         (d / f"{p}.md").write_text(f"# Signal {p}\n", encoding="utf-8")
-        (d / f"{p}.jpg").write_bytes(JPEG)
+        (d / f"{p}.jpg").write_bytes(jpeg(p))
     a = tmp_path / "anchors"
     a.mkdir()
-    for p in ("HHHHH-1", "LLLLL-1"):
+    for p in (HIGH, LOW):
         (a / f"{p}.md").write_text(f"# Signal {p}\n", encoding="utf-8")
-        (a / f"{p}.jpg").write_bytes(JPEG)
+        (a / f"{p}.jpg").write_bytes(jpeg(p))
     cfgdir = tmp_path / "config"
     cfgdir.mkdir()
     (cfgdir / "seed.toml").write_text("master_seed = 12345\n")
@@ -128,57 +160,100 @@ def world(tmp_path):
 
     def config(cap: float = 5.0, **kw) -> b.RunConfig:
         text = (f'run = "t1"\nmethod = "m5"\ndossier_batch = "dev"\ntemplate = "abc"\nseed_config = "seed.toml"\n'
-                f'provider = "anthropic"\nmodel = "cheap-1"\nimage_tokens_max = 1700\ncap_usd = {cap}\n'
-                + "".join(f"{k} = {v}\n" for k, v in kw.items())
-                + f'[anchors]\nhigh = "{a / "HHHHH-1.md"}"\nlow = "{a / "LLLLL-1.md"}"\n')
+                f'provider = "anthropic"\nmodel = "cheap-1"\nroom = "transit-b"\nprices = "prices.toml"\n'
+                f'cap_usd = {cap}\n' + "".join(f"{k} = {v}\n" for k, v in kw.items())
+                + f'[anchors]\nhigh = "{a / f"{HIGH}.md"}"\nlow = "{a / f"{LOW}.md"}"\n')
         (cfgdir / "arm-b.toml").write_text(text)
         return b.RunConfig.load(cfgdir / "arm-b.toml")
 
-    return {"cache": tmp_path / "cache", "pool": pool, "truth": truth, "config": config}
+    return {"cache": tmp_path / "cache", "pool": pool, "truth": truth, "config": config, "tmp": tmp_path}
+
+
+def quiet(*_):
+    pass
 
 
 def test_a_run_ranks_the_pool_and_resumes_without_a_call(world):
     fake = Fake(world["truth"])
-    arm = b.ArmB(world["config"](), world["cache"], fake, log=lambda *_: None)
-    out = arm.run()
+    out = b.ArmB(world["config"](), world["cache"], fake, log=quiet).run()
     assert out["candidates"] == 70 and out["calls"] == 5 and fake.calls == 5  # four groups of 17 or 18, one merge
     store = RecordStore(world["cache"] / "records")
     rec = store.get("Ranking", "B/m5/dev/abc").payload
-    assert rec["order"] == sorted(world["pool"], key=lambda p: -world["truth"][p])
+    assert rec["order"] == sorted(world["pool"], key=lambda p: -world["truth"][p]) and rec["pool"] == 70
     calls = [r.payload for r in store.records("ArmBCall")]
     assert {c["tag"] for c in calls} == {"arm-b"} and [c["images"] for c in calls][-1] == 40
+    assert all(c["forum_usd"] == 0.01 and c["call_id"].startswith("tsb-") for c in calls)
     assert abs(sum(c["usd"] for c in calls) - out["spent_usd"]) < 1e-3
     again = Fake(world["truth"])
-    assert b.ArmB(world["config"](), world["cache"], again, log=lambda *_: None).run()["record"] == "exists"
+    assert b.ArmB(world["config"](), world["cache"], again, log=quiet).run()["record"] == "exists"
     assert again.calls == 0
+
+
+def test_a_sample_of_the_dossiers_is_the_pool(world):
+    out = b.ArmB(world["config"](pool_sample=30), world["cache"], Fake(world["truth"]), log=quiet).run()
+    assert out["candidates"] == 30
+    plan = RecordStore(world["cache"] / "records").get("ArmBPlan", "B/t1").payload
+    assert plan["dossiers"] == 70 and plan["pool_sample"] == 30 and len(sum(plan["groups"], [])) == 30
+    with pytest.raises(ValueError, match="pool_sample"):
+        world["config"](pool_sample=199)
+
+
+def test_an_answer_fetched_again_after_a_crash_is_booked_once(world, monkeypatch):
+    fake = Fake(world["truth"])
+    arm = b.ArmB(world["config"](), world["cache"], fake, log=quiet)
+    real = arm.store.put
+
+    def crash(type_, key, payload, **kw):
+        if type_ == "ArmBGroup":
+            raise KeyboardInterrupt("killed after the call was booked")
+        return real(type_, key, payload, **kw)
+
+    monkeypatch.setattr(arm.store, "put", crash)
+    with pytest.raises(KeyboardInterrupt):
+        arm.run()
+    assert fake.calls == 1
+    out = b.ArmB(world["config"](), world["cache"], fake, log=quiet).run()
+    assert fake.calls == 5 and out["calls"] == 5  # the first group's answer fetched again under its id, not paid again
 
 
 def test_an_unparseable_answer_is_asked_again_once(world):
     fake = Fake(world["truth"], garbage=1)
-    out = b.ArmB(world["config"](), world["cache"], fake, log=lambda *_: None).run()
+    out = b.ArmB(world["config"](), world["cache"], fake, log=quiet).run()
     assert out["calls"] == 6 and fake.calls == 6
+    other = RecordStore(world["cache"].parent / "r2")
     with pytest.raises(b.ArmBError, match="two attempts"):
-        b.ArmB(world["config"](), world["cache"], Fake(world["truth"], garbage=2),
-               store=RecordStore(world["cache"].parent / "r2"), log=lambda *_: None).run()
+        b.ArmB(world["config"](), world["cache"], Fake(world["truth"], garbage=2), store=other, log=quiet).run()
+    fresh = Fake(world["truth"])  # a resume asks anew, under new ids
+    assert b.ArmB(world["config"](), world["cache"], fresh, store=other, log=quiet).run()["calls"] == 7
+    assert fresh.calls == 5
+
+
+def test_a_call_sent_without_an_answer_is_booked_at_its_worst_case(world):
+    fake = Fake(world["truth"], lost=1)
+    out = b.ArmB(world["config"](), world["cache"], fake, log=quiet).run()
+    calls = [r.payload for r in RecordStore(world["cache"] / "records").records("ArmBCall")]
+    assert out["calls"] == 6 and calls[0]["estimated"] and calls[0]["usd"] == calls[0]["worst_usd"] > 0
+    assert len({c["call_id"] for c in calls}) == 6
 
 
 def test_the_cap_stops_a_run_before_the_call_and_a_larger_one_resumes(world):
-    arm = b.ArmB(world["config"](cap=0.2), world["cache"], Fake(world["truth"]), log=lambda *_: None)
+    arm = b.ArmB(world["config"](cap=0.2), world["cache"], Fake(world["truth"]), log=quiet)
     worst = arm.estimate()
     assert worst["calls"] == 5 and worst["worst_usd_without_retries"] > 0.2
+    assert worst["forum_daily_cap_usd_without_retries"] >= 0.05  # FORUM: whole cents, at least one a call
     with pytest.raises(CapReached):
         arm.run()
     assert arm.ledger.spent <= 0.2
     done = len(arm.ledger.calls)
     fake = Fake(world["truth"])
-    out = b.ArmB(world["config"](cap=5.0), world["cache"], fake, log=lambda *_: None).run()
+    out = b.ArmB(world["config"](cap=5.0), world["cache"], fake, log=quiet).run()
     assert fake.calls == 5 - done and out["calls"] == 5
 
 
 def test_another_plan_under_the_same_run_stops(world):
-    b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None).run()
+    b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=quiet).run()
     with pytest.raises(DigestConflict):
-        b.ArmB(world["config"](group_size=10), world["cache"], Fake(world["truth"]), log=lambda *_: None).run()
+        b.ArmB(world["config"](group_size=10), world["cache"], Fake(world["truth"]), log=quiet).run()
 
 
 def test_the_price_table_needs_its_source(tmp_path):
@@ -189,46 +264,138 @@ def test_the_price_table_needs_its_source(tmp_path):
         read_prices(p, "openai", "x")
 
 
-def test_the_price_is_pi_ais_catalog_frozen_at_the_first_start_or_a_table(world):
-    arm = b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None, today="2026-12-16")
-    assert (arm.ledger.price.usd_per_mtok_in, arm.ledger.price.source) == (1.0, "pi-ai 1.10.0 catalog")
+def test_the_price_table_is_held_to_forums_list_price_and_frozen(world):
+    with pytest.raises(b.ArmBError, match="stale table"):
+        b.ArmB(world["config"](), world["cache"], Fake(world["truth"], usd_per_m=1.0), log=quiet)
+    arm = b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=quiet)
+    assert (arm.ledger.price.usd_per_mtok_in, arm.ledger.price.source) == (2.0, "hand-written for the tests")
     arm.run()
-    plan = RecordStore(world["cache"] / "records").get("ArmBPlan", "B/t1").payload
-    assert plan["price"]["as_of"] == "2026-12-16"
-    later = b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None, today="2027-01-01")
-    assert later.ledger.price.as_of == "2026-12-16"
-    other = b.ArmB(world["config"](prices='"prices.toml"'), world["cache"].parent / "x", Fake(world["truth"]),
-                   store=RecordStore(world["cache"].parent / "r3"), log=lambda *_: None)
-    assert other.ledger.price.usd_per_mtok_in == 2.0
+    later = b.ArmB(world["config"](), world["cache"], Fake(world["truth"], usd_per_m=1.0), log=quiet)
+    assert later.ledger.price.as_of == "2026-12-16"  # frozen in the plan: a later list price changes nothing
 
 
 def test_a_subscription_is_allowed_with_a_notice_and_recorded(world):
-    fake = Fake(world["truth"], auth=("oauth", "OAuth"), subscription=True)
-    arm = b.ArmB(world["config"](), world["cache"], fake, log=lambda *_: None)
+    fake = Fake(world["truth"], subscription=True)
+    arm = b.ArmB(world["config"](), world["cache"], fake, log=quiet)
     assert "subscription" in arm.notice() and "not billed per token" in arm.notice()
     assert arm.estimate()["access"]["subscription"] is True
     arm.run()
     store = RecordStore(world["cache"] / "records")
-    assert store.get("ArmBPlan", "B/t1").payload["access"] == {"type": "oauth", "source": "OAuth", "subscription": True}
+    assert store.get("ArmBPlan", "B/t1").payload["access"] == {"type": "forum", "subscription": True}
     assert all(r.payload["subscription"] for r in store.records("ArmBCall"))
-    assert b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=lambda *_: None).notice() is None
+    assert b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=quiet).notice() is None
 
 
 def test_a_resume_on_another_kind_of_access_stops(world):
-    arm = b.ArmB(world["config"](cap=0.2), world["cache"], Fake(world["truth"]), log=lambda *_: None)
+    arm = b.ArmB(world["config"](cap=0.2), world["cache"], Fake(world["truth"]), log=quiet)
     with pytest.raises(CapReached):
         arm.run()
-    sub = Fake(world["truth"], auth=("oauth", "OAuth"), subscription=True)
     with pytest.raises(DigestConflict):
-        b.ArmB(world["config"](), world["cache"], sub, log=lambda *_: None).run()
+        b.ArmB(world["config"](), world["cache"], Fake(world["truth"], subscription=True), log=quiet).run()
 
 
-def test_without_a_sign_in_or_on_an_unsent_call_nothing_is_booked(world):
-    arm = b.ArmB(world["config"](), world["cache"], Fake(world["truth"], auth=None), log=lambda *_: None)
-    assert "pi-login" in arm.notice()
-    assert arm.estimate()["calls"] == 5
-    with pytest.raises(b.ArmBError, match="Not signed in"):
+def test_a_model_forum_does_not_offer_or_a_refused_call_books_nothing(world):
+    arm = b.ArmB(world["config"](), world["cache"], Fake(world["truth"], available=False), log=quiet)
+    assert "FORUM offers no anthropic/cheap-1" in arm.notice()
+    with pytest.raises(b.ArmBError, match="offers no"):
         arm.run()
-    with pytest.raises(b.ArmBError, match="no credential"):
-        b.ArmB(world["config"](), world["cache"], Fake(world["truth"], unsent=1), log=lambda *_: None).run()
+    with pytest.raises(b.ArmBError, match="daily cap"):
+        b.ArmB(world["config"](), world["cache"], Fake(world["truth"], unsent=1), log=quiet).run()
     assert not list(RecordStore(world["cache"] / "records").records("ArmBCall"))
+
+
+# the FORUM model against a fake FORUM ---------------------------------------------------------------------------------
+class ModelForum(FakeForum):
+    """The fake FORUM of the batch's tests with the three tools of single calls; a call is pending on its first
+    result and done on the second."""
+
+    def __init__(self, files, truth, **kw):
+        super().__init__(files, **kw)
+        self.truth = truth
+        self.single: dict[str, dict] = {}
+        self.started = 0
+
+    def handle(self, name, a):
+        if name == "forum_model_info":
+            return ok({"model": a["model"], "available": True, "images": True, "usdPerM": 3.6, "subscription": False,
+                       "pictures": 42, "maxTokens": 8000})
+        if name == "forum_model_call":
+            t = self.tasks.get(a["task"])
+            if t is None or t["room"] != a["room"]:
+                return tool_error("Unknown plan task")
+            missing = [x for x in a["pictures"] if x not in t["images"]]
+            if missing:
+                return tool_error(f"Not pictures of this task: {missing[0]}")
+            if a["callId"] in self.single:
+                return ok({"callId": a["callId"], "worstUsd": 0.27, "subscription": False, "existed": True})
+            self.started += 1
+            self.single[a["callId"]] = {"args": a, "polled": 0}
+            return ok({"callId": a["callId"], "worstUsd": 0.27, "subscription": False, "existed": False})
+        if name == "forum_model_result":
+            c = self.single.get(a["callId"])
+            if c is None:
+                return tool_error("No such call")
+            c["polled"] += 1
+            if c["polled"] == 1:
+                return ok({"callId": a["callId"], "state": "pending"})
+            text, tin, tout = answer(c["args"]["prompt"], self.truth)
+            return ok({"callId": a["callId"], "state": "done", "ok": True, "text": text, "model": c["args"]["model"],
+                       "usage": {"input": tin - 100, "output": tout, "cacheRead": 100, "cacheWrite": 0, "total": tin + tout,
+                                 "costUsd": 0.02}, "subscription": False})
+        return super().handle(name, a)
+
+
+@pytest.fixture
+def forum(world):
+    files = FakeFiles("ws1")
+    files.mkdir("transit/in")
+    fake = ModelForum(files, world["truth"], report=lambda band, task: "", clock=lambda: 0.0)
+    fake.room("transit-b", "transit/in", "transit/out")
+    servers = FakeServers(fake, files)
+    http = httpx.Client(transport=httpx.MockTransport(servers))
+    client = McpClient("https://forum.test/api/mcp", StaticTokens("t"), client=http)
+    return {"fake": fake, "servers": servers,
+            "model": lambda: ForumModel(client, "transit-b", "arm B t1", wait_s=0, log=quiet)}
+
+
+def test_the_forum_model_adds_the_pictures_once_and_marks_their_places(forum):
+    m = forum["model"]()
+    parts = [Text('Give "signals" for:'), Text(f"Signal {HIGH}:"), Image(jpeg(HIGH), HIGH), Text(f"Signal {LOW}:"),
+             Image(jpeg(LOW), LOW)]
+    reply = m.send("cheap-1", "sys", parts, 100, provider="anthropic", call_id="tsb-0001")
+    assert json.loads(reply.text)["signals"][0]["signal"] == HIGH
+    assert (reply.tokens_in, reply.forum_usd, reply.request_id) == (30000, 0.02, "tsb-0001")
+    fake = forum["fake"]
+    task = fake.tasks["t1"]
+    assert task["name"] == "arm B t1" and task["args"]["pictures"] == "view" and task["args"]["describe"] == "none"
+    sent = fake.single["tsb-0001"]["args"]
+    assert sent["model"] == "anthropic/cheap-1" and sent["system"] == "sys" and sent["maxTokens"] == 100
+    assert [task["images"][i]["name"] for i in sent["pictures"]] == [f"{HIGH}.jpg", f"{LOW}.jpg"]
+    assert f"[picture 1: the sheet of Signal {HIGH}]" in sent["prompt"]
+    adds = forum["servers"].calls["forum_image_add"]
+    m.send("cheap-1", "sys", parts, 100, provider="anthropic", call_id="tsb-0002")
+    assert forum["servers"].calls["forum_image_add"] == adds == 2 and forum["servers"].calls["forum_task_create"] == 1
+
+
+def test_a_lost_reply_to_the_start_starts_one_call(forum):
+    forum["servers"].faults[("forum_model_call", 1)] = "after"
+    m = forum["model"]()
+    m.send("cheap-1", "sys", [Text('"signals"'), Text(f"Signal {HIGH}:"), Image(jpeg(HIGH), HIGH)], 10,
+           provider="anthropic", call_id="tsb-lost-1")
+    assert forum["fake"].started == 1 and forum["servers"].calls["forum_model_call"] == 2
+
+
+def test_a_refusal_before_the_start_is_not_sent(forum):
+    m = forum["model"]()
+    with pytest.raises(ProviderError) as e:
+        m.send("cheap-1", "s", [Text("x"), Image(b"1", "A"), Image(b"1", "B")], 10, provider="p", call_id="tsb-dup1")
+    assert e.value.sent is False and "twice" in str(e.value)
+
+
+def test_a_whole_run_through_the_forum_model(world, forum):
+    out = b.ArmB(world["config"](pool_sample=40), world["cache"], forum["model"](), log=quiet).run()
+    assert out["candidates"] == 40 and out["calls"] == 3
+    fake = forum["fake"]
+    assert fake.started == 3 and len(fake.tasks["t1"]["images"]) == 42
+    rec = RecordStore(world["cache"] / "records").get("Ranking", "B/m5/dev/abc").payload
+    assert rec["order"] == sorted(rec["order"], key=lambda p: -world["truth"][p])

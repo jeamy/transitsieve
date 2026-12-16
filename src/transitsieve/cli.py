@@ -1,7 +1,7 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
 So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6), `report` (the operator's
-page), `rank-a`, `rank-b` and `pi-login` (T7), `forum sign-in` and `batch run|status|replay` (T8); `replay` comes with its milestone
+page), `rank-a` and `rank-b` (T7), `forum sign-in` and `batch run|status|replay` (T8); `replay` comes with its milestone
 (implementation plan T1 to T8).
 """
 
@@ -107,15 +107,7 @@ def _rank_a(a: argparse.Namespace) -> int:
 def _rank_b(a: argparse.Namespace) -> int:
     from .arms import b as arm_b
 
-    return arm_b.cmd_rank_b(a.cache, a.config, a.credentials, estimate_only=a.estimate)
-
-
-def _pi_login(a: argparse.Namespace) -> int:
-    from .arms import pi
-
-    if a.logout:
-        return pi.logout(a.provider, a.credentials)
-    return pi.login(a.provider, "api_key" if a.api_key else "oauth", a.credentials)
+    return arm_b.cmd_rank_b(a.cache, a.config, a.secrets, estimate_only=a.estimate)
 
 
 SCOPES = {"forum": ["forum:read", "forum:write", "forum:run"], "files": ["files:read", "files:write"]}
@@ -233,20 +225,13 @@ def main(argv: list[str] | None = None) -> int:
     ra.add_argument("--template", required=True, help="the dossier template, its first 12 hex digits")
     ra.set_defaults(run=_rank_a)
     rb = commands.add_parser("rank-b", help="arm B: one model ranks a dossier set in seeded groups with two anchors, "
-                                            "then merges the top (T7; paid calls to the provider)")
+                                            "then merges the top, through FORUM's model process (T7; paid calls)")
     rb.add_argument("--cache", type=Path, default=Path("cache"))
     rb.add_argument("--config", type=Path, required=True, help="the run file of arm B (config/arm-b-*.toml)")
-    rb.add_argument("--credentials", type=Path, default=Path("config/pi-credentials.json"),
-                    help="transitsieve's pi-ai credential file (default config/pi-credentials.json)")
+    rb.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"),
+                    help="the secret file of `forum sign-in` (arm B calls its model through FORUM)")
     rb.add_argument("--estimate", action="store_true", help="only the worst case of the run's cost, no call")
     rb.set_defaults(run=_rank_b)
-    pl = commands.add_parser("pi-login", help="sign in to a model provider for arm B through pi-ai, in this terminal: "
-                                              "an API key, or a sign-in (a subscription where the provider's is one)")
-    pl.add_argument("provider", help="pi-ai's provider id: anthropic, openai, google, ...")
-    pl.add_argument("--api-key", action="store_true", help="enter an API key (billed per token) instead of a sign-in")
-    pl.add_argument("--logout", action="store_true", help="remove the provider's credential")
-    pl.add_argument("--credentials", type=Path, default=Path("config/pi-credentials.json"))
-    pl.set_defaults(run=_pi_login)
     fo = commands.add_parser("forum", help="the MCP connection to FORUM and FILES (T8)")
     fo_cmd = fo.add_subparsers(dest="action", required=True)
     si = fo_cmd.add_parser("sign-in", help="sign in once in the browser; the refresh token goes to the secret file")

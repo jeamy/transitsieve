@@ -1,6 +1,8 @@
 """Arm B: one inexpensive model ranks the pool in seeded groups, then merges the top (implementation plan T7; pilot
 plan, Phase 2, "The three arms" and "Arm B").
 
+- **Pool**: the dossiers of the batch, or a sample of `pool_sample` (at most 198) drawn by the seed stream
+  `arm-b/<run>/pool`, since a FORUM task holds at most 200 pictures and the two anchors take two of them.
 - **Groups**: the pool, shuffled by the seed stream `arm-b/<run>/groups` of the master seed, cut into groups of
   `group_size` (20); each group is sent with the two anchors in one call, every signal as its plot sheet (and its
   dossier text where the run file says so), the 22 in an order the stream `arm-b/<run>/order/<group>` draws.
@@ -15,10 +17,13 @@ plan, Phase 2, "The three arms" and "Arm B").
   again in one call, and the model returns their order; ranks 1 to `merge_size`, and so the band 11 to 30, come from
   that one ordering, the rest follow by calibrated score.
 
-The model is called through pi-ai (`pi.py`), on the credentials the person signed in with (`transitsieve pi-login`):
-an API key, or a subscription's sign-in. A subscription is allowed; the estimate and the run say so before the first
-call (its calls are not billed per token, the ledger books them at the catalog price and no usage export reconciles
-them), and the plan records the access, so a resume on another kind of access stops.
+The model is called through FORUM's model process over MCP (`forum_model.py`), as the person signed in with
+`transitsieve forum sign-in forum`: an administrator's calls take the installation's access chosen on FORUM's
+providers page, anyone else's their own key. A subscription's sign-in is allowed; FORUM's page says what it means at
+the choice, and the estimate and the run say it again before the first call (its calls are not billed per token, the
+ledger books them at the price table and no usage export reconciles them). The plan records the access, so a resume on
+another kind of access stops. Every call has an id derived from the run, the group and the attempt: a resume asks
+FORUM for an answer it already holds under the same id, which is paid and booked once.
 
 Every answer is kept as an `ArmBGroup`/`ArmBMerge` record; the order is the `Ranking` record
 `B/<method>/<batch>/<template>`. Arm B never reads the sealed ledger (`tests/test_import_graph.py`).
@@ -40,8 +45,9 @@ from typing import Any, Protocol
 from ..records import RecordStore
 from ..records.seeds import stream, stream_entropy
 from ..records.store import digest
-from .ledger import CapReached, Ledger, Price, catalog_price, read_prices
-from .pi import DEFAULT_CREDENTIALS, Image, Part, PiBridge, ProviderError, Reply, Text
+from .forum_model import PROMPT_CHARS, TASK_PICTURES, ForumModel, flatten, forum_worst_usd
+from .ledger import CapReached, Ledger, Price, blended, read_prices
+from .model import Image, Model, Part, ProviderError, Text
 
 TYPE = "Ranking"
 RULE = ("seeded groups with two anchors, scores calibrated (score - low) / (high - low) in each group, the top "
@@ -53,17 +59,15 @@ class ArmBError(Exception):
     pass
 
 
-class Model(Protocol):
-    def describe(self, provider: str, model: str) -> dict[str, Any]: ...
-
-    def send(self, model: str, system: str, parts: list[Part], max_tokens: int, *, provider: str) -> Reply: ...
-
-
 SUBSCRIPTION_NOTICE = (
-    "Note: the access to {provider} is a subscription's sign-in ({source}). Arm B's calls are then not billed per "
-    "token: the ledger books them at pi-ai's catalog price (slot accounting) and no usage export of the provider can "
-    "reconcile them; the subscription's rate limits apply, and its terms may not allow automated use. Sign in with an "
-    "API key instead (transitsieve pi-login {provider} --api-key) for a run whose cost the provider's bill shows.")
+    "Note: FORUM reaches {model} through a subscription's sign-in. Arm B's calls are then not billed per token: the "
+    "ledger books them at the run's price table (slot accounting) and no usage export of the provider can reconcile "
+    "them; the subscription's limits apply, and its terms may not allow automated use. For a run whose cost the "
+    "provider's bill shows, an administrator enters an API key for the provider on FORUM's providers page.")
+NOT_AVAILABLE = (
+    "FORUM offers no {model} to this sign-in: an administrator's calls take the installation's models (FORUM's "
+    "providers page), anyone else's their own key (FORUM's settings, My model access)")
+POOL_MAX = TASK_PICTURES - 2
 
 
 @dataclass
@@ -83,14 +87,20 @@ class RunConfig:
     provider: str
     model: str
     cap_usd: float
+    room: str  # the FORUM room whose task holds arm B's pictures
+    prices: Path  # the price table (`[[price]]`, with its source and date)
     anchor_high: Path  # a dossier file (`<dir>/<pid>.md`); its sheet is `<pid>.jpg` beside it
     anchor_low: Path
     group_size: int = 20
     merge_size: int = 40
     max_tokens: int = 4000
     dossier_text: bool = False
-    image_tokens_max: int = 2000  # the bound of one sheet's input tokens for the cap (a 1568 x 780 sheet: about 1,600)
-    prices: Path | None = None  # a price table instead of pi-ai's catalog
+    pool_sample: int = POOL_MAX
+    task: str = ""  # the task's name in the room; unset: "arm B <run>"
+
+    @property
+    def task_name(self) -> str:
+        return self.task or f"arm B {self.run}"
 
     @staticmethod
     def load(path: Path) -> "RunConfig":
@@ -100,9 +110,9 @@ class RunConfig:
         master = tomllib.loads(seed_file.read_text(encoding="utf-8"))["master_seed"]
         cfg = RunConfig(run=doc["run"], method=doc["method"], dossier_batch=doc["dossier_batch"],
                         template=doc["template"], master_seed=int(master), provider=doc["provider"],
-                        model=doc["model"], cap_usd=float(doc["cap_usd"]),
-                        prices=here / doc["prices"] if doc.get("prices") else None,
-                        image_tokens_max=int(doc.get("image_tokens_max", 2000)),
+                        model=doc["model"], cap_usd=float(doc["cap_usd"]), room=doc["room"],
+                        prices=here / doc["prices"], task=str(doc.get("task", "")),
+                        pool_sample=int(doc.get("pool_sample", POOL_MAX)),
                         anchor_high=Path(doc["anchors"]["high"]), anchor_low=Path(doc["anchors"]["low"]),
                         group_size=int(doc.get("group_size", 20)), merge_size=int(doc.get("merge_size", 40)),
                         max_tokens=int(doc.get("max_tokens", 4000)), dossier_text=bool(doc.get("dossier_text", False)))
@@ -116,6 +126,10 @@ class RunConfig:
             raise ValueError("group_size is 2 to 40")
         if not 30 <= self.merge_size <= 40:
             raise ValueError("merge_size is 30 to 40 (the merge covers the band 11 to 30)")
+        if not 1 <= self.pool_sample <= POOL_MAX:
+            raise ValueError(f"pool_sample is 1 to {POOL_MAX} (a FORUM task holds {TASK_PICTURES} pictures, two are the anchors)")
+        if self.dossier_text:
+            raise ValueError("dossier_text: FORUM takes at most 40,000 characters a call, fewer than 40 dossiers")
 
 
 def read_signal(md: Path, with_text: bool) -> Signal:
@@ -124,6 +138,20 @@ def read_signal(md: Path, with_text: bool) -> Signal:
     if not PID.match(pid) or not jpg.exists():
         raise ArmBError(f"{md}: not a dossier with its sheet beside it")
     return Signal(pid, jpg.read_bytes(), md.read_text(encoding="utf-8") if with_text else "")
+
+
+def sample_of(pids: list[str], master: int, run: str, size: int) -> list[str]:
+    """The pool of the run: every dossier, or `size` of them drawn by the seed stream `arm-b/<run>/pool`."""
+    order = sorted(pids)
+    if len(order) <= size:
+        return order
+    perm = stream(master, f"arm-b/{run}/pool").permutation(len(order))
+    return sorted(order[i] for i in perm[:size])
+
+
+def call_id(run: str, what: str, k: int) -> str:
+    """FORUM's id of a call (8 to 64 letters, digits, - and _): the run, the group or merge, the attempt."""
+    return "tsb-" + hashlib.sha256(f"{run}\0{what}\0{k}".encode()).hexdigest()[:40]
 
 
 def groups_of(pool: list[str], master: int, run: str, size: int) -> list[list[str]]:
@@ -238,42 +266,49 @@ class ArmB:
         self.cfg, self.cache, self.model, self.log = cfg, cache, model, log
         self.store = store or RecordStore(cache / "records")
         self.dir = cache / "dossiers" / cfg.method / cfg.dossier_batch / cfg.template
+        label = f"{cfg.provider}/{cfg.model}"
         d = model.describe(cfg.provider, cfg.model)
-        if not d.get("found"):
-            raise ArmBError(f"pi-ai {d.get('piVersion')} has no model {cfg.provider}/{cfg.model}")
-        if not d.get("vision"):
-            raise ArmBError(f"{cfg.provider}/{cfg.model} takes no pictures")
-        limit = d.get("imagesMaxPerRequest")
-        if limit is not None and limit < max(cfg.group_size + 2, cfg.merge_size):
-            raise ArmBError(f"{cfg.provider}/{cfg.model} takes {limit} pictures a request, fewer than "
-                            f"{max(cfg.group_size + 2, cfg.merge_size)}")
         self.described = d
-        auth = d.get("auth") or {}
-        self.access = {"type": auth.get("type"), "source": auth.get("source"), "subscription": bool(d.get("subscription"))}
+        self.available = bool(d.get("available"))
+        if self.available:
+            if not d.get("images"):
+                raise ArmBError(f"{label} takes no pictures")
+            need = max(cfg.group_size + 2, cfg.merge_size)
+            if int(d.get("pictures", 0)) < need:
+                raise ArmBError(f"FORUM takes {d.get('pictures')} pictures a call, fewer than {need}")
+            if int(d.get("maxTokens", 0)) < cfg.max_tokens:
+                raise ArmBError(f"FORUM takes at most {d.get('maxTokens')} answer tokens a call, max_tokens is {cfg.max_tokens}")
+            if not d.get("usdPerM"):
+                raise ArmBError(f"FORUM has no list price of {label}, so it cannot hold the calls to the daily cap")
+        self.access = {"type": "forum", "subscription": bool(d.get("subscription"))}
         held = self.store.get("ArmBPlan", f"B/{cfg.run}")
         if held is not None:  # the price frozen at the first start
             price = Price.from_record(held.payload["price"])
-        elif cfg.prices is not None:
-            price = read_prices(cfg.prices, cfg.provider, cfg.model)
         else:
-            price = catalog_price(cfg.provider, cfg.model, d, cfg.image_tokens_max, today or dt.date.today().isoformat())
+            price = read_prices(cfg.prices, cfg.provider, cfg.model)
+            if self.available and abs(blended(price) - float(d["usdPerM"])) > 0.0006:
+                raise ArmBError(f"the price table blends to {blended(price):.4f} USD per million tokens for {label}, "
+                                f"FORUM's list price is {d['usdPerM']}: a stale table or another model")
         self.ledger = Ledger(self.store, f"B/{cfg.run}", price, cfg.cap_usd, subscription=self.access["subscription"])
 
     def notice(self) -> str | None:
-        """What the person must know before the first call: a subscription's sign-in, or none at all."""
-        if self.access["type"] is None:
-            return (f"Not signed in to {self.cfg.provider}: transitsieve pi-login {self.cfg.provider} --api-key "
-                    f"(or without --api-key for a sign-in)")
+        """What the person must know before the first call: a subscription's sign-in, or a model FORUM does not offer."""
+        label = f"{self.cfg.provider}/{self.cfg.model}"
+        if not self.available:
+            return NOT_AVAILABLE.format(model=label)
         if self.access["subscription"]:
-            return SUBSCRIPTION_NOTICE.format(provider=self.cfg.provider, source=self.access["source"] or "a sign-in")
+            return SUBSCRIPTION_NOTICE.format(model=label)
         return None
 
     # the inputs ---------------------------------------------------------------------------------------------------
-    def pool(self) -> list[str]:
+    def dossiers(self) -> list[str]:
         pids = sorted(p.stem for p in self.dir.glob("*.md") if PID.match(p.stem))
         if not pids:
             raise ArmBError(f"no dossiers in {self.dir}")
         return pids
+
+    def pool(self) -> list[str]:
+        return sample_of(self.dossiers(), self.cfg.master_seed, self.cfg.run, self.cfg.pool_sample)
 
     def signal(self, pid: str) -> Signal:
         return read_signal(self.dir / f"{pid}.md", self.cfg.dossier_text)
@@ -287,15 +322,18 @@ class ArmB:
     def plan(self) -> dict[str, Any]:
         """The groups, fixed in an `ArmBPlan` record on the first start: a later start with another pool, seed or
         anchors stops on a DigestConflict instead of mixing two plans."""
-        cfg, pool = self.cfg, self.pool()
+        cfg, every = self.cfg, self.dossiers()
+        pool = sample_of(every, cfg.master_seed, cfg.run, cfg.pool_sample)
         hi, lo = self.anchors()
-        if {hi.pid, lo.pid} & set(pool):
-            raise ArmBError("an anchor is in the pool")
+        if {hi.pid, lo.pid} & set(every):
+            raise ArmBError("an anchor is among the batch's dossiers")
         name = f"arm-b/{cfg.run}/groups"
         payload = {"run": cfg.run, "method": cfg.method, "batch": cfg.dossier_batch, "template": cfg.template,
                    "provider": cfg.provider, "model": cfg.model, "dossier_text": cfg.dossier_text,
                    "group_size": cfg.group_size, "merge_size": cfg.merge_size, "max_tokens": cfg.max_tokens,
-                   "price": self.ledger.price.as_record(), "access": self.access,
+                   "price": self.ledger.price.as_record(), "access": self.access, "room": cfg.room,
+                   "task": cfg.task_name, "dossiers": len(every), "dossiers_digest": digest(every),
+                   "pool_sample": cfg.pool_sample, "pool_stream": f"arm-b/{cfg.run}/pool",
                    "seed_stream": name, "seed_entropy": str(stream_entropy(cfg.master_seed, name)),
                    "anchors": {"high": hi.pid, "low": lo.pid,
                                "sha256": {s.pid: hashlib.sha256(s.jpeg).hexdigest() for s in (hi, lo)}},
@@ -306,29 +344,34 @@ class ArmB:
     # one call, asked again once ---------------------------------------------------------------------------------------
     def _ask(self, what: str, parts: list[Part], parse):
         why = ""
-        for attempt in (1, 2):
-            worst = self.ledger.admit(SYSTEM, parts, self.cfg.max_tokens)
+        base = self.ledger.spoilt(what)  # a resume asks anew after calls that gave nothing usable
+        for attempt in (0, 1):
+            cid = call_id(self.cfg.run, what, base + attempt)
+            had = self.ledger.held(cid)
+            worst = had["worst_usd"] if had else self.ledger.admit(SYSTEM, parts, self.cfg.max_tokens)
             try:
-                reply = self.model.send(self.cfg.model, SYSTEM, parts, self.cfg.max_tokens, provider=self.cfg.provider)
+                reply = self.model.send(self.cfg.model, SYSTEM, parts, self.cfg.max_tokens,
+                                        provider=self.cfg.provider, call_id=cid)
             except ProviderError as e:
-                if not e.sent:  # it never left this machine: nothing to book, nothing to ask again
+                if not e.sent:  # it never started: nothing to book, nothing to ask again
                     raise ArmBError(f"{what}: {e}") from e
-                self.ledger.book(what, parts, None, worst, str(e))  # perhaps billed: booked at its worst case
+                self.ledger.book(what, parts, None, worst, str(e), call_id=cid)  # perhaps billed: its worst case
                 why = str(e)
                 continue
-            booked = self.ledger.book(what, parts, reply, worst)
+            booked = self.ledger.book(what, parts, reply, worst, call_id=cid)
             try:
                 return parse(reply.text), reply, booked
             except ValueError as e:
-                why = f"{e} (stop {reply.stop!r})"
-                self.log(f"arm B: {what}, attempt {attempt}: {why}")
+                why = str(e)
+                self.ledger.unusable(cid, why)
+                self.log(f"arm B: {what}, attempt {attempt + 1}: {why}")
         raise ArmBError(f"{what}: no usable answer after two attempts: {why}")
 
     # the run ----------------------------------------------------------------------------------------------------------
     def run(self) -> dict[str, Any]:
         cfg = self.cfg
-        if self.access["type"] is None:
-            raise ArmBError(self.notice() or "not signed in")
+        if not self.available:
+            raise ArmBError(self.notice() or "the model is not available")
         plan = self.plan()
         hi, lo = self.anchors()
         calibrated: dict[str, float] = {}
@@ -347,7 +390,7 @@ class ArmB:
 
                 (scores, _), reply, booked = self._ask(f"group {g}", group_prompt(shown, hi.pid, lo.pid), parse)
                 self.store.put("ArmBGroup", key, {
-                    "run": cfg.run, "group": g, "shown": order, "call": booked["n"], "text": reply.text,
+                    "run": cfg.run, "group": g, "shown": order, "call": booked["call_id"], "text": reply.text,
                     "scores": {p: {"score": s, "rank": r} for p, (s, r) in sorted(scores.items())}})
                 rec = self.store.get("ArmBGroup", key)
                 self.log(f"arm B: group {g + 1} of {len(plan['groups'])}, {self.ledger.spent:.4f} USD spent")
@@ -361,13 +404,14 @@ class ArmB:
         if rec is None:
             shown = [self.signal(p) for p in sorted(top)]
             merged, reply, booked = self._ask("merge", merge_prompt(shown), lambda t: parse_merge(t, sorted(top)))
-            self.store.put("ArmBMerge", key, {"run": cfg.run, "shown": sorted(top), "call": booked["n"],
+            self.store.put("ArmBMerge", key, {"run": cfg.run, "shown": sorted(top), "call": booked["call_id"],
                                               "text": reply.text, "order": merged})
             rec = self.store.get("ArmBMerge", key)
         merged = rec.payload["order"]
         order = merged + [p for p in first if p not in set(merged)]
         payload = {"arm": "B", "run": cfg.run, "method": cfg.method, "batch": cfg.dossier_batch,
                    "template": cfg.template, "provider": cfg.provider, "model": cfg.model, "rule": RULE,
+                   "pool": len(first), "dossiers": plan["dossiers"],
                    "plan_digest": digest(plan),
                    "scores_digest": digest({p: round(v, 9) for p, v in sorted(calibrated.items())}),
                    "spent_usd": round(self.ledger.spent, 6), "calls": len(self.ledger.calls), "order": order}
@@ -376,41 +420,49 @@ class ArmB:
                 "calls": len(self.ledger.calls), "spent_usd": round(self.ledger.spent, 4), "record": status}
 
     def estimate(self) -> dict[str, Any]:
-        """The worst case of a run from scratch, before any call: what the cap must allow."""
+        """The worst case of a run from scratch, before any call: what the cap must allow, and what FORUM books
+        against the connection's daily cap (each call's worst case in whole cents, at least one)."""
         cfg, pool = self.cfg, self.pool()
         hi, lo = self.anchors()
         groups = groups_of(pool, cfg.master_seed, cfg.run, cfg.group_size)
-        worst = 0.0
-        for members in groups:
-            shown = [hi, lo] + [Signal(p, b"", self.signal(p).text if cfg.dossier_text else "") for p in members]
-            worst += self.ledger.worst(SYSTEM, group_prompt(shown, hi.pid, lo.pid), cfg.max_tokens)
-        merge = [Signal(p, b"", "x" * (1500 if cfg.dossier_text else 0)) for p in pool[:cfg.merge_size]]
-        worst += self.ledger.worst(SYSTEM, merge_prompt(merge), cfg.max_tokens)
+        usd_per_m = float(self.described.get("usdPerM") or blended(self.ledger.price))
+        worst = forum = 0.0
+        prompts = [group_prompt([hi, lo] + [Signal(p, b"") for p in members], hi.pid, lo.pid) for members in groups]
+        prompts.append(merge_prompt([Signal(p, b"") for p in pool[:cfg.merge_size]]))
+        for parts in prompts:
+            worst += self.ledger.worst(SYSTEM, parts, cfg.max_tokens)
+            text, images = flatten(parts)
+            if len(text) > PROMPT_CHARS:
+                raise ArmBError(f"a prompt of {len(text)} characters, more than FORUM's {PROMPT_CHARS}")
+            forum += forum_worst_usd(usd_per_m, len(SYSTEM) + len(text), len(images), cfg.max_tokens)
         p = self.ledger.price
-        return {"model": f"{cfg.provider}/{cfg.model}", "access": self.access,
+        return {"model": f"{cfg.provider}/{cfg.model}", "access": self.access, "available": self.available,
                 "price": {"usd_per_mtok_in": p.usd_per_mtok_in, "usd_per_mtok_out": p.usd_per_mtok_out,
-                          "source": p.source, "as_of": p.as_of},
-                "pool": len(pool), "groups": len(groups), "calls": len(groups) + 1,
+                          "source": p.source, "as_of": p.as_of, "forum_usd_per_m": self.described.get("usdPerM")},
+                "dossiers": len(self.dossiers()), "pool": len(pool), "groups": len(groups), "calls": len(groups) + 1,
                 "images": len(pool) + 2 * len(groups) + min(cfg.merge_size, len(pool)),
-                "worst_usd_without_retries": round(worst, 2), "cap_usd": cfg.cap_usd}
+                "worst_usd_without_retries": round(worst, 2), "cap_usd": cfg.cap_usd,
+                "forum_daily_cap_usd_without_retries": round(forum, 2)}
 
 
-def cmd_rank_b(cache: Path, config: Path, credentials: Path = DEFAULT_CREDENTIALS, *, estimate_only: bool) -> int:
+def cmd_rank_b(cache: Path, config: Path, secrets: Path, *, estimate_only: bool) -> int:
+    from ..forum.mcp import McpClient
+    from ..forum.oauth import OAuthTokens
+
     cfg = RunConfig.load(config)
-    bridge = PiBridge(credentials)
-    try:
-        arm = ArmB(cfg, cache, bridge)
-        note = arm.notice()
-        if note:
-            print(note, file=sys.stderr)
-        if estimate_only:
-            print(json.dumps(arm.estimate()))
-            return 0
-        try:
-            print(json.dumps(arm.run()))
-        except CapReached as e:
-            print(json.dumps({"stopped": str(e), "spent_usd": round(arm.ledger.spent, 4)}))
-            return 2
+    tokens = OAuthTokens("forum", secrets_path=secrets)
+    arm = ArmB(cfg, cache, ForumModel(McpClient(tokens.endpoint, tokens), cfg.room, cfg.task_name,
+                                      log=lambda e: print(json.dumps(e), file=sys.stderr)),
+               log=lambda m: print(m, file=sys.stderr))
+    note = arm.notice()
+    if note:
+        print(note, file=sys.stderr)
+    if estimate_only:
+        print(json.dumps(arm.estimate()))
         return 0
-    finally:
-        bridge.close()
+    try:
+        print(json.dumps(arm.run()))
+    except CapReached as e:
+        print(json.dumps({"stopped": str(e), "spent_usd": round(arm.ledger.spent, 4)}))
+        return 2
+    return 0
