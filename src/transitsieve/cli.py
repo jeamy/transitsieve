@@ -1,7 +1,7 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
 So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6), `report` (the operator's
-page), `rank-a` (T7), `forum sign-in` and `batch run|status|replay` (T8); `rank-b` and `replay` come with their milestones
+page), `rank-a` and `rank-b` (T7), `forum sign-in` and `batch run|status|replay` (T8); `replay` comes with its milestone
 (implementation plan T1 to T8).
 """
 
@@ -102,6 +102,13 @@ def _rank_a(a: argparse.Namespace) -> int:
     from .arms import a as arm_a
 
     return arm_a.cmd_rank_a(a.cache, a.method, a.batch, a.template)
+
+
+def _rank_b(a: argparse.Namespace) -> int:
+    from .arms import b as arm_b
+    from .forum.oauth import DEFAULT_SECRETS
+
+    return arm_b.cmd_rank_b(a.cache, a.config, a.secrets or DEFAULT_SECRETS, estimate_only=a.estimate)
 
 
 SCOPES = {"forum": ["forum:read", "forum:write", "forum:run"], "files": ["files:read", "files:write"]}
@@ -218,6 +225,13 @@ def main(argv: list[str] | None = None) -> int:
     ra.add_argument("--batch", required=True, help="the batch the pseudonyms belong to")
     ra.add_argument("--template", required=True, help="the dossier template, its first 12 hex digits")
     ra.set_defaults(run=_rank_a)
+    rb = commands.add_parser("rank-b", help="arm B: one model ranks a dossier set in seeded groups with two anchors, "
+                                            "then merges the top (T7; paid calls to the provider)")
+    rb.add_argument("--cache", type=Path, default=Path("cache"))
+    rb.add_argument("--config", type=Path, required=True, help="the run file of arm B (config/arm-b-*.toml)")
+    rb.add_argument("--secrets", type=Path, help="the secret file with the [\"arm-b\"] key (default config/secrets.toml)")
+    rb.add_argument("--estimate", action="store_true", help="only the worst case of the run's cost, no call")
+    rb.set_defaults(run=_rank_b)
     fo = commands.add_parser("forum", help="the MCP connection to FORUM and FILES (T8)")
     fo_cmd = fo.add_subparsers(dest="action", required=True)
     si = fo_cmd.add_parser("sign-in", help="sign in once in the browser; the refresh token goes to the secret file")
