@@ -128,7 +128,9 @@ def main(src: Path, dst: Path) -> None:
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst / "export.json")
     criteria: list[str] = d["talkB"].get("criteria") or d["talkA"].get("criteria") or []
-    titles = {s["sectionId"]: s["title"] for t in ("planA", "planB") for s in d[t]["doc"]["sections"]}
+    # a run at one table only leaves the other without a document (its export holds FORUM's error instead)
+    tables = [t for t in ("A", "B") if "doc" in d["plan" + t]]
+    titles = {s["sectionId"]: s["title"] for t in tables for s in d["plan" + t]["doc"]["sections"]}
     block = next(b for b in d["snapshot"]["blocks"] if b["blockId"] == d["block"])
     stat, chosen = d["outcome"].get("stat") or {}, d["outcome"].get("chosen") or {}
     msgs = sorted(d["talkA"]["messages"] + d["talkB"]["messages"], key=lambda m: (int(m["ts"]), m.get("msgId", "")))
@@ -242,7 +244,7 @@ def main(src: Path, dst: Path) -> None:
     (dst / "scripts.md").write_text("\n".join(out), encoding="utf-8")
 
     # ---- revisions
-    for tab in ("A", "B"):
+    for tab in tables:
         vers = d["versions"][tab]
         items = sorted(vers.items(), key=lambda kv: int(kv[0])) if isinstance(vers, dict) else list(enumerate(vers, 1))
         out = [f"# Every version of table {tab}'s document", "",
@@ -282,7 +284,7 @@ def main(src: Path, dst: Path) -> None:
             "- [objections-and-ballots.md](objections-and-ballots.md): every objection and every ballot.",
             "- [comparison.md](comparison.md): the blind comparison and the final round.",
             "- [scripts.md](scripts.md): the scripts the models ran, with code and result.",
-            "- [revisions-table-A.md](revisions-table-A.md), [revisions-table-B.md](revisions-table-B.md): every version.",
+            "- " + ", ".join(f"[revisions-table-{t}.md](revisions-table-{t}.md)" for t in tables) + ": every version.",
             "- [result.md](result.md): the accepted document with FORUM's appendix.",
             "- [export.json](export.json): the export these files are generated from "
             "(`scripts/forum-review-record.py`).", ""]
