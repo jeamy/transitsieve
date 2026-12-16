@@ -1,0 +1,21 @@
+# T8 rehearsal on big (implementation plan T8, pilot plan "Rehearsal before a paid comparison"):
+# one linked task with the 20 real band sheets of kepler-5's development split in view mode, one billed run.
+# Arm A stands in for arm B (base = "A") until arm B exists.
+batch = "rehearsal-1"
+method = "kepler-5"
+dossier_batch = "dev-k5"
+template = "0f5b80c54dd3"
+base = "A"
+room = "transitsieve-t8-rehearsal-1"
+workspace = "jeamy"
+read_folder = "transitsieve-t8-rehearsal-1/input"
+project_folder = "transitsieve-t8-rehearsal-1/output"
+# the labels of the owner's own model access, exactly as FORUM shows them (forum_room_settings lists the allowed ones)
+models = ["google/gemini-4-neon", "openai/gpt-6.2-sol", "anthropic/claude-opus-5-5"]
+budget_usd = 10.0
+rounds = 1
+way = "parallel"
+band_first = 11
+band_last = 30
+lang = "en"
+wait_hours = 6.0

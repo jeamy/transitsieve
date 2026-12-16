@@ -385,20 +385,21 @@ class Batch:
     def _report(self, frozen: dict, task: str, run: dict) -> dict:
         ended = self._wait(run["runId"])
         spent = {k: ended.get(k) for k in ("runId", "phase", "usage", "models")}
+        # what the models asked to see is kept whatever the run gave: a failed run's views are part of its record
+        _, views = self.forum.pages("forum_task_images", {"room": self.cfg.room, "task": task}, items="views",
+                                    cursor_in="viewsCursor", cursor_out="viewsNext")
         try:
             head = self.forum.call("forum_result", {"room": self.cfg.room, "task": task})
         except ToolError as e:  # the run ended without a document (its budget spent, a failure): arm C's failure
-            return self._no_report(spent, f"the run ended without a document: {e}")
+            return self._no_report(spent, views, f"the run ended without a document: {e}")
         if head.get("which") not in ("result", "accepted"):  # neither the run's result nor a version the table took
-            return self._no_report(spent, f"the run gave no result (forum_result: {head.get('which')})",
-                                   head.get("table"), head.get("version"))
+            return self._no_report(spent, views, f"the run gave no result (forum_result: {head.get('which')})",
+                                   head.get("table"), head.get("version"), head.get("which"))
         table, version = head["table"], head["version"]
         _, sections = self.forum.pages("forum_result", {"room": self.cfg.room, "task": task, "table": table,
                                                         "version": version},
                                        items="sections", cursor_in="from")
         text = "\n\n".join(f"## {s['title']}\n\n{s['text']}" for s in sections) + "\n"
-        _, views = self.forum.pages("forum_task_images", {"room": self.cfg.room, "task": task}, items="views",
-                                    cursor_in="viewsCursor", cursor_out="viewsNext")
         by_id = {p["imageId"]: pid for pid, p in frozen["pictures"].items()}
         viewed = {by_id[i] for v in views if v.get("runId") == run["runId"] for i in v.get("views", []) if i in by_id}
         texts = {pid: self._input(f"{pid}.md") for pid in frozen["band"]}
@@ -408,8 +409,12 @@ class Batch:
         return {"which": head.get("which"), "table": table, "version": version, "sha256": sha256_text(text),
                 "run": spent, "views": views, "verdict": verdict.as_record()}
 
-    def _no_report(self, spent: dict, why: str, table: str | None = None, version: int | None = None) -> dict:
-        return {"which": None, "table": table, "version": version, "sha256": None, "run": spent, "views": [],
+    def _no_report(self, spent: dict, views: list, why: str, table: str | None = None, version: int | None = None,
+                   newest: str | None = None) -> dict:
+        """No report to check: arm C's failure. `newest` names what FORUM had instead (its newest version), which is
+        recorded and never checked or accepted."""
+        return {"which": None, "newest": newest, "table": table, "version": version, "sha256": None, "run": spent,
+                "views": views,
                 "verdict": verify.Verdict(ok=False, problems=[why]).as_record()}
 
     def _accept(self, task: str, report: dict) -> dict:

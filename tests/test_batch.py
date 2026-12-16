@@ -215,6 +215,12 @@ def test_newest_instead_of_a_result_falls_back(world):
     world["forum"].handle = newest
     assert world["batch"]().run()["fallback"] is True
     assert world["forum"].tasks["t1"]["accepted"] is None
+    # what the models looked at is kept for a failed run too, with what FORUM had instead of a result
+    rep = world["store"].get("JournalStep", "b1/report/outcome").payload
+    assert rep["newest"] == "newest" and rep["sha256"] is None
+    assert sum(v["runId"] == rep["run"]["runId"] for v in rep["views"]) == 2
+    from transitsieve.batch.run import replay
+    assert replay(world["cache"], "b1")["fallback"] is True
 
 
 def test_a_changed_batch_file_stops_the_resume(world, monkeypatch):
