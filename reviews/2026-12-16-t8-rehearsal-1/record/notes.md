@@ -58,3 +58,8 @@ instead of a result). The views of this run are in `export.json`.
   ok, 20 signals, no problem), including the cited-values check, although two models rejected it for depths read from
   the sheets ("roughly 35,000 ppm" for PNTBP-1, "roughly 4,000 ppm and 6,000 ppm" for FXLLX-1). The verifier misses
   such values: a gap to close before the pilot (values with a thousands separator, sentences that name the sheet).
+  Closed afterwards: the point of a file name (`PNTBP-1.jpg`) had ended the sentence, so the sentence with the value
+  named no signal, and a sentence under a signal's heading that did not name the signal again was held to no dossier
+  (most of the section Evidence). With both fixed, version 7 fails on exactly the three values the two models named
+  (FXLLX-1 4000 and 6000 ppm, PNTBP-1 35000 ppm); versions 3 to 5 also on sheet-read values of GWTHV-1 and WGPFK-1.
+  The brief now asks for what is read off a sheet in words, without a number and a unit.

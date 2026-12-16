@@ -16,8 +16,10 @@ with one line per band member: its rank and its pseudonym. The check:
   no pseudonym that is not in the band;
 - the report names no mission, catalogue or identifier (a narrower list than the dossier's, since a report may say
   "confirmed" or "control" in plain English; the patterns of identifiers and coordinates are the same);
-- a measurement cited with a unit in a sentence that names one band member only must be one that member's dossier
-  shows, written the same way (`391 ppm`, `26.323 d`, `3.60 h`, `2.6 σ`);
+- a measurement cited with a unit must be one the dossier of a member the sentence speaks of shows, written the same
+  way (`391 ppm`, `26.323 d`, `3.60 h`, `2.6 σ`): the members the sentence names and the member of the heading it
+  stands under (`#### 23. PNTBP-1`, a heading that names one member); a sentence that names no member under a heading
+  that names none or several is not held to a dossier. A value read off a sheet ("roughly 35,000 ppm") is in none;
 - and, recorded but not failing: which ranked members' sheets the models viewed in the run.
 
 A report that fails falls back to the base ranking and counts as a failure of arm C.
@@ -48,7 +50,9 @@ LEAKS = (
 )
 # a cited measurement: a number and one of the dossier's units
 CITED = re.compile(r"(?<![\w.])([+-]?\d[\d,]*(?:\.\d+)?)\s?(ppm|d|h|σ|mas)(?![\w])")
-SENTENCE = re.compile(r"(?:[^.\n]|\.(?=\d))+(?:\.|\n|$)")  # a decimal point ends no sentence
+# a point ends a sentence only before a space or the line's end: not a decimal point, not the one of `PNTBP-1.jpg`
+SENTENCE = re.compile(r"(?:[^.\n]|\.(?=\S))+(?:\.|\n|$)")
+HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
 
 
 @dataclass
@@ -109,15 +113,18 @@ def _shown(value: tuple[str, str], shown: set[tuple[str, str]]) -> bool:
 def cited_problems(report: str, dossiers: dict[str, str]) -> list[str]:
     body = BLOCK.sub("", report)
     shown = {pid: _values(text) for pid, text in dossiers.items()}
-    out = []
-    for sentence in SENTENCE.findall(body):
-        named = {p for p in PID.findall(sentence) if p in dossiers}
-        if len(named) != 1:
-            continue
-        pid = named.pop()
-        for value in _values(sentence):
-            if not _shown(value, shown[pid]):
-                out.append(f"{pid}: {value[0]} {value[1]} is not in its dossier")
+    out, under = [], None  # under: the member of the heading the line stands under
+    for line in body.splitlines():
+        if HEADING.match(line):
+            named = {p for p in PID.findall(line) if p in dossiers}
+            under = next(iter(named)) if len(named) == 1 else None
+        for sentence in SENTENCE.findall(line):
+            refs = {p for p in PID.findall(sentence) if p in dossiers} | ({under} if under else set())
+            if not refs:
+                continue
+            for value in sorted(_values(sentence)):
+                if not any(_shown(value, shown[p]) for p in refs):
+                    out.append(f"{'/'.join(sorted(refs))}: {value[0]} {value[1]} is not in its dossier")
     return out
 
 

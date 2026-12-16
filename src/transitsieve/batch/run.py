@@ -116,8 +116,10 @@ def brief(cfg: BatchConfig, band: list[str]) -> str:
         f"{last}, each signal once, the most likely first:\n\n```transit-ranking\n{first} {band[0]}\n{first + 1} "
         f"{band[1]}\n…\n```",
         "Where a sentence cites a measurement of one signal, write it as that signal's dossier shows it, with its unit "
-        "(for example `391 ppm`, `26.323 d`, `3.60 h`, `2.6 σ`). Do not name or guess a star, a catalogue, a survey or "
-        "a mission.",
+        "(for example `391 ppm`, `26.323 d`, `3.60 h`, `2.6 σ`). This holds in every section, also where a signal's "
+        "heading names it and the sentence does not. What you read off a sheet, describe in words without a number "
+        "and a unit (\"deeper than the fitted box\", not \"roughly 35,000 ppm\"): a value no dossier shows fails "
+        "the check of the report. Do not name or guess a star, a catalogue, a survey or a mission.",
     ])
 
 
@@ -126,7 +128,8 @@ CRITERIA = [
     "contiguous ranks from the first to the last rank of the band.",
     "Each signal's place is argued from its dossier and its sheet: the transit evidence and the competing "
     "explanations.",
-    "Every measurement cited for a signal is one its dossier shows, with its unit.",
+    "Every measurement cited for a signal is one its dossier shows, with its unit; what is read off a sheet is "
+    "described in words, without a number and a unit.",
     "The document names no star, catalogue, survey or mission and guesses none.",
     "Each signal has the next observation that would decide between the explanations.",
 ]

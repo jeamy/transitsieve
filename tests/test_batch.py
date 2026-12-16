@@ -172,6 +172,19 @@ def test_the_check_of_a_report():
     assert not verify.verify(good + "\n" + good, band, 11, dossiers).ok
     # a sentence naming both signals is not held to one dossier
     assert verify.verify(good + "\nBBBBB-1 and CCCCC-2 differ: 391 ppm against 100 ppm.", band, 11, dossiers).ok
+    # a value read off a sheet: the file name's point ends no sentence, so the sentence still names its signal
+    assert verify.cited_problems("The dossier gives `391 ± 30 ppm` (`BBBBB-1.md`), while `BBBBB-1.jpg` shows a dip "
+                                 "reaching roughly 35,000 ppm.", dossiers) == ["BBBBB-1: 35000 ppm is not in its dossier"]
+    # under a heading that names one signal, a sentence that names none is held to that signal's dossier
+    section = "#### 12. BBBBB-1\n- The dip of `391 ppm` lasts `26.32 d`.\n- The sheet shows depths of about 4000 ppm.\n"
+    assert verify.cited_problems(section, dossiers) == ["BBBBB-1: 4000 ppm is not in its dossier"]
+    # a sentence there that names another signal may cite either one's values
+    assert verify.cited_problems("#### 12. BBBBB-1\nBelow CCCCC-2 because of its 391 ppm against 100 ppm.\n",
+                                 dossiers) == []
+    # a heading that names none or several signals holds the sentences under it to none
+    assert verify.cited_problems(section + "### Open decisions\nA threshold of 1,000 ppm.\n", dossiers) == [
+        "BBBBB-1: 4000 ppm is not in its dossier"]
+    assert not verify.verify(good + "\n" + section, band, 11, dossiers).ok
 
 
 def test_replay_rebuilds_the_ranking_and_notices_a_changed_report(world):
