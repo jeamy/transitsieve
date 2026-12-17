@@ -92,11 +92,14 @@ class Bridge:
         self.close()
 
 
-def provision(store: Path, *, max_space_mib: int = 512, max_doc_mib: int = 640, node: str = "node") -> dict:
-    """Raises a store file's limits host-side; its server must be stopped (the store's owner lock refuses otherwise)."""
+def provision(store: Path, *, max_space_mib: int = 512, max_doc_mib: int = 640, max_claim_mib: int = 256,
+              claim_result_s: int = 600, node: str = "node") -> dict:
+    """Sets a store file's limits host-side (bridge.ts, `provision`, says why each); its server must be stopped (the
+    store's owner lock refuses otherwise)."""
     out = subprocess.run([node, "--experimental-strip-types", "--no-warnings", str(REPO / "bridge" / "bridge.ts"),
-                          "provision", "--store", str(store), "--max-space-mib", str(max_space_mib),
-                          "--max-doc-mib", str(max_doc_mib)], cwd=REPO / "bridge", capture_output=True, text=True)
+                          "provision", "--store", str(Path(store).resolve()), "--max-space-mib", str(max_space_mib),
+                          "--max-doc-mib", str(max_doc_mib), "--max-claim-mib", str(max_claim_mib),
+                          "--claim-result-s", str(claim_result_s)], cwd=REPO / "bridge", capture_output=True, text=True)
     if out.returncode:
         raise BridgeError("Provision", out.stderr.strip()[-500:])
     return json.loads(out.stdout.strip().splitlines()[-1])
@@ -155,14 +158,7 @@ class SpaceRecords:
 
     def put_record(self, rec: Record) -> str:
         """Writes a record as it is (an import keeps its `written`); "written", "exists" or a DigestConflict."""
-        if not NAME.match(rec.type):
-            raise ValueError(f"not a record type: {rec.type!r}")
-        if not rec.key or "\n" in rec.key:
-            raise ValueError("a key is a non-empty single line")
-        if digest(rec.payload) != rec.sha256:
-            raise ValueError(f"{rec.type} {rec.key!r}: the payload does not match its sha256")
-        body = {"schema": rec.schema, "payload": self._spill(rec), "provenance": rec.provenance, "written": rec.written}
-        fields = {"key": rec.key, "sha256": rec.sha256, "record": canonical(body).decode()}
+        fields = self._fields(rec)
         try:
             self.bridge.call("write", type=rec.type, fields=fields, unique=["key"])
             return "written"
@@ -175,6 +171,22 @@ class SpaceRecords:
         if held["sha256"] != rec.sha256:
             raise DigestConflict(f"{rec.type} {rec.key!r} holds {held['sha256'][:12]}…, not {rec.sha256[:12]}…")
         return "exists"
+
+    def put_records(self, recs):
+        """`put_record` for each record, yielding each outcome in order. Not batched in transactions: a phi-spaces
+        transaction is durable, so each of its steps is a commit with an fsync of its own and a batch saves none."""
+        for rec in recs:
+            yield self.put_record(rec)
+
+    def _fields(self, rec: Record) -> dict:
+        if not NAME.match(rec.type):
+            raise ValueError(f"not a record type: {rec.type!r}")
+        if not rec.key or "\n" in rec.key:
+            raise ValueError("a key is a non-empty single line")
+        if digest(rec.payload) != rec.sha256:
+            raise ValueError(f"{rec.type} {rec.key!r}: the payload does not match its sha256")
+        body = {"schema": rec.schema, "payload": self._spill(rec), "provenance": rec.provenance, "written": rec.written}
+        return {"key": rec.key, "sha256": rec.sha256, "record": canonical(body).decode()}
 
     def _spill(self, rec: Record) -> Any:
         payload = rec.payload

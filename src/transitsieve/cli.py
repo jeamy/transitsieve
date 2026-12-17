@@ -145,6 +145,38 @@ def _batch(a: argparse.Namespace) -> int:
     return 0
 
 
+def _spaces(args) -> int:
+    """T11: the learning and the evaluator Space of a cache (records/space_import.py)."""
+    from . import limits
+    import signal
+
+    from .records import space_import as si
+
+    # a TERM ends the command through its `with` blocks: the throttle resumes the server and the bridge it may have
+    # stopped, and both are stopped; killed otherwise, a server left stopped by SIGSTOP would hold its store's lock
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    limits.pin()
+    out: dict = {}
+    for role in si.iter_roles(args.space):
+        lay = si.layout(args.cache, role, args.root)
+        if args.action == "provision":
+            from .records.spaces import provision
+            out[role] = provision(lay.store, max_space_mib=args.max_space_mib, max_doc_mib=args.max_doc_mib)
+            continue
+        if args.action == "recover" and role != "learning":
+            continue
+        with si.Open(lay, max_space_mib=args.max_space_mib, max_doc_mib=args.max_doc_mib) as recs:
+            if args.action == "import":
+                done = si.import_all(args.cache, role, recs, log=lambda m: print(m, file=sys.stderr, flush=True))
+                out[role] = {"imported": done}
+            elif args.action == "verify":
+                out[role] = {"verified": si.verify_all(args.cache, role, recs)}
+            else:
+                out[role] = si.recover(recs)
+    print(json.dumps(out))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="transitsieve", description="A calibrated exoplanet transit search.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -247,6 +279,17 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--cache", type=Path, default=Path("cache"))
     ba.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
     ba.set_defaults(run=_batch)
+    sp = commands.add_parser("spaces", help="the learning and the evaluator Space: import, verify, recover (T11)")
+    sp.add_argument("action", choices=("provision", "import", "verify", "recover"),
+                    help="raise a new store's limits (server stopped); import the JSON Lines records (repeatable); "
+                         "check every key and digest after a fresh start; read the active method and its cases "
+                         "from the learning Space alone")
+    sp.add_argument("--space", choices=("learning", "evaluator", "both"), default="both")
+    sp.add_argument("--cache", type=Path, default=Path("cache"))
+    sp.add_argument("--root", type=Path, help="the stores' directory (default TRANSITSIEVE_SPACES, else cache/spaces)")
+    sp.add_argument("--max-space-mib", type=int, default=512)
+    sp.add_argument("--max-doc-mib", type=int, default=640)
+    sp.set_defaults(run=_spaces)
     args = parser.parse_args(argv)
     return args.run(args)
 

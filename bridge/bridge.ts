@@ -18,8 +18,11 @@
 // `RemoteSpace` gives each mutation a request id and repeats it with the same identity on a lost answer, so a retry
 // inside one bridge never writes twice; across restarts the records' unique keys do the same (records/spaces.py).
 //
-// `provision`: raises a store file's `maxSpaceBytes` and `maxDocBytes` host-side, with its server stopped (the service
-// has no setLimits method). It prints the limits it left.
+// `provision`: sets a store file's limits host-side, with its server stopped (the service has no setLimits method):
+// `maxSpaceBytes` and `maxDocBytes` raised for the records; `claimResultMs` cut to 10 minutes and `maxClaimBytes`
+// raised, because every request keeps its claim with its result (a read's whole entry) for `claimResultMs` (24 hours
+// by default), which a bulk import fills within an hour. The bridge never repeats a request minutes later. It prints
+// the limits it left.
 import { createInterface } from "node:readline";
 import { BACKGROUND_CONTEXT, connectSpace, FOREVER, PhiSpaces } from "phi-spaces";
 import { openSqliteHost } from "phi-spaces/store/sqlite";
@@ -38,8 +41,13 @@ async function provision(): Promise<void> {
 	const host = await openSqliteHost(store);
 	try {
 		const space = new PhiSpaces(host, BACKGROUND_CONTEXT);
-		const l = await space.setLimits({ maxSpaceBytes: mib("--max-space-mib", 512), maxDocBytes: mib("--max-doc-mib", 640) });
-		process.stdout.write(JSON.stringify({ store, maxSpaceBytes: l.maxSpaceBytes, maxDocBytes: l.maxDocBytes, maxEntryBytes: l.maxEntryBytes, maxCommitBytes: l.maxCommitBytes }) + "\n");
+		const l = await space.setLimits({
+			maxSpaceBytes: mib("--max-space-mib", 512),
+			maxDocBytes: mib("--max-doc-mib", 640),
+			maxClaimBytes: mib("--max-claim-mib", 256),
+			claimResultMs: Math.floor(Number(arg("--claim-result-s") ?? 600) * 1000),
+		});
+		process.stdout.write(JSON.stringify({ store, maxSpaceBytes: l.maxSpaceBytes, maxDocBytes: l.maxDocBytes, maxClaimBytes: l.maxClaimBytes, claimResultMs: l.claimResultMs, maxEntryBytes: l.maxEntryBytes, maxCommitBytes: l.maxCommitBytes }) + "\n");
 	} finally {
 		await host.close(BACKGROUND_CONTEXT);
 	}

@@ -128,3 +128,53 @@ def test_provisioning_raises_the_limits_of_a_stopped_store(tmp_path):
             provision(tmp_path / "e.sqlite")  # the running server holds the store's owner lock
     finally:
         srv.stop()
+
+
+def test_a_cache_goes_into_its_two_spaces_and_a_fresh_worker_recovers_the_method(tmp_path):
+    from transitsieve.records import space_import as si
+    from transitsieve.records.sealed import SealedLedger
+
+    cache = tmp_path / "cache"
+    pub = RecordStore(cache / "records")
+    pub.put("MethodVersion", "kepler-5", {"name": "kepler-5", "sha256": "ab", "config": {"sde": 7.0}})
+    pub.put("ReviewAssent", "kepler-5", {"commit": "c", "method": {"name": "kepler-5"}})
+    for i in range(3):
+        pub.put("Signal", f"kepler-5/{100 + i}/dr25/1", {"sde": 12.0, "single_events": list(range(9000))})
+    pub.put("Signal", "kepler-4/100/dr25/1", {"sde": 9.0})
+    pub.put("ManifestItem", "m/1", {"path": "x"})
+    pub.put("SplitAssignment", "100", {"split": "public"})
+    SealedLedger(cache / "sealed").put("SplitAssignment", "phase1/100", {"split": "sealed"})
+
+    for _ in range(2):  # repeatable
+        for role in si.ROLES:
+            with si.Open(si.layout(cache, role)) as recs:
+                si.import_all(cache, role, recs, log=lambda m: None)
+    assert oct((cache / "spaces" / "evaluator").stat().st_mode & 0o777) == "0o700"
+    with si.Open(si.layout(cache, "evaluator")) as recs:  # a fresh start
+        assert si.verify_all(cache, "evaluator", recs) == {"SealedSplitAssignment": 1, "ManifestItem": 1,
+                                                           "SplitAssignment": 1}
+        assert recs.count("Signal") == 0
+    with si.Open(si.layout(cache, "learning")) as recs:
+        assert si.verify_all(cache, "learning", recs)["Signal"] == 4
+        assert recs.count("SealedSplitAssignment") == 0
+        assert si.recover(recs) == {"method": "kepler-5", "method_sha256": "ab", "cases": 3, "stars": 3}
+
+    pub.put("Mystery", "k", {})
+    with pytest.raises(ValueError, match="assigned to no Space"):
+        si.sources(cache, "learning")
+
+
+def test_many_records_are_written_and_held_keys_are_exists(space):
+    from transitsieve.records.store import Record, digest
+
+    _, _, recs = space
+    def rec(i, v=None):
+        p = {"i": i, "v": v if v is not None else i * 1.0}
+        return Record("PoolScore", f"p/{i}", 1, digest(p), p, {}, 1.0)
+
+    assert list(recs.put_records(rec(i) for i in range(0, 300))) == ["written"] * 300
+    out = list(recs.put_records(rec(i) for i in range(250, 400)))
+    assert out == ["exists"] * 50 + ["written"] * 100
+    assert recs.count("PoolScore") == 400 and recs.get("PoolScore", "p/7").payload == {"i": 7, "v": 7.0}
+    with pytest.raises(DigestConflict):
+        list(recs.put_records([rec(5, v=-1.0)]))
