@@ -29,7 +29,7 @@ from .store import RecordStore
 LEARNING = ["MethodVersion", "MethodCost", "Environment", "ReviewAssent", "Evaluation", "StarAnalysis", "QualityCut",
             "Signal", "ControlItem", "Dossier", "PoolScore", "Sample", "FetchPlan"]
 EVALUATOR = ["ManifestItem", "Ranking", "ArmBPlan", "ArmBGroup", "ArmBCall", "ArmBMerge", "ArmBUnusable", "JournalStep",
-             "Preregistration", "SplitAssignment"]
+             "Preregistration", "SplitAssignment", "Phase2Draw"]
 SEALED_PREFIX = "Sealed"
 ROLES = ("learning", "evaluator")
 ACTIVE = "ActiveMethod"
