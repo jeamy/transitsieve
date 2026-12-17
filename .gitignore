@@ -9,3 +9,4 @@ runs/
 sealed/
 secrets*
 !config/secrets.template.toml
+bridge/node_modules/

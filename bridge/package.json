@@ -1,0 +1,9 @@
+{
+  "name": "transitsieve-bridge",
+  "private": true,
+  "type": "module",
+  "description": "The companion that connects transitsieve's records to phi-spaces (implementation plan T11)",
+  "dependencies": {
+    "phi-spaces": "file:../../phi-spaces/spaces"
+  }
+}

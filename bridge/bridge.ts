@@ -1,0 +1,93 @@
+// The bridge between transitsieve's Python side and a phi-space (implementation plan T11; pilot plan, "Storage on a
+// single host"): a companion process that speaks newline-delimited JSON-RPC on stdin and stdout and holds one
+// `RemoteSpace` connection to a phi-spaces standalone service.
+//
+//   node --experimental-strip-types bridge/bridge.ts serve --space unix:/path/learning.sock
+//   node --experimental-strip-types bridge/bridge.ts provision --store FILE [--max-space-mib N] [--max-doc-mib N]
+//
+// `serve`: one request a line, `{"id": n, "method": m, "params": {...}}`, one answer a line, `{"id": n, "result": r}`
+// or `{"id": n, "error": {"code", "message"}}`, in the order asked. Methods:
+//   hello                                        the service's hello (its Space and principal)
+//   write  {type, fields, unique?, txn?}         an entry that never expires; `unique` names its key fields
+//   read   {template, waitMs?, txn?}             the entry, or null
+//   take   {template, waitMs?, txn?}             the entry taken, or null
+//   page   {template, after?, maxBytes?, limit?, txn?}  one page: {items, next}; limit caps the whole listing, not the page
+//   count  {template, txn?}                      how many match
+//   begin  {leaseMs}  commit {txn}  abort {txn}  a transaction
+//   limits                                       the Space's stats (bytes, entries) and its effective limits
+// `RemoteSpace` gives each mutation a request id and repeats it with the same identity on a lost answer, so a retry
+// inside one bridge never writes twice; across restarts the records' unique keys do the same (records/spaces.py).
+//
+// `provision`: raises a store file's `maxSpaceBytes` and `maxDocBytes` host-side, with its server stopped (the service
+// has no setLimits method). It prints the limits it left.
+import { createInterface } from "node:readline";
+import { BACKGROUND_CONTEXT, connectSpace, FOREVER, PhiSpaces } from "phi-spaces";
+import { openSqliteHost } from "phi-spaces/store/sqlite";
+
+type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+
+const arg = (name: string): string | undefined => {
+	const i = process.argv.indexOf(name);
+	return i >= 0 ? process.argv[i + 1] : undefined;
+};
+
+async function provision(): Promise<void> {
+	const store = arg("--store");
+	if (!store) throw new Error("provision needs --store FILE");
+	const mib = (name: string, dflt: number) => Math.floor(Number(arg(name) ?? dflt) * 1024 * 1024);
+	const host = await openSqliteHost(store);
+	try {
+		const space = new PhiSpaces(host, BACKGROUND_CONTEXT);
+		const l = await space.setLimits({ maxSpaceBytes: mib("--max-space-mib", 512), maxDocBytes: mib("--max-doc-mib", 640) });
+		process.stdout.write(JSON.stringify({ store, maxSpaceBytes: l.maxSpaceBytes, maxDocBytes: l.maxDocBytes, maxEntryBytes: l.maxEntryBytes, maxCommitBytes: l.maxCommitBytes }) + "\n");
+	} finally {
+		await host.close(BACKGROUND_CONTEXT);
+	}
+}
+
+async function serve(): Promise<void> {
+	const spec = arg("--space");
+	if (!spec) throw new Error("serve needs --space unix:/path|tcp:host:port");
+	const { space, close } = connectSpace(spec, { callTimeoutMs: 60_000 });
+	const out = (o: unknown) => process.stdout.write(JSON.stringify(o) + "\n");
+	const methods: Record<string, (p: any) => Promise<unknown>> = {
+		hello: async () => space.info(),
+		write: async (p) => {
+			const lease = await space.write({ type: String(p.type), fields: p.fields as never }, p.txn ?? null, FOREVER, p.unique ? { unique: p.unique } as never : {});
+			return { id: lease.id };
+		},
+		read: async (p) => (await space.read(p.template ?? null, Number(p.waitMs ?? 0), { txn: p.txn ?? null } as never)) ?? null,
+		take: async (p) => (await space.take(p.template ?? null, Number(p.waitMs ?? 0), { txn: p.txn ?? null } as never)) ?? null,
+		page: async (p) => {
+			const pg = await space.readPage(p.template ?? null, { after: p.after ?? null, txn: p.txn ?? null, ...(p.limit ? { limit: Number(p.limit) } : {}), ...(p.maxBytes ? { maxBytes: Number(p.maxBytes) } : {}) });
+			return { items: pg.items, next: pg.next };
+		},
+		count: async (p) => space.count(p.template ?? null, p.txn ?? null),
+		begin: async (p) => (await space.createTransaction(Number(p.leaseMs ?? 60_000))).id,
+		commit: async (p) => { await space.commit(String(p.txn)); return true; },
+		abort: async (p) => { await space.abort(String(p.txn)); return true; },
+		limits: async () => space.stats(),
+	};
+	const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+	// one request after the other: the Python side waits for each answer, and order keeps a transaction's steps in line
+	for await (const line of rl) {
+		if (!line.trim()) continue;
+		let id: Json = null;
+		try {
+			const req = JSON.parse(line) as { id: Json; method: string; params?: unknown };
+			id = req.id;
+			const fn = methods[req.method];
+			if (!fn) throw Object.assign(new Error(`no method ${req.method}`), { code: "NoMethod" });
+			out({ id, result: (await fn(req.params ?? {})) ?? null });
+		} catch (e) {
+			// a RemoteError carries the service's code; the classes it rebuilds (UniqueConflict, …) carry their name
+			const err = e as { code?: string; message?: string; constructor?: { name?: string } };
+			out({ id, error: { code: err.code ?? err.constructor?.name ?? "Error", message: String(err.message ?? e) } });
+		}
+	}
+	close();
+}
+
+const cmd = process.argv[2];
+(cmd === "provision" ? provision() : cmd === "serve" ? serve() : Promise.reject(new Error("usage: bridge.ts serve --space SPEC | provision --store FILE")))
+	.catch((e) => { process.stderr.write(`[bridge] ${(e as Error).message}\n`); process.exit(1); });
