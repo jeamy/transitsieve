@@ -57,5 +57,5 @@ The signing commit 59a6e2b (2026-12-17 21:07 UTC) recorded only the rename of `2
 `2026-12-17.md`; the signed text (title, status paragraph, "Review and signature") stayed uncommitted in the working
 tree. The `Preregistration` record `phase2` written at the signing holds that text's SHA-256
 `f30956c30a9b1509efee40e9f3a3195c366e0f399cef97212f1a856ddfb6f5aa` (the commit at 59a6e2b holds the draft's,
-`4c5c9b57…`). The file was not edited after the signing: on 2026-12-17 22:5x UTC its SHA-256 still matched the record,
+`4c5c9b57…`). The file was not edited after the signing: on 2026-12-17 22:50 UTC its SHA-256 still matched the record,
 and it was committed unchanged then, with this log entry. Found when committing batch p2-1.
