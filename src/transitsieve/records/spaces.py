@@ -172,11 +172,56 @@ class SpaceRecords:
             raise DigestConflict(f"{rec.type} {rec.key!r} holds {held['sha256'][:12]}…, not {rec.sha256[:12]}…")
         return "exists"
 
-    def put_records(self, recs):
-        """`put_record` for each record, yielding each outcome in order. Not batched in transactions: a phi-spaces
-        transaction is durable, so each of its steps is a commit with an fsync of its own and a batch saves none."""
+    def put_records(self, recs, *, batch_bytes: int = 80 * 1024, batch_count: int = 64):
+        """Many records, written in batches with the Space's `batch`: one commit for each, all of it or none. A
+        Space's commit does work over all its entries, so one commit a record makes a large import quadratic
+        (2026-12-17: 8 records a second at 25,000 entries). A batch has at most 64 steps and `batch_bytes` of fields:
+        a write costs the commit budget (192 KiB) its entry and its event, about twice its fields. When a key of the
+        batch is held, the batch is refused whole; then one batch reads every key, a held one is "exists" (or a
+        DigestConflict) as with `put_record`, and the rest is written again. Yields each record's outcome in order."""
+        batch: list[tuple[Record, dict]] = []
+        size = 0
         for rec in recs:
-            yield self.put_record(rec)
+            fields = self._fields(rec)
+            n = len(json.dumps(fields, separators=(",", ":"), ensure_ascii=False).encode()) + 256
+            if batch and (size + n > batch_bytes or len(batch) >= batch_count):
+                yield from self._put_batch(batch)
+                batch, size = [], 0
+            batch.append((rec, fields))
+            size += n
+        if batch:
+            yield from self._put_batch(batch)
+
+    def _put_batch(self, batch: list[tuple[Record, dict]]) -> list[str]:
+        out: dict[int, str] = {}
+        todo = list(range(len(batch)))
+        for _ in range(3):  # a key held between the read and the write again: read once more
+            try:
+                self.bridge.call("batch", ops=[{"op": "write", "type": batch[i][0].type, "fields": batch[i][1],
+                                                "unique": ["key"]} for i in todo])
+                out.update({i: "written" for i in todo})
+                return [out[i] for i in range(len(batch))]
+            except BridgeError as e:
+                if e.code != "UniqueConflict":
+                    raise
+            held = self.bridge.call("batch", ops=[{"op": "read", "template": {"type": batch[i][0].type,
+                                                                            "fields": {"key": batch[i][0].key}}}
+                                                  for i in todo])
+            rest = []
+            for i, got in zip(todo, held):
+                rec = batch[i][0]
+                entry = got.get("entry") if got else None
+                if entry is None:
+                    rest.append(i)
+                elif entry["fields"]["sha256"] != rec.sha256:
+                    raise DigestConflict(f"{rec.type} {rec.key!r} holds {entry['fields']['sha256'][:12]}…, "
+                                         f"not {rec.sha256[:12]}…")
+                else:
+                    out[i] = "exists"
+            todo = rest
+            if not todo:
+                return [out[i] for i in range(len(batch))]
+        raise BridgeError("UniqueConflict", "keys of a batch kept appearing between its read and its write")
 
     def _fields(self, rec: Record) -> dict:
         if not NAME.match(rec.type):
