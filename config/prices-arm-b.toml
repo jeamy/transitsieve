@@ -11,3 +11,21 @@ usd_per_mtok_out = 0.5
 image_tokens_max = 1700
 source = "pi-ai 1.10.0 catalog (anthropic.json, below 100,000 input tokens a request), the catalog FORUM prices with"
 as_of = "2026-12-17"
+
+[[price]]
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+usd_per_mtok_in = 2.0
+usd_per_mtok_out = 10.0
+image_tokens_max = 1700
+source = "pi-ai 1.10.0 catalog (anthropic.json), the catalog FORUM prices with"
+as_of = "2026-12-17"
+
+[[price]]
+provider = "anthropic"
+model = "claude-opus-5-5"
+usd_per_mtok_in = 4.0
+usd_per_mtok_out = 20.0
+image_tokens_max = 1700
+source = "pi-ai 1.10.0 catalog (anthropic.json), the catalog FORUM prices with"
+as_of = "2026-12-17"

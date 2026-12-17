@@ -205,6 +205,19 @@ def test_a_sample_of_the_dossiers_is_the_pool(world):
         world["config"](pool_sample=199)
 
 
+def test_a_run_of_another_model_sees_what_the_first_saw(world):
+    b.ArmB(world["config"](), world["cache"], Fake(world["truth"]), log=quiet).run()
+    cfg = world["config"](seed_run='"t1"')
+    other = b.RunConfig(**{**cfg.__dict__, "run": "t1-other"})
+    out = b.ArmB(other, world["cache"], Fake(world["truth"]), log=quiet).run()
+    store = RecordStore(world["cache"] / "records")
+    assert out["ranking"] == "B/m5/dev/abc/t1-other" and store.get("Ranking", "B/m5/dev/abc") is not None
+    first, second = (store.get("ArmBPlan", k).payload for k in ("B/t1", "B/t1-other"))
+    assert first["groups"] == second["groups"] and first["pool_digest"] == second["pool_digest"]
+    shown = {r.payload["run"]: r.payload["shown"] for r in store.records("ArmBGroup") if r.payload["group"] == 0}
+    assert shown["t1"] == shown["t1-other"]
+
+
 def test_an_answer_fetched_again_after_a_crash_is_booked_once(world, monkeypatch):
     fake = Fake(world["truth"])
     arm = b.ArmB(world["config"](), world["cache"], fake, log=quiet)

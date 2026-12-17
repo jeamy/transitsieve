@@ -99,6 +99,18 @@ class RunConfig:
     dossier_text: bool = False
     pool_sample: int = POOL_MAX
     task: str = ""  # the task's name in the room; unset: "arm B <run>"
+    # the run whose seed streams draw the pool, the groups and the order shown (unset: this run), so runs of other
+    # models can see exactly what another run saw; such a run's ranking is keyed with its own name
+    seed_run: str = ""
+
+    @property
+    def seeds(self) -> str:
+        return self.seed_run or self.run
+
+    @property
+    def ranking_key(self) -> str:
+        base = f"B/{self.method}/{self.dossier_batch}/{self.template}"
+        return base if not self.seed_run or self.seed_run == self.run else f"{base}/{self.run}"
 
     @property
     def task_name(self) -> str:
@@ -114,7 +126,7 @@ class RunConfig:
                         template=doc["template"], master_seed=int(master), provider=doc["provider"],
                         model=doc["model"], cap_usd=float(doc["cap_usd"]), room=doc["room"],
                         prices=here / doc["prices"], task=str(doc.get("task", "")),
-                        pool_sample=int(doc.get("pool_sample", POOL_MAX)),
+                        pool_sample=int(doc.get("pool_sample", POOL_MAX)), seed_run=str(doc.get("seed_run", "")),
                         anchor_high=Path(doc["anchors"]["high"]), anchor_low=Path(doc["anchors"]["low"]),
                         group_size=int(doc.get("group_size", 20)), merge_size=int(doc.get("merge_size", 40)),
                         max_tokens=int(doc.get("max_tokens", 4000)), dossier_text=bool(doc.get("dossier_text", False)))
@@ -311,7 +323,7 @@ class ArmB:
         return pids
 
     def pool(self) -> list[str]:
-        return sample_of(self.dossiers(), self.cfg.master_seed, self.cfg.run, self.cfg.pool_sample)
+        return sample_of(self.dossiers(), self.cfg.master_seed, self.cfg.seeds, self.cfg.pool_sample)
 
     def signal(self, pid: str) -> Signal:
         return read_signal(self.dir / f"{pid}.md", self.cfg.dossier_text)
@@ -326,21 +338,21 @@ class ArmB:
         """The groups, fixed in an `ArmBPlan` record on the first start: a later start with another pool, seed or
         anchors stops on a DigestConflict instead of mixing two plans."""
         cfg, every = self.cfg, self.dossiers()
-        pool = sample_of(every, cfg.master_seed, cfg.run, cfg.pool_sample)
+        pool = sample_of(every, cfg.master_seed, cfg.seeds, cfg.pool_sample)
         hi, lo = self.anchors()
         if {hi.pid, lo.pid} & set(every):
             raise ArmBError("an anchor is among the batch's dossiers")
-        name = f"arm-b/{cfg.run}/groups"
+        name = f"arm-b/{cfg.seeds}/groups"
         payload = {"run": cfg.run, "method": cfg.method, "batch": cfg.dossier_batch, "template": cfg.template,
                    "provider": cfg.provider, "model": cfg.model, "dossier_text": cfg.dossier_text,
                    "group_size": cfg.group_size, "merge_size": cfg.merge_size, "max_tokens": cfg.max_tokens,
                    "price": self.ledger.price.as_record(), "access": self.access, "room": cfg.room,
                    "task": cfg.task_name, "dossiers": len(every), "dossiers_digest": digest(every),
-                   "pool_sample": cfg.pool_sample, "pool_stream": f"arm-b/{cfg.run}/pool",
+                   "pool_sample": cfg.pool_sample, "pool_stream": f"arm-b/{cfg.seeds}/pool",
                    "seed_stream": name, "seed_entropy": str(stream_entropy(cfg.master_seed, name)),
                    "anchors": {"high": hi.pid, "low": lo.pid,
                                "sha256": {s.pid: hashlib.sha256(s.jpeg).hexdigest() for s in (hi, lo)}},
-                   "pool_digest": digest(pool), "groups": groups_of(pool, cfg.master_seed, cfg.run, cfg.group_size)}
+                   "pool_digest": digest(pool), "groups": groups_of(pool, cfg.master_seed, cfg.seeds, cfg.group_size)}
         self.store.put("ArmBPlan", f"B/{cfg.run}", payload)
         return payload
 
@@ -383,7 +395,7 @@ class ArmB:
             key = f"B/{cfg.run}/group/{g:04d}"
             rec = self.store.get("ArmBGroup", key)
             if rec is None:
-                order = shown_order(members, [hi.pid, lo.pid], cfg.master_seed, cfg.run, g)
+                order = shown_order(members, [hi.pid, lo.pid], cfg.master_seed, cfg.seeds, g)
                 sigs = {hi.pid: hi, lo.pid: lo} | {p: self.signal(p) for p in members}
                 shown = [sigs[p] for p in order]
 
@@ -418,8 +430,8 @@ class ArmB:
                    "plan_digest": digest(plan),
                    "scores_digest": digest({p: round(v, 9) for p, v in sorted(calibrated.items())}),
                    "spent_usd": round(self.ledger.spent, 6), "calls": len(self.ledger.calls), "order": order}
-        status = self.store.put(TYPE, f"B/{cfg.method}/{cfg.dossier_batch}/{cfg.template}", payload)
-        return {"ranking": f"B/{cfg.method}/{cfg.dossier_batch}/{cfg.template}", "candidates": len(order),
+        status = self.store.put(TYPE, cfg.ranking_key, payload)
+        return {"ranking": cfg.ranking_key, "candidates": len(order),
                 "calls": len(self.ledger.calls), "spent_usd": round(self.ledger.spent, 4), "record": status}
 
     def estimate(self) -> dict[str, Any]:
@@ -427,7 +439,7 @@ class ArmB:
         against the connection's daily cap (each call's worst case in whole cents, at least one)."""
         cfg, pool = self.cfg, self.pool()
         hi, lo = self.anchors()
-        groups = groups_of(pool, cfg.master_seed, cfg.run, cfg.group_size)
+        groups = groups_of(pool, cfg.master_seed, cfg.seeds, cfg.group_size)
         usd_per_m = float(self.described.get("usdPerM") or blended(self.ledger.price))
         worst = forum = 0.0
         prompts = [group_prompt([hi, lo] + [Signal(p, b"") for p in members], hi.pid, lo.pid) for members in groups]
