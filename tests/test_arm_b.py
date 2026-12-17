@@ -4,6 +4,7 @@ model against a fake FORUM over MCP (the task, the pictures, the marks of their 
 whole run through it."""
 
 import json
+from pathlib import Path
 import re
 
 import httpx
@@ -285,6 +286,21 @@ def test_the_price_table_needs_its_source(tmp_path):
                  'image_tokens_max = 100\n')
     with pytest.raises(ValueError, match="source"):
         read_prices(p, "openai", "x")
+
+
+def test_the_ledger_prices_the_prompt_cache_as_the_provider_bills_it():
+    prices = Path(__file__).resolve().parents[1] / "config" / "prices-arm-b.toml"
+    opus = read_prices(prices, "anthropic", "claude-opus-5-5")
+    # FORUM's costUsd of an Opus 5.5 group of dev-k5-1-opus: a cache write of 35,671 tokens, 4 plain, 625 out
+    write = {"input": 4, "cacheWrite": 35671, "cacheRead": 0, "output": 625}
+    assert opus.cost_of(write, 35675, 625) == pytest.approx(0.190871, abs=1e-6)
+    sonnet = read_prices(prices, "anthropic", "claude-sonnet-5-5")
+    read = {"input": 4, "cacheWrite": 0, "cacheRead": 35671, "output": 538}
+    assert sonnet.cost_of(read, 35675, 538) == pytest.approx(0.0089551, abs=1e-6)
+    assert opus.cost_of({}, 1000, 10) == pytest.approx(0.0042)  # no split given: all input at the input price
+    assert opus.cost(1000, 10) == pytest.approx(0.0052)  # the worst case takes the dearer cache write
+    old = b.Price("anthropic", "claude-opus-5-5", 4.0, 20.0, 1700, "s", "d")  # frozen before the cache rates
+    assert old.cost_of(write, 35675, 625) == pytest.approx(35675 * 4e-6 + 625 * 20e-6)
 
 
 def test_the_price_table_is_held_to_forums_list_price_and_frozen(world):

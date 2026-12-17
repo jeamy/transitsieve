@@ -39,7 +39,9 @@ class CapReached(Exception):
 
 @dataclass(frozen=True)
 class Price:
-    """One model's frozen prices: USD per million tokens in and out, the bound of one picture's input tokens."""
+    """One model's frozen prices: USD per million tokens in and out, the bound of one picture's input tokens, and the
+    prompt cache's rates (a write and a read per million tokens; missing in a plan frozen before 2026-12-17: priced as
+    input, as the ledger did then)."""
     provider: str
     model: str
     usd_per_mtok_in: float
@@ -47,9 +49,24 @@ class Price:
     image_tokens_max: int
     source: str
     as_of: str
+    usd_per_mtok_cache_write: float | None = None
+    usd_per_mtok_cache_read: float | None = None
 
     def cost(self, tokens_in: int, tokens_out: int) -> float:
-        return tokens_in * self.usd_per_mtok_in / 1e6 + tokens_out * self.usd_per_mtok_out / 1e6
+        """The worst case of `tokens_in` and `tokens_out`: input at the dearer of input and a cache write."""
+        rate_in = max(self.usd_per_mtok_in, self.usd_per_mtok_cache_write or 0.0)
+        return tokens_in * rate_in / 1e6 + tokens_out * self.usd_per_mtok_out / 1e6
+
+    def cost_of(self, usage: dict[str, Any], tokens_in: int, tokens_out: int) -> float:
+        """What a reply cost: its usage split into plain input, cache writes and cache reads where the provider gave
+        them, else every input token at the input price."""
+        if not usage or not any(k in usage for k in ("cacheWrite", "cacheRead")):
+            return tokens_in * self.usd_per_mtok_in / 1e6 + tokens_out * self.usd_per_mtok_out / 1e6
+        write = self.usd_per_mtok_cache_write if self.usd_per_mtok_cache_write is not None else self.usd_per_mtok_in
+        read = self.usd_per_mtok_cache_read if self.usd_per_mtok_cache_read is not None else self.usd_per_mtok_in
+        plain = int(usage.get("input", 0))
+        return (plain * self.usd_per_mtok_in + int(usage.get("cacheWrite", 0)) * write
+                + int(usage.get("cacheRead", 0)) * read + tokens_out * self.usd_per_mtok_out) / 1e6
 
     def as_record(self) -> dict[str, Any]:
         return dict(self.__dict__)
@@ -73,9 +90,10 @@ def read_prices(path: Path, provider: str, model: str) -> Price:
                        if k not in p]
             if missing:
                 raise ValueError(f"{path}: the price of {provider}/{model} lacks {missing}")
+            cache = {k: float(p[k]) for k in ("usd_per_mtok_cache_write", "usd_per_mtok_cache_read") if k in p}
             price = Price(provider, model, float(p["usd_per_mtok_in"]), float(p["usd_per_mtok_out"]),
-                          int(p["image_tokens_max"]), str(p["source"]), str(p["as_of"]))
-            if min(price.usd_per_mtok_in, price.usd_per_mtok_out) <= 0 or price.image_tokens_max <= 0:
+                          int(p["image_tokens_max"]), str(p["source"]), str(p["as_of"]), **cache)
+            if min(price.usd_per_mtok_in, price.usd_per_mtok_out, *cache.values()) <= 0 or price.image_tokens_max <= 0:
                 raise ValueError(f"{path}: the price of {provider}/{model} is not positive")
             return price
     raise ValueError(f"{path}: no price for {provider}/{model}")
@@ -128,7 +146,7 @@ class Ledger:
         n = len(self.calls)
         images = sum(isinstance(p, Image) for p in parts)
         if reply is not None:
-            usd = self.price.cost(reply.tokens_in, reply.tokens_out)
+            usd = self.price.cost_of(reply.usage or {}, reply.tokens_in, reply.tokens_out)
             entry = {"tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out, "request_id": reply.request_id,
                      "stop": reply.stop, "usage": reply.usage, "forum_usd": reply.forum_usd}
         else:  # sent, no reply: perhaps billed, booked at the worst case
