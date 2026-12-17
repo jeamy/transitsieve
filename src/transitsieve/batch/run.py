@@ -46,6 +46,7 @@ from ..dossier import band as band_file
 from ..forum import pictures as forum_pictures
 from ..forum.mcp import LostReply, McpClient, ToolError
 from ..forum.pictures import image_id
+from ..phase2 import budget as phase2
 from ..records import RecordStore
 from ..records.journal import Journal
 from . import verify
@@ -183,6 +184,7 @@ class Batch:
                           lambda i: self._create_task(frozen), self._find_task)["task"]
         self._step("copy", {"task": task}, lambda i: self._copy(frozen, task))
         self._step("pictures", {"task": task, "pictures": frozen["pictures"]}, lambda i: self._pictures(frozen, task))
+        self._admit()
         run = self._step("run", {"task": task, "at_ms": int(self.clock() * 1000), "budget_usd": self.cfg.budget_usd,
                                  "models": self.cfg.models, "way": self.cfg.way, "rounds": self.cfg.rounds},
                          lambda i: self._start(task), lambda i: self._find_run(task, i))
@@ -191,6 +193,22 @@ class Batch:
                               "ok": report["verdict"]["ok"]}, lambda i: self._accept(task, report))
         self._step("export", {"ok": report["verdict"]["ok"]}, lambda i: self._export(frozen, report))
         return self._step("close", {}, lambda i: self._close(frozen, report))
+
+    def _admit(self) -> None:
+        """A Phase 2 batch: arm B's ranking as its base, and the comparison's cap over arms B and C checked before
+        the paid run is started (phase2/budget.py). A start already intended is counted there at its budget."""
+        cfg = self.cfg
+        if not phase2.is_phase2(cfg.dossier_batch):
+            return
+        if cfg.base != "B":
+            raise BatchStop(f"a Phase 2 batch reranks arm B's ranking, not arm {cfg.base}'s")
+        if self.store.get("JournalStep", f"{cfg.batch}/run/intent") is not None:
+            return
+        try:
+            phase2.admit(self.store, arm="C", batch=cfg.dossier_batch, run=cfg.batch, reserve_usd=cfg.budget_usd,
+                         clock=self.clock)
+        except phase2.BudgetStop as e:
+            raise BatchStop(str(e)) from e
 
     # -- freeze ------------------------------------------------------------------------------------------------
 

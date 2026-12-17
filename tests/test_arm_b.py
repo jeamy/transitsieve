@@ -169,8 +169,12 @@ def world(tmp_path):
         '[[price]]\nprovider = "anthropic"\nmodel = "cheap-1"\nusd_per_mtok_in = 2.0\nusd_per_mtok_out = 10.0\n'
         'image_tokens_max = 1700\nsource = "hand-written for the tests"\nas_of = "2026-12-16"\n')
 
-    def config(cap: float = 5.0, **kw) -> b.RunConfig:
-        text = (f'run = "t1"\nmethod = "m5"\ndossier_batch = "dev"\ntemplate = "abc"\nseed_config = "seed.toml"\n'
+    def config(cap: float = 5.0, dossier_batch: str = "dev", **kw) -> b.RunConfig:
+        other = d.parent.parent / dossier_batch
+        if not other.exists():  # the same dossiers under another batch's name
+            other.mkdir()
+            (other / "abc").symlink_to(d)
+        text = (f'run = "t1"\nmethod = "m5"\ndossier_batch = "{dossier_batch}"\ntemplate = "abc"\nseed_config = "seed.toml"\n'
                 f'provider = "anthropic"\nmodel = "cheap-1"\nroom = "transit-b"\nprices = "prices.toml"\n'
                 f'cap_usd = {cap}\n' + "".join(f"{k} = {v}\n" for k, v in kw.items())
                 + f'[anchors]\nhigh = "{a / f"{HIGH}.md"}"\nlow = "{a / f"{LOW}.md"}"\n')
@@ -442,3 +446,51 @@ def test_a_whole_run_through_the_forum_model(world, forum):
     assert fake.started == 3 and len(fake.tasks["t1"]["images"]) == 42
     rec = RecordStore(world["cache"] / "records").get("Ranking", "B/m5/dev/abc").payload
     assert rec["order"] == sorted(rec["order"], key=lambda p: -world["truth"][p])
+
+
+def test_a_phase2_run_is_held_to_the_comparisons_cap(world):
+    """R-B2: a run on a Phase 2 batch needs the frozen rate, books its check, and stops before a call that the
+    comparison's cap cannot hold; a development batch is never counted."""
+    from transitsieve.phase2 import budget
+    store = RecordStore(world["cache"] / "records")
+    fake = Fake(world["truth"])
+    with pytest.raises(budget.BudgetStop, match="no frozen EUR-USD rate"):
+        b.ArmB(world["config"](dossier_batch="p2-1"), world["cache"], fake, log=quiet).run()
+    assert fake.calls == 0 and [r.key for r in store.records(budget.STOP)] == ["B/p2-1/0"]
+    budget.set_rate(store, 1.10, "2026-12-18")
+    store.put("JournalStep", "c-other/freeze/intent", {"config": {"batch": "c-other", "dossier_batch": "p2-2",
+                                                                  "budget_usd": 64.0}})
+    store.put("JournalStep", "c-other/run/intent", {"task": "x"})  # an arm C run of 64 USD started
+    with pytest.raises(budget.BudgetStop, match="the comparison's cap"):  # 64 + 5 > 66
+        b.ArmB(world["config"](dossier_batch="p2-1"), world["cache"], fake, log=quiet).run()
+    assert fake.calls == 0
+    out = b.ArmB(world["config"](cap=2.0, dossier_batch="p2-1"), world["cache"], fake, log=quiet).run()
+    check = store.get(budget.CHECK, "B/p2-1/0").payload
+    assert check["cap_usd"] == 66.0 and check["spent_usd"] == 64.0 and check["reserve_usd"] == 2.0
+    assert budget.spent(store).arm_b == {"B/t1": pytest.approx(out["spent_usd"], abs=1e-3)}
+
+
+def test_a_phase2_run_refuses_a_subscription(world):
+    from transitsieve.phase2 import budget
+    store = RecordStore(world["cache"] / "records")
+    budget.set_rate(store, 1.10, "2026-12-18")
+    fake = Fake(world["truth"], subscription=True)
+    with pytest.raises(b.ArmBError, match="API key"):
+        b.ArmB(world["config"](dossier_batch="p2-1"), world["cache"], fake, log=quiet).run()
+    assert fake.calls == 0
+
+
+def test_the_phase2_run_file_is_the_preregistered_one():
+    """R-B1: one run file for every Phase 2 batch, Opus with the development comparison's anchors."""
+    path = Path(__file__).resolve().parents[1] / "config" / "arm-b-p2.toml"
+    cfg = b.RunConfig.load(path, "p2-3")
+    assert (cfg.run, cfg.dossier_batch, cfg.task_name) == ("b-p2-3", "p2-3", "arm B p2-3")
+    assert (cfg.provider, cfg.model, cfg.method, cfg.template) == ("anthropic", "claude-opus-5-5", "kepler-5",
+                                                                   "0f5b80c54dd3")
+    assert (cfg.group_size, cfg.merge_size, cfg.pool_sample, cfg.cap_usd) == (20, 40, 198, 4.0)
+    assert cfg.anchor_high.name == "NFBLH-1.md" and cfg.anchor_low.name == "TGRPP-1.md"
+    assert cfg.ranking_key == "B/kepler-5/p2-3/0f5b80c54dd3"
+    with pytest.raises(ValueError, match="needs --batch"):
+        b.RunConfig.load(path)
+    with pytest.raises(ValueError, match="Phase 2 batches only"):
+        b.RunConfig.load(path, "dev-k5")

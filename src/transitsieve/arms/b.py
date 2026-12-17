@@ -23,8 +23,9 @@ The model is called through FORUM's model process over MCP (`forum_model.py`), a
 `transitsieve forum sign-in forum`: an administrator's calls take the installation's access chosen on FORUM's
 providers page, anyone else's their own key. A subscription's sign-in is allowed; FORUM's page says what it means at
 the choice, and the estimate and the run say it again before the first call (its calls are not billed per token, the
-ledger books them at the price table and no usage export reconciles them). The plan records the access, so a resume on
-another kind of access stops. Every call has an id derived from the run, the group and the attempt: a resume asks
+ledger books them at the price table and no usage export reconciles them); a run on a Phase 2 batch refuses it
+(decision 2 of the preregistration: the installation's API key) and is held to the comparison's cap over arms B and C
+before its first call (`phase2/budget.py`). The plan records the access, so a resume on another kind of access stops. Every call has an id derived from the run, the group and the attempt: a resume asks
 FORUM for an answer it already holds under the same id, which is paid and booked once.
 
 Every answer is kept as an `ArmBGroup`/`ArmBMerge` record; the order is the `Ranking` record
@@ -44,6 +45,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from ..phase2 import budget as phase2
 from ..records import RecordStore
 from ..records.seeds import stream, stream_entropy
 from ..records.store import digest
@@ -117,8 +119,16 @@ class RunConfig:
         return self.task or f"arm B {self.run}"
 
     @staticmethod
-    def load(path: Path) -> "RunConfig":
-        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    def load(path: Path, batch: str | None = None) -> "RunConfig":
+        """A run file; one with `{batch}` in it (config/arm-b-p2.toml) serves every batch and needs `batch`."""
+        text = path.read_text(encoding="utf-8")
+        if ("{batch}" in text) != (batch is not None):
+            raise ValueError(f"{path.name}: a run file with {{batch}} needs --batch, and only such a file takes it")
+        if batch is not None:
+            if not phase2.is_phase2(batch):  # the file is Phase 2's: only its batches, so the cap's check holds
+                raise ValueError(f"{path.name} serves the Phase 2 batches only (p2-1 to p2-8, p2-r1), not {batch!r}")
+            text = text.replace("{batch}", batch)
+        doc = tomllib.loads(text)
         here = path.parent
         seed_file = here / doc["seed_config"]
         master = tomllib.loads(seed_file.read_text(encoding="utf-8"))["master_seed"]
@@ -387,6 +397,12 @@ class ArmB:
         cfg = self.cfg
         if not self.available:
             raise ArmBError(self.notice() or "the model is not available")
+        if phase2.is_phase2(cfg.dossier_batch) and self.store.get(TYPE, cfg.ranking_key) is None:
+            if self.access["subscription"]:  # decision 2: the installation's API key, billed per token
+                raise ArmBError("a Phase 2 run of arm B goes through an API key, not a subscription's sign-in")
+            # the comparison's cap over arms B and C (phase2/budget.py): this run may still spend up to its own cap
+            phase2.admit(self.store, arm="B", batch=cfg.dossier_batch, run=f"B/{cfg.run}",
+                         reserve_usd=max(0.0, cfg.cap_usd - self.ledger.spent))
         plan = self.plan()
         hi, lo = self.anchors()
         calibrated: dict[str, float] = {}
@@ -460,11 +476,11 @@ class ArmB:
                 "forum_daily_cap_usd_without_retries": round(forum, 2)}
 
 
-def cmd_rank_b(cache: Path, config: Path, secrets: Path, *, estimate_only: bool) -> int:
+def cmd_rank_b(cache: Path, config: Path, secrets: Path, *, estimate_only: bool, batch: str | None = None) -> int:
     from ..forum.mcp import McpClient
     from ..forum.oauth import OAuthTokens
 
-    cfg = RunConfig.load(config)
+    cfg = RunConfig.load(config, batch)
     tokens = OAuthTokens("forum", secrets_path=secrets)
     arm = ArmB(cfg, cache, ForumModel(McpClient(tokens.endpoint, tokens), cfg.room, cfg.task_name,
                                       log=lambda e: print(json.dumps(e), file=sys.stderr)),
@@ -478,6 +494,9 @@ def cmd_rank_b(cache: Path, config: Path, secrets: Path, *, estimate_only: bool)
     try:
         print(json.dumps(arm.run()))
     except CapReached as e:
+        print(json.dumps({"stopped": str(e), "spent_usd": round(arm.ledger.spent, 4)}))
+        return 2
+    except phase2.BudgetStop as e:
         print(json.dumps({"stopped": str(e), "spent_usd": round(arm.ledger.spent, 4)}))
         return 2
     return 0

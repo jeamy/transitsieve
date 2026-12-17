@@ -246,3 +246,28 @@ def test_a_changed_batch_file_stops_the_resume(world, monkeypatch):
     b.cfg = dataclasses.replace(b.cfg, budget_usd=9.0)
     with pytest.raises(BatchStop, match="differs from the one frozen"):
         b.run()
+
+
+def test_a_phase2_batch_reranks_arm_b_within_the_comparisons_cap(world):
+    """R-B2: before the paid start of a Phase 2 batch, the base must be arm B and the cap must hold the budget."""
+    import dataclasses
+    from transitsieve.phase2 import budget
+    store, cache = world["store"], world["cache"]
+    mk = lambda **kw: Batch(dataclasses.replace(world["cfg"], **kw), cache, None, None, log=lambda e: None)
+    mk(dossier_batch="dev-1", base="A")._admit()  # a development batch: nothing checked, nothing written
+    with pytest.raises(BatchStop, match="arm B's ranking"):
+        mk(dossier_batch="p2-3", base="A")._admit()
+    with pytest.raises(BatchStop, match="no frozen EUR-USD rate"):
+        mk(dossier_batch="p2-3", base="B")._admit()
+    budget.set_rate(store, 1.0, "2026-12-18")
+    store.put("ArmBPlan", "B/p2-3-b", {"run": "p2-3-b", "batch": "p2-3"})
+    store.put("ArmBCall", "B/p2-3-b/c0", {"run": "B/p2-3-b", "usd": 1.5})
+    store.put("JournalStep", "p2-1-c/freeze/intent", {"config": {"batch": "p2-1-c", "dossier_batch": "p2-1",
+                                                                 "budget_usd": 7.0}})
+    store.put("JournalStep", "p2-1-c/run/intent", {})
+    store.put("JournalStep", "p2-1-c/report/outcome", {"run": {"usage": {"costUsd": 4.25}}})
+    mk(dossier_batch="p2-3", base="B", budget_usd=54.0)._admit()  # 1.5 + 4.25 + 54 = 59.75
+    check = store.get(budget.CHECK, "C/p2-3/0").payload
+    assert check["spent_usd"] == 5.75 and check["arm_c"] == {"p2-1-c": 4.25}
+    with pytest.raises(BatchStop, match="the comparison's cap"):
+        mk(dossier_batch="p2-3", base="B", budget_usd=54.5)._admit()

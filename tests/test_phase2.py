@@ -111,3 +111,19 @@ def test_the_replacement_is_one_batch_from_its_own_stream():
     assert n >= 140 and n - c[rep[-1]] < 140 and len(set(rep)) == len(rep)
     assert rep == draw_replacement(c, 1933679765075077685)
     assert rep != draw(c, 1933679765075077685, names=["p2-r1"])["p2-r1"]  # another stream than the batches'
+
+
+def test_the_budget_knows_the_drawn_batches():
+    from transitsieve.phase2 import budget, draw as d
+    assert budget.PHASE2_BATCHES == set(d.BATCHES) | {d.REPLACEMENT}
+
+
+def test_the_rate_is_frozen_once(tmp_path):
+    from transitsieve.phase2 import budget
+    from transitsieve.records.store import DigestConflict
+    store = RecordStore(tmp_path)
+    assert budget.set_rate(store, 1.0412, "2026-12-18") == "written"
+    assert budget.set_rate(store, 1.0412, "2026-12-18") == "exists"
+    with pytest.raises(DigestConflict):
+        budget.set_rate(store, 1.05, "2026-12-19")
+    assert budget.cap_usd(store) == pytest.approx(62.472)

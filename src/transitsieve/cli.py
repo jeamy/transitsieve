@@ -1,7 +1,7 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
 So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6), `report` (the operator's
-page), `rank-a` and `rank-b` (T7), `forum sign-in` and `batch run|status|replay` (T8); `replay` comes with its milestone
+page), `rank-a` and `rank-b` (T7), `forum sign-in` and `batch run|status|replay` (T8), `phase2 rate|budget` (T9); `replay` comes with its milestone
 (implementation plan T1 to T8).
 """
 
@@ -107,7 +107,30 @@ def _rank_a(a: argparse.Namespace) -> int:
 def _rank_b(a: argparse.Namespace) -> int:
     from .arms import b as arm_b
 
-    return arm_b.cmd_rank_b(a.cache, a.config, a.secrets, estimate_only=a.estimate)
+    return arm_b.cmd_rank_b(a.cache, a.config, a.secrets, estimate_only=a.estimate, batch=a.batch)
+
+
+def _phase2(a: argparse.Namespace) -> int:
+    """T9: the comparison's cap over arms B and C (phase2/budget.py); prints sums by batch, no star."""
+    from .phase2 import budget
+    from .records import RecordStore
+
+    store = RecordStore(a.cache / "records")
+    if a.action == "rate":
+        if a.usd_per_eur is None or not a.date:
+            print("phase2 rate needs --usd-per-eur and --date", file=sys.stderr)
+            return 2
+        print(json.dumps({"rate": budget.set_rate(store, a.usd_per_eur, a.date)}))
+        return 0
+    s = budget.spent(store)
+    try:
+        cap = budget.cap_usd(store)
+    except budget.BudgetStop:
+        cap = None
+    print(json.dumps({"cap_eur": budget.CAP_EUR, "cap_usd": cap, "spent_usd": round(s.total, 4),
+                      "arm_b": {k: round(v, 4) for k, v in s.arm_b.items()},
+                      "arm_c": {k: round(v, 4) for k, v in s.arm_c.items()}}))
+    return 0
 
 
 SCOPES = {"forum": ["forum:read", "forum:write", "forum:run"], "files": ["files:read", "files:write"]}
@@ -262,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
     rb.add_argument("--config", type=Path, required=True, help="the run file of arm B (config/arm-b-*.toml)")
     rb.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"),
                     help="the secret file of `forum sign-in` (arm B calls its model through FORUM)")
+    rb.add_argument("--batch", help="the batch of a run file that serves every batch (config/arm-b-p2.toml), e.g. p2-1")
     rb.add_argument("--estimate", action="store_true", help="only the worst case of the run's cost, no call")
     rb.set_defaults(run=_rank_b)
     fo = commands.add_parser("forum", help="the MCP connection to FORUM and FILES (T8)")
@@ -279,6 +303,14 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--cache", type=Path, default=Path("cache"))
     ba.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
     ba.set_defaults(run=_batch)
+    p2 = commands.add_parser("phase2", help="the comparison's cap over arms B and C (T9)")
+    p2.add_argument("action", choices=("rate", "budget"),
+                    help="freeze the EUR-USD rate once (the ECB reference rate of the day batch 1 starts), or show "
+                         "what the comparison has spent and committed")
+    p2.add_argument("--usd-per-eur", type=float, help="the ECB reference rate, USD per EUR")
+    p2.add_argument("--date", help="the rate's date, YYYY-MM-DD")
+    p2.add_argument("--cache", type=Path, default=Path("cache"))
+    p2.set_defaults(run=_phase2)
     sp = commands.add_parser("spaces", help="the learning and the evaluator Space: import, verify, recover (T11)")
     sp.add_argument("action", choices=("provision", "import", "verify", "recover"),
                     help="raise a new store's limits (server stopped); import the JSON Lines records (repeatable); "
