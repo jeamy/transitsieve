@@ -12,8 +12,9 @@ prices = "prices-arm-b.toml"
 cap_usd = 2.0
 pool_sample = 198
 
-# the planet and the eclipsing binary of the 40-star sample (T1 anchors), rendered with kepler-5 in the batch
-# anchors-k5; their stars are not in the phase-1 sample
+# anchors from the 40-star sample, rendered with kepler-5, their stars not in the phase-1 sample: high a confirmed
+# planet of the `confirmed` stratum (batch anchors-k5b; 5.13 d, 722 ppm, SDE 121), chosen over the T1 planet anchor
+# (anchors-k5 NWCCT-1: 0.85 d, about 90 ppm, hardly visible on its sheet); low the T1 eclipsing binary (anchors-k5)
 [anchors]
-high = "cache/dossiers/kepler-5/anchors-k5/0f5b80c54dd3/NWCCT-1.md"
+high = "cache/dossiers/kepler-5/anchors-k5b/0f5b80c54dd3/NFBLH-1.md"
 low = "cache/dossiers/kepler-5/anchors-k5/0f5b80c54dd3/TGRPP-1.md"

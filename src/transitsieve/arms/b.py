@@ -6,7 +6,9 @@ plan, Phase 2, "The three arms" and "Arm B").
 - **Groups**: the pool, shuffled by the seed stream `arm-b/<run>/groups` of the master seed, cut into groups of
   `group_size` (20); each group is sent with the two anchors in one call, every signal as its plot sheet (and its
   dossier text where the run file says so), the 22 in an order the stream `arm-b/<run>/order/<group>` draws.
-- **The answer** of a group is JSON: every signal once with a priority score from 0 to 100 and its rank in the group.
+- **The answer** of a group is JSON: every signal once with a priority score from 0 to 100 and its rank in the group;
+  the rank kept is the order of the scores (the model's rank breaks a tie of scores), since models give clear scores
+  but ranks with gaps and doubles.
   An answer that does not parse, leaves a signal out or names one twice is asked again once (both calls booked); a
   second failure stops the run, which a later start resumes from the groups already answered.
 - **Calibration**: the anchors are two fixed cases shared by every group, `high` (a clear planet transit) and `low`
@@ -50,7 +52,7 @@ from .ledger import CapReached, Ledger, Price, blended, read_prices
 from .model import Image, Model, Part, ProviderError, Text
 
 TYPE = "Ranking"
-RULE = ("seeded groups with two anchors, scores calibrated (score - low) / (high - low) in each group, the top "
+RULE = ("seeded groups with two anchors, the rank in a group by the model's score, then its own rank, then pseudonym; scores calibrated (score - low) / (high - low) in each group, the top "
         "merge_size ordered by one merge call, the rest by calibrated score, then rank in the group, then pseudonym")
 PID = re.compile(r"^[A-Z]{5}-\d{1,2}$")
 
@@ -216,31 +218,32 @@ def _json(text: str) -> Any:
 
 
 def parse_group(text: str, pids: list[str]) -> dict[str, tuple[float, int]]:
-    """`pid -> (score, rank)`; ValueError naming the first fault."""
+    """`pid -> (score, rank)`; ValueError naming the first fault. The rank in the group follows the scores (then the
+    model's own rank, then the pseudonym): a model's ranks need not be 1 to n each once, as long as each is a whole
+    number in that range (models give clear scores and careless ranks)."""
     try:
         rows = _json(text)["signals"]
     except (ValueError, KeyError, TypeError) as e:
         raise ValueError(f"not the JSON asked for: {e}") from None
-    out: dict[str, tuple[float, int]] = {}
+    got: dict[str, tuple[float, int]] = {}
     for r in rows if isinstance(rows, list) else []:
         if not isinstance(r, dict):
             raise ValueError("a row is not an object")
         pid, score, rank = r.get("signal"), r.get("score"), r.get("rank")
         if pid not in pids:
             raise ValueError(f"a signal not in the group: {pid!r}")
-        if pid in out:
+        if pid in got:
             raise ValueError(f"{pid} twice")
         if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score) \
                 or not 0 <= score <= 100:
             raise ValueError(f"{pid}: the score {score!r} is not a number from 0 to 100")
-        if isinstance(rank, bool) or not isinstance(rank, int):
-            raise ValueError(f"{pid}: the rank {rank!r} is not a whole number")
-        out[pid] = (float(score), rank)
-    if set(out) != set(pids):
-        raise ValueError(f"signals left out: {sorted(set(pids) - set(out))}")
-    if sorted(r for _, r in out.values()) != list(range(1, len(pids) + 1)):
-        raise ValueError(f"the ranks are not 1 to {len(pids)}, each once")
-    return out
+        if isinstance(rank, bool) or not isinstance(rank, int) or not 1 <= rank <= len(pids):
+            raise ValueError(f"{pid}: the rank {rank!r} is not a whole number from 1 to {len(pids)}")
+        got[pid] = (float(score), rank)
+    if set(got) != set(pids):
+        raise ValueError(f"signals left out: {sorted(set(pids) - set(got))}")
+    order = sorted(got, key=lambda p: (-got[p][0], got[p][1], p))
+    return {p: (got[p][0], order.index(p) + 1) for p in pids}
 
 
 def parse_merge(text: str, pids: list[str]) -> list[str]:
