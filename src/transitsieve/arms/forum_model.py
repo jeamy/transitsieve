@@ -4,7 +4,8 @@ through the same layer and the same access, chosen on FORUM's page.
 - `describe` is `forum_model_info`: whether the signed-in person may call the model (an administrator through the
   installation's access, anyone else through their own key), whether it takes pictures, its blended list price and
   whether the access is a subscription's sign-in.
-- `send` adds the call's pictures to arm B's task in the room (content-derived IDs, read back, `forum/pictures.py`),
+- `send` adds the call's pictures to arm B's task in the room (the room and the task made on the first call where
+  they are missing; content-derived IDs, read back, `forum/pictures.py`),
   then `forum_model_call` with the prompt as one text and the pictures in their order, then `forum_model_result` until
   the answer is there. FORUM sends the text first and the pictures after it, unlabelled, so the text marks the place of
   every picture (`[picture 3: the sheet of Signal ABCDE-1]`) and says that they follow in that order.
@@ -80,6 +81,7 @@ class ForumModel:
     def task_id(self) -> str:
         if self.task is None:
             try:
+                self.forum.call("forum_room_create", {"room": self.room})  # the person's own room: kept as it is
                 self.task = self._find()
                 if self.task is None:
                     try:

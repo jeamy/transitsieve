@@ -1,0 +1,13 @@
+# Arm B's price table (implementation plan T7): USD per million tokens, frozen into a run's plan at its first start
+# and held there to FORUM's blended list price of the model (0.8 input + 0.2 output).
+# image_tokens_max bounds one plot sheet's input tokens for the cap: a 1568 x 780 sheet is about 1,631 tokens
+# (width x height / 750).
+
+[[price]]
+provider = "anthropic"
+model = "claude-haiku-5-5"
+usd_per_mtok_in = 0.1
+usd_per_mtok_out = 0.5
+image_tokens_max = 1700
+source = "pi-ai 1.10.0 catalog (anthropic.json, below 100,000 input tokens a request), the catalog FORUM prices with"
+as_of = "2026-12-17"

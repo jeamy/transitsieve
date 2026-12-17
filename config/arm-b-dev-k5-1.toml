@@ -1,0 +1,19 @@
+# Arm B's first development run (implementation plan T7): kepler-5's development dossiers, a seeded sample of 198,
+# ranked by Claude Haiku 5.5 through FORUM's single calls on big (the installation's access of an administrator).
+run = "dev-k5-1"
+method = "kepler-5"
+dossier_batch = "dev-k5"
+template = "0f5b80c54dd3"
+seed_config = "sample-phase1.toml"
+provider = "anthropic"
+model = "claude-haiku-5-5"
+room = "transitsieve-arm-b"
+prices = "prices-arm-b.toml"
+cap_usd = 2.0
+pool_sample = 198
+
+# the planet and the eclipsing binary of the 40-star sample (T1 anchors), rendered with kepler-5 in the batch
+# anchors-k5; their stars are not in the phase-1 sample
+[anchors]
+high = "cache/dossiers/kepler-5/anchors-k5/0f5b80c54dd3/NWCCT-1.md"
+low = "cache/dossiers/kepler-5/anchors-k5/0f5b80c54dd3/TGRPP-1.md"

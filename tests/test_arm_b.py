@@ -319,6 +319,10 @@ class ModelForum(FakeForum):
         if name == "forum_model_info":
             return ok({"model": a["model"], "available": True, "images": True, "usdPerM": 3.6, "subscription": False,
                        "pictures": 42, "maxTokens": 8000})
+        if name == "forum_room_create":
+            if a["room"] not in self.rooms:
+                self.room(a["room"], "none", "none")
+            return ok({"room": a["room"], "role": "owner", "existed": True})
         if name == "forum_model_call":
             t = self.tasks.get(a["task"])
             if t is None or t["room"] != a["room"]:
