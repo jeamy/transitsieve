@@ -127,3 +127,13 @@ def test_the_rate_is_frozen_once(tmp_path):
     with pytest.raises(DigestConflict):
         budget.set_rate(store, 1.05, "2026-12-19")
     assert budget.cap_usd(store) == pytest.approx(62.472)
+
+
+def test_the_stars_of_a_drawn_batch_for_its_dossiers(tmp_path):
+    from transitsieve.phase2.draw import batch_stars
+    with pytest.raises(ValueError):
+        batch_stars(tmp_path, "dev-k5")
+    with pytest.raises(PermissionError):
+        batch_stars(tmp_path, "p2-1")
+    SealedLedger(tmp_path / "sealed").put("Phase2Batch", "phase2/p2-1", {"stars": [11, 7], "signals": 3})
+    assert batch_stars(tmp_path, "p2-1") == {7, 11}

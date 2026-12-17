@@ -50,6 +50,12 @@ def _analyse(a: argparse.Namespace) -> int:
     from .analysis import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
+    if a.phase2:  # a drawn Phase 2 batch: its stars from the sealed ledger, its pseudonyms keyed by its name
+        from .phase2.draw import batch_stars
+        if a.stars or a.split:
+            raise SystemExit("--phase2 takes the batch's own stars: no --stars, no --split")
+        return run.cmd_dossiers(a.cache, a.method, a.config, a.workers, batch_stars(a.cache, a.phase2),
+                                batch=a.phase2, sample_key=a.sample)
     if a.split:
         members = _split_members(a.cache, a.sample, a.split)
         only = members if only is None else only & members
@@ -74,6 +80,12 @@ def _dossiers(a: argparse.Namespace) -> int:
     from .blinding import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
+    if a.phase2:  # a drawn Phase 2 batch: its stars from the sealed ledger, its pseudonyms keyed by its name
+        from .phase2.draw import batch_stars
+        if a.stars or a.split:
+            raise SystemExit("--phase2 takes the batch's own stars: no --stars, no --split")
+        return run.cmd_dossiers(a.cache, a.method, a.config, a.workers, batch_stars(a.cache, a.phase2),
+                                batch=a.phase2, sample_key=a.sample)
     if a.split:
         members = _split_members(a.cache, a.sample, a.split)
         only = members if only is None else only & members
@@ -249,7 +261,9 @@ def main(argv: list[str] | None = None) -> int:
     do.add_argument("--batch", default="sample-40", help="the batch the pseudonyms belong to (default sample-40)")
     do.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")
     do.add_argument("--split", choices=("development", "threshold"),
-                    help="only the stars of one split (a split sample needs it; sealed and reserve wait for T9)")
+                    help="only the stars of one split (a split sample needs it; the sealed split only by --phase2)")
+    do.add_argument("--phase2", help="the stars of a drawn Phase 2 batch (p2-1 to p2-8, p2-r1), the batch's name as "
+                                     "--batch; with --sample phase1 --config config/sample-phase1.toml")
     do.set_defaults(run=_dossiers)
 
     ev = commands.add_parser("evaluate", help="strict recovery, eligibility and losses by stage of a method version")

@@ -110,3 +110,16 @@ def run(cache: Path, preregistration: Path, *, sample_config: Path = Path("confi
                           for name, stars in batches.items()}}
     store.put("Phase2Draw", "phase2", public)
     return public
+
+
+def batch_stars(cache: Path, name: str) -> set[int]:
+    """The stars of a drawn Phase 2 batch, read from the sealed ledger for the dossier writer (`dossiers --phase2`),
+    which keys their pseudonyms by the batch's name. Nothing of it is printed."""
+    from ..records.sealed import SealedLedger
+
+    if name not in BATCHES + [REPLACEMENT]:
+        raise ValueError(f"no Phase 2 batch: {name!r}")
+    rec = SealedLedger(cache / "sealed").get("Phase2Batch", f"phase2/{name}")
+    if rec is None:
+        raise PermissionError(f"{name} is not drawn")
+    return {int(k) for k in rec.payload["stars"]}
