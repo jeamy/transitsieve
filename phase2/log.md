@@ -49,3 +49,13 @@ the shared workspace over one workspace per batch (2026-12-17). Batch files: `co
 | 2026-12-17 21:20 | Arm B, first start: the cap check passed (`Phase2BudgetCheck` `B/p2-1/0`), the plan fixed (`ArmBPlan` `B/b-p2-1`); FORUM refused the first call, the transitsieve connection's daily cap was spent by the review runs; no call was made, nothing booked | `cache/logs/rank-b-p2-1.log` |
 | 2026-12-17 22:36 | The owner connected transitsieve to FORUM again with a daily cap of 30 USD (FORUM settings, Connections; `transitsieve forum sign-in forum`) | — |
 | 2026-12-17 22:37–22:39 | Arm B resumed: `transitsieve rank-b --config config/arm-b-p2.toml --batch p2-1`; Claude Opus 5.5, 8 groups and the merge, 9 calls, no unusable answer, 1.7004 USD | `ArmBPlan` `B/b-p2-1`, `ArmBGroup` `B/b-p2-1/group/*`, `ArmBMerge` `B/b-p2-1/merge`, `ArmBCall` `B/b-p2-1/*`, `Ranking` `B/kepler-5/p2-1/0f5b80c54dd3`; `cache/logs/rank-b-p2-1.log` |
+| 2026-12-17 22:39–22:49 | Arm C: `transitsieve batch run --config config/batch-p2-1.toml`; freeze, files, task, copy, pictures, run (table B, 3 models, 2 rounds, 22:40–22:47), report, accept, export, close. The run ended "no majority within 2 rounds" (version 10: M3 approve and counted, M2 approve but not counted, M1 reject); no result, so **fallback to arm B's order**, a failure of arm C as preregistered; 499,625 tokens, 2.3467 USD. Budget after the batch: 4.0471 of 64.266 USD | `JournalStep` `p2-1/*`, `Ranking` `C/p2-1` (`"fallback": true`), output folder `transit-ranking-fallback.json`; `cache/logs/batch-p2-1.log`; room record `phase2/p2-1/record/` (see its `notes.md`) |
+
+## Correction: the signed text committed late
+
+The signing commit 59a6e2b (2026-12-17 21:07 UTC) recorded only the rename of `2026-12-17-draft.md` to
+`2026-12-17.md`; the signed text (title, status paragraph, "Review and signature") stayed uncommitted in the working
+tree. The `Preregistration` record `phase2` written at the signing holds that text's SHA-256
+`f30956c30a9b1509efee40e9f3a3195c366e0f399cef97212f1a856ddfb6f5aa` (the commit at 59a6e2b holds the draft's,
+`4c5c9b57…`). The file was not edited after the signing: on 2026-12-17 22:5x UTC its SHA-256 still matched the record,
+and it was committed unchanged then, with this log entry. Found when committing batch p2-1.
