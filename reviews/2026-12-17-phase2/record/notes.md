@@ -1,7 +1,8 @@
 # Review before freeze, Phase 2: first run (2026-12-17)
 
 - Room `transitsieve-review-phase2` on FORUM, task `review-phase2`, run `rmxrz47no2b7abfe4`, at commit `eb698f7bc629`.
-- The run ended at its token budget (925k of 1M tokens, 4.91 USD), all at table B; table A did not run.
+- The run ended at its token budget (925k of 1M tokens, 4.91 USD): table B wrote 10 of 11 sections (version 11,
+  2.08 USD), table A 7 of 11 in its first draft (version 8, 2.83 USD); neither agreed, so there was no comparison.
 - `result.md` is table B's newest version (11). Its ten review sections are written; the **Verdict was not**: it holds
   only the outline's placeholder. So this run gives no ASSENT.
 
