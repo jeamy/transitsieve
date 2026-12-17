@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from transitsieve.phase2.decide import decide, mcnemar_p, outcome, permutation_p
-from transitsieve.phase2.draw import BATCHES, SPARE, draw, run
+from transitsieve.phase2.draw import BATCHES, SPARE, draw, draw_replacement, run
 from transitsieve.records import RecordStore
 from transitsieve.records.sealed import SealedLedger
 
@@ -102,3 +102,12 @@ def test_the_decision_and_its_gates():
     assert not loss["gates"]["no_batch_loss"] and not loss["passed"]
     with pytest.raises(ValueError, match="same signals"):
         decide([sig[:-1] + ["X"]], [sig], [pos])
+
+
+def test_the_replacement_is_one_batch_from_its_own_stream():
+    c = counts(120)
+    rep = draw_replacement(c, 1933679765075077685)
+    n = sum(c[s] for s in rep)
+    assert n >= 140 and n - c[rep[-1]] < 140 and len(set(rep)) == len(rep)
+    assert rep == draw_replacement(c, 1933679765075077685)
+    assert rep != draw(c, 1933679765075077685, names=["p2-r1"])["p2-r1"]  # another stream than the batches'

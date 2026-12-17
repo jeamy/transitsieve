@@ -4,7 +4,10 @@ The eight batches and the spare are drawn by star, without replacement, from the
 `phase2/batches` (`config/sample-phase1.toml`): the stars of the split in a shuffled order, taken one after the other
 into the current batch until it holds at least `min_signals` signals, then the next batch. A star's signals stay in
 one batch. The spare `p2-spare` takes the stars left after the eighth batch, however many signals they hold: the
-sealed split's 1,171 signals give eight batches of at least 140 and leave a spare of about 40, not a ninth batch.
+sealed split's 1,171 signals give eight batches of at least 140 and leave a spare of about 40, not a ninth batch,
+and they are not used. A failed batch is replaced from the reserve split instead (decision 5 of the
+preregistration): `draw_replacement` draws one batch `p2-r1` by the same rule from the stream `phase2/spare`, once
+the reserve has been fetched and analysed with the frozen kepler-5.
 
 Only the evaluator may run it: it reads the sealed split. The draw is written to the sealed ledger (`Phase2Batch`,
 one record a batch, with its stars) and, as counts only, to the public records (`Phase2Draw`). It is refused while
@@ -26,19 +29,21 @@ from ..records import RecordStore
 from ..records.seeds import stream, stream_entropy
 
 STREAM = "phase2/batches"
+REPLACEMENT_STREAM = "phase2/spare"
+REPLACEMENT = "p2-r1"
 BATCHES = [f"p2-{i}" for i in range(1, 9)]
 SPARE = "p2-spare"
 SAMPLE, METHOD, SPLIT = "phase1", "kepler-5", "sealed"
 
 
 def draw(signals_by_star: Mapping[int, int], master_seed: int, *, min_signals: int = 140,
-         names: list[str] = BATCHES) -> dict[str, list[int]]:
+         names: list[str] = BATCHES, stream_name: str = STREAM) -> dict[str, list[int]]:
     """Stars into batches: `{name: [star, ...], ..., SPARE: [...]}`, each in the order drawn. Pure: the same counts
     and seed give the same draw. Raises when the stars do not fill every batch."""
     stars = sorted(signals_by_star)  # a fixed order before the shuffle, so the draw does not depend on dict order
     if any(signals_by_star[s] < 1 for s in stars):
         raise ValueError("a star with no signal has no place in a batch")
-    rng = stream(master_seed, STREAM)
+    rng = stream(master_seed, stream_name)
     order = [stars[i] for i in rng.permutation(len(stars))]
     out: dict[str, list[int]] = {}
     it = iter(order)
@@ -53,6 +58,12 @@ def draw(signals_by_star: Mapping[int, int], master_seed: int, *, min_signals: i
         out[name] = cur
     out[SPARE] = list(it)
     return out
+
+
+def draw_replacement(signals_by_star: Mapping[int, int], master_seed: int, *, min_signals: int = 140) -> list[int]:
+    """The one replacement batch from the reserve split's counts: the stars of `p2-r1`, in the order drawn."""
+    return draw(signals_by_star, master_seed, min_signals=min_signals, names=[REPLACEMENT],
+                stream_name=REPLACEMENT_STREAM)[REPLACEMENT]
 
 
 def sealed_signal_counts(store: RecordStore, sealed) -> dict[int, int]:
