@@ -1,0 +1,20 @@
+# Phase 2, arm C of batch p2-3 (preregistrations/phase2/2026-12-17.md, "The arms", decision 3): arm B's ranking of
+# the batch with ranks 11 to 30 reranked by the rehearsal's table in view mode, 2 rounds. The run budget follows the
+# cap (Budget, allocation 3); the comparison's cap over arms B and C is checked before the start (phase2/budget.py).
+batch = "p2-3"
+method = "kepler-5"
+dossier_batch = "p2-3"
+template = "0f5b80c54dd3"
+base = "B"
+room = "transitsieve-p2-3"
+workspace = "jeamy"
+read_folder = "transitsieve-phase2/p2-3/input"
+project_folder = "transitsieve-phase2/p2-3/output"
+models = ["google/gemini-4-neon", "openai/gpt-6.2-sol", "anthropic/claude-opus-5-5"]
+budget_usd = 5.0
+rounds = 2
+way = "parallel"
+band_first = 11
+band_last = 30
+lang = "en"
+wait_hours = 6.0
