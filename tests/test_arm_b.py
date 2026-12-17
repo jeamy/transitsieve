@@ -58,7 +58,8 @@ def test_a_group_answer_must_hold_every_signal_once():
     for bad, why in [('{"signals": [{"signal": "AAAAA-1", "score": 80, "rank": 1}]}', "left out"),
                      (good.replace("BBBBB-1", "CCCCC-1"), "not in the group"),
                      (good.replace("20.5", "120"), "0 to 100"),
-                     (good.replace('"rank": 2', '"rank": 3'), "1 to 2"),
+                     (good.replace('"rank": 2', '"rank": 0'), "from 1 up"),
+                     (good.replace('"rank": 2', '"rank": 2.5'), "from 1 up"),
                      ("I think AAAAA-1 is best.", "not the JSON")]:
         with pytest.raises(ValueError, match=why):
             b.parse_group(bad, pids)
@@ -69,6 +70,8 @@ def test_the_rank_in_a_group_follows_the_scores():
     text = json.dumps({"signals": [{"signal": "AAAAA-1", "score": 40, "rank": 2}, {"signal": "BBBBB-1", "score": 90,
                                     "rank": 2}, {"signal": "CCCCC-1", "score": 40, "rank": 1}]})
     assert b.parse_group(text, pids) == {"AAAAA-1": (40.0, 3), "BBBBB-1": (90.0, 1), "CCCCC-1": (40.0, 2)}
+    beyond = text.replace('"rank": 1', '"rank": 4')  # a rank past the group's size only breaks ties
+    assert b.parse_group(beyond, pids) == {"AAAAA-1": (40.0, 2), "BBBBB-1": (90.0, 1), "CCCCC-1": (40.0, 3)}
 
 
 def test_calibration_by_the_anchors():

@@ -231,8 +231,8 @@ def _json(text: str) -> Any:
 
 def parse_group(text: str, pids: list[str]) -> dict[str, tuple[float, int]]:
     """`pid -> (score, rank)`; ValueError naming the first fault. The rank in the group follows the scores (then the
-    model's own rank, then the pseudonym): a model's ranks need not be 1 to n each once, as long as each is a whole
-    number in that range (models give clear scores and careless ranks)."""
+    model's own rank, then the pseudonym): a model's ranks need not be 1 to n each once, only whole numbers from 1 up,
+    since they break ties only (models give clear scores and careless ranks; Sonnet 5.5 ranked an anchor 23 of 22)."""
     try:
         rows = _json(text)["signals"]
     except (ValueError, KeyError, TypeError) as e:
@@ -249,8 +249,8 @@ def parse_group(text: str, pids: list[str]) -> dict[str, tuple[float, int]]:
         if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score) \
                 or not 0 <= score <= 100:
             raise ValueError(f"{pid}: the score {score!r} is not a number from 0 to 100")
-        if isinstance(rank, bool) or not isinstance(rank, int) or not 1 <= rank <= len(pids):
-            raise ValueError(f"{pid}: the rank {rank!r} is not a whole number from 1 to {len(pids)}")
+        if isinstance(rank, bool) or not isinstance(rank, int) or rank < 1:
+            raise ValueError(f"{pid}: the rank {rank!r} is not a whole number from 1 up")
         got[pid] = (float(score), rank)
     if set(got) != set(pids):
         raise ValueError(f"signals left out: {sorted(set(pids) - set(got))}")
