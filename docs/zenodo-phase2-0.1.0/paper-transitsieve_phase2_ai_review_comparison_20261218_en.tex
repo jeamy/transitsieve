@@ -183,7 +183,7 @@ between odd and even transits, or a second dip half a period later, points to an
 
 \subsection{The sample and its labels}
 
-Phase~1 of the pilot drew 5,000 Kepler stars in strata fixed before any data were downloaded
+Phase~1 of the pilot drew 5,000 Kepler stars from the stellar table of Data Release~25 \cite{mathur2017}, in strata fixed before any data were downloaded
 (\file{config/sample-phase1.toml}), and assigned one light curve to each. The planned shares of the 5,000 stars
 are:
 \begin{itemize}
@@ -196,9 +196,9 @@ in the catalogue of Kepler objects of interest (KOI) of Data Release~25 \cite{th
 \texttt{Q1\_Q17\_DR25\_KOI}, whose field \texttt{koi\_disposition} gives the disposition) and in the Kepler eclipsing
 binary catalogue \cite{kirk2016} (its revision of 8~August 2019).
 \item \textbf{INJ2} and \textbf{INJ3} (5\,\% and 10\,\%): injected events that are \emph{not} planets on the target,
-namely off-target events and eclipsing binaries.
+namely off-target events and eclipsing binaries \cite{coughlin2017}.
 \item \textbf{Field} (30\,\%): ordinary stars without a catalogued planet candidate or eclipsing binary.
-\item \textbf{Controls} (15\,\%): inverted and scrambled light curves, used in Phase~1 only.
+\item \textbf{Controls} (15\,\%): inverted and scrambled light curves \cite{coughlin2017}, used in Phase~1 only.
 \item \textbf{Reserve} (10\,\%, 502 stars): drawn from the same strata and never downloaded.
 \end{itemize}
 We assigned each of the 4,498 stars outside the reserve to one of three disjoint subsets, inside each stratum:
@@ -421,10 +421,10 @@ p = \sum_{k=b}^{b+c} \binom{b+c}{k}\, 2^{-(b+c)} ,
 \]
 and the gate requires $p < 0.05$.
 \item \emph{Sign-flip (permutation) test.} Within a batch the signals compete for the same 20 places, so the independence that
-the McNemar test assumes is in doubt. The second test therefore treats the batch as the unit, in the manner of a randomisation test \cite{fisher1935,hemerik2018}. Its null hypothesis is that the distribution of the $d_i$ does not change
+the McNemar test assumes is in doubt. The second test therefore treats the batch as the unit, in the manner of a randomisation test \cite{fisher1935}. Its null hypothesis is that the distribution of the $d_i$ does not change
 when the sign of any $d_i$ is flipped, independently for each batch, as it would be if the labels ``challenger'' and
 ``incumbent'' were arbitrary within a batch. The $p$-value is the share of the $2^8 = 256$ sign patterns whose sum is
-at least the observed $\sum_i d_i$. The gate again requires $p < 0.05$.
+at least the observed $\sum_i d_i$; all 256 patterns are enumerated, none is drawn at random. The gate again requires $p < 0.05$.
 \item \emph{Minimum gain.} The net gain $\sum_i d_i = b - c$ must be at least 8 reference positives, one per batch
 on average.
 \item \emph{No bad batch.} No batch may have $d_i \le -3$.
@@ -978,6 +978,8 @@ time-series detrending in Python, AJ, 158, 143. \href{https://doi.org/10.3847/15
 periodic transits, A\&A, 391, 369. \href{https://doi.org/10.1051/0004-6361:20020802}{doi:\nolinkurl{10.1051/0004-6361:20020802}}.
 \bibitem{astropy2022} Astropy Collaboration 2022, The Astropy Project: sustaining and growing a community-oriented
 open-source project and the latest major release (v5.0) of the core package, ApJ, 935, 167. \href{https://doi.org/10.3847/1538-4357/ac7c74}{doi:\nolinkurl{10.3847/1538-4357/ac7c74}}.
+\bibitem{mathur2017} Mathur, S., Huber, D., Batalha, N. M., et al. 2017, Revised stellar properties of Kepler
+targets for the Q1--17 (DR25) transit detection run, ApJS, 229, 30. \href{https://doi.org/10.3847/1538-4365/229/2/30}{doi:\nolinkurl{10.3847/1538-4365/229/2/30}}.
 \bibitem{christiansen2017} Christiansen, J. L. 2017, Planet detection metrics: pixel-level transit injection tests
 of pipeline detection efficiency for Data Release 25, Kepler Science Document KSCI-19110-001 (NASA Ames Research Center),
 \url{https://exoplanetarchive.ipac.caltech.edu/docs/KSCI-19110-001.pdf}.
@@ -986,8 +988,11 @@ Kepler. VIII. A fully automated catalog with measured completeness and reliabili
 235, 38. \href{https://doi.org/10.3847/1538-4365/aab4f9}{doi:\nolinkurl{10.3847/1538-4365/aab4f9}}.
 \bibitem{kirk2016} Kirk, B., Conroy, K., Pr\v{s}a, A., et al. 2016, Kepler eclipsing binary stars. VII. The
 catalog of eclipsing binaries found in the entire Kepler data set, AJ, 151, 68. \href{https://doi.org/10.3847/0004-6256/151/3/68}{doi:\nolinkurl{10.3847/0004-6256/151/3/68}}.
+\bibitem{coughlin2017} Coughlin, J. L. 2017, Planet detection metrics: Robovetter completeness and effectiveness
+for Data Release 25, Kepler Science Document KSCI-19114-002 (NASA Ames Research Center),
+\url{https://exoplanetarchive.ipac.caltech.edu/docs/KSCI-19114-002.pdf}.
 \bibitem{clopper1934} Clopper, C. J., \& Pearson, E. S. 1934, The use of confidence or fiducial limits illustrated
-in the case of the binomial, Biometrika, 26, 404. \href{https://doi.org/10.2307/2331986}{doi:\nolinkurl{10.2307/2331986}}.
+in the case of the binomial, Biometrika, 26, 404. \href{https://doi.org/10.1093/biomet/26.4.404}{doi:\nolinkurl{10.1093/biomet/26.4.404}}.
 \bibitem{keplerproducts} NASA Exoplanet Archive, Kepler data products overview,
 \url{https://exoplanetarchive.ipac.caltech.edu/docs/Kepler_Data_Products_Overview.html}, and Simulated data for
 completeness and reliability, \url{https://exoplanetarchive.ipac.caltech.edu/docs/KeplerSimulated.html} (accessed 18 December 2026).
@@ -997,8 +1002,6 @@ or percentages, Psychometrika, 12, 153. \href{https://doi.org/10.1007/BF02295996
 data: mid-p and asymptotic are better than exact conditional, BMC Medical Research Methodology, 13, 91.
 \href{https://doi.org/10.1186/1471-2288-13-91}{doi:\nolinkurl{10.1186/1471-2288-13-91}}.
 \bibitem{fisher1935} Fisher, R. A. 1935, The Design of Experiments (Edinburgh: Oliver and Boyd).
-\bibitem{hemerik2018} Hemerik, J., \& Goeman, J. 2018, Exact testing with random permutations, TEST, 27, 811.
-\href{https://doi.org/10.1007/s11749-017-0571-1}{doi:\nolinkurl{10.1007/s11749-017-0571-1}}.
 \bibitem{maurer1995} Maurer, W., Hothorn, L. A., \& Lehmacher, W. 1995, Multiple comparisons in drug clinical
 trials and preclinical assays: a-priori ordered hypotheses, in Biometrie in der chemisch-pharmazeutischen
 Industrie, vol.~6, ed. J. Vollmar (Stuttgart: Fischer), 3--18.
@@ -1017,8 +1020,8 @@ false positive, used to put the scores of different calls on one scale.
 \item[Batch.] One of eight sets of about 141 signals, drawn by star from the sealed subset.
 \item[BLS.] Box least squares, a search that fits a periodic box-shaped dip to a light curve.
 \item[Discordant positive.] A reference positive in the top 20 of exactly one of two arms.
-\item[Dossier.] The pseudonymous description of one signal: a plot sheet and a text of measurements.
 \newpage % balances the two columns of the last page by hand; move it when the text before it changes
+\item[Dossier.] The pseudonymous description of one signal: a plot sheet and a text of measurements.
 \item[Evaluator.] The program that holds the labels and scores the rankings. The arms cannot read its ledger.
 \item[Event train.] The sequence of expected transit times that a period and an epoch define.
 \item[FORUM.] A platform of the phi-spaces project on which several models write a document together.

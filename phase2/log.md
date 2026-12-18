@@ -423,3 +423,11 @@ last page's columns balanced.
 - 2026-12-18, paper, two cosmetic points: the second NASA page of reference 10 carries its official title
   ("Simulated data for completeness and reliability"); the last page's columns are balanced by a manual break
   in the glossary (before "Evaluator"), `flushend` removed because it did not balance the `description` list.
+
+- 2026-12-18, paper, references (16 now): Clopper & Pearson with the publisher's DOI (10.1093/biomet/26.4.404,
+  checked at Crossref); Hemerik & Goeman 2018 removed, because it treats randomly drawn permutations while the
+  sign-flip test here enumerates all 256 patterns (now said in the text, Fisher 1935 remains); added Mathur et
+  al. 2017 (the DR25 stellar table `Q1_Q17_DR25_KS` the sample is drawn from, DOI checked at Crossref) and
+  Coughlin 2017, KSCI-19114-002 (the off-target and EB injection groups, inversion and scrambling; title and
+  sections 2.2 to 2.4 read in the PDF). Order of first citation checked by script; the column break of the last
+  page moved to before "Dossier".
