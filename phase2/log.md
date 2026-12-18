@@ -226,3 +226,36 @@ FORUM at phi-spaces `7af53a7`, transitsieve at `fcaa1d8`. Chain `cache/logs/batc
 | 2026-12-18 09:35 | Arm A; 143 candidates | `Ranking` `A/kepler-5/p2-7/0f5b80c54dd3` |
 | 2026-12-18 09:35–09:37 | Arm B; 9 calls, 1.7084 USD | `ArmBPlan` `B/b-p2-7` …, `Ranking` `B/kepler-5/p2-7/0f5b80c54dd3`; `cache/logs/rank-b-p2-7.log` |
 | 2026-12-18 09:37–09:44 | Arm C; no majority (version 10: Gemini approves, Claude and GPT reject); version 10 checked under deviation 2: **passed**, accepted in the owner's name; 551,980 tokens, 2.5568 USD. Budget after the batch: 27.9407 of 64.266 USD | `JournalStep` `p2-7/*`, `Ranking` `C/p2-7`; `cache/logs/batch-p2-7.log`; room record `phase2/p2-7/record/` |
+
+## Batch p2-8
+
+FORUM at phi-spaces `7af53a7`, transitsieve at `fcaa1d8`. Chain `cache/logs/batches-p2-7-8.log`.
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 09:44–09:47 | Dossiers; 141 dossiers, none failed, 210 s | sealed `Pseudonym` `p2-8/*`; `Dossier`, `PoolScore` `kepler-5/p2-8/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-8.log` |
+| 2026-12-18 09:47 | Arm A; 141 candidates | `Ranking` `A/kepler-5/p2-8/0f5b80c54dd3` |
+| 2026-12-18 09:47–09:49 | Arm B; 9 calls, 1.6903 USD | `ArmBPlan` `B/b-p2-8` …, `Ranking` `B/kepler-5/p2-8/0f5b80c54dd3`; `cache/logs/rank-b-p2-8.log` |
+| 2026-12-18 09:49–09:57 | Arm C; **the table accepted version 10 in round 3** (Claude and Gemini approve, GPT rejects); the check passed; 769,648 tokens, 3.2819 USD | `JournalStep` `p2-8/*`, `Ranking` `C/p2-8` (`"which": "accepted"`); `cache/logs/batch-p2-8.log`; room record `phase2/p2-8/record/` |
+
+## All eight batches frozen (2026-12-18 09:58 UTC)
+
+Every batch of all three arms has its `Ranking` record; no label of a Phase 2 batch has been read. `transitsieve batch
+replay` rebuilt arm C's ranking of all eight batches from what they froze (p2-1 with its deviation 2 revision, p2-5 with
+its deviation 4 revision). The rankings the comparison reads:
+
+| Batch | Arm A `Ranking` digest | Arm B `Ranking` digest | Arm C: the record used, its digest |
+|---|---|---|---|
+| p2-1 | `b68da02482f2582db0cdea7a6629d8ddadca24077d014a0f14363f3d8097c6af` | `09999eefb42afd3aca6e3710afa2410a7f80fd089b27b7df4cc52ff4a8358fba` | `C/p2-1/dev2` `2c100df135e005b518a6310ed8d16d92f8db5904fa42e8ab369a5b76c2bea6e9` |
+| p2-2 | `dfcb253a720421d75a1a8bf13280b54d88f0f8337b3634e889bdf5a68ed025f4` | `00c98e8f382affe610bb0652134b717a79e3f7d576ae203856a1ad74d83118c2` | `C/p2-2` `1e72300cc97994c174541357d41723e939a890a6684fbd4df5e6ec55e2dfbcf2` |
+| p2-3 | `fdf06e4efdbe2f41485e8ebe31863ae95a73ab7c8a1b6137683a4e30f11845f7` | `aca9e09b407c4a825ef964331efe67f32d3d32908e4696818304e2031a00563e` | `C/p2-3` `f63fb01755b921e125623cb66f38d7595363ce2c095fab06f7d1be2f11cc6bf4` |
+| p2-4 | `6c8fc76ec97053af4f71373e0eecc37c46cea5562cae6db86d39d747b3f4cefa` | `7ec5d79a0c8ebc0f5e805c9cc572a551957796be2b43a74fdcfc74cff0ffea4a` | `C/p2-4` `8d6f530ca360bace00873ef0e1ba5f413cd4a6931b2114684ab4dbfc92c4edf3` |
+| p2-5 | `22cb5040fd657693dd4048a761ac707f5559af1744596b2aee65db51ef6c0b1e` | `b230d6d7dfec8094bc8102c34312109ad7133e532b754f59e3c40c9e8dcb39aa` | `C/p2-5/dev4` `861d6eaa86e71b9c8c217cc908df20b64e2cac1edf05cb8a3554be5580c9d63c` |
+| p2-6 | `c2deba80e5d2d8f8efed4e7eef52ea5f729edfa414ed681f7658a0ddb5ae1538` | `3590a2e48aafae30ffde8d18c16c4e598fadf9d9cb17d6cfe1de7a487b324153` | `C/p2-6` `9883a942d3df61511c5c1366935ac47e2e9b47cb261643197c21e06d1809bd81` |
+| p2-7 | `e793e87dcccc66369afa24af77f21954a44edf795b2719f2a9c8c1e526327a64` | `4167c405e192c0ec8ded049f9866d4441e89dd63c57f25dc8e6cc2fc0bd733ed` | `C/p2-7` `14398718166cf211666d96e2cfd66fdabb5351de06cacafef67cda819ace481d` |
+| p2-8 | `f55a5b22a8b7407065549a9e18108f0d116465fcf515d7401c6c1e7b65c194b8` | `28712153ae0a865511754a515b4a4c01a4aa31f85ee1f254cc05d2f8a756d6ca` | `C/p2-8` `1bf9f82a9c04ea486744a3069e0094282213c0e900fcf4be0e786b784bd85160` |
+
+Spent, `transitsieve phase2 budget`: 32.913 of 64.266 USD (arm B 13.4796, arm C 19.4334), no redraw. Arm C's tables
+over the eight batches: no majority and the newest version used under deviation 2 in p2-1 to p2-4 and p2-7; accepted
+by the table in p2-5 (round 1), p2-6 and p2-8 (round 3, under deviation 3); every report used passed the check
+(p2-5 after deviation 4); no batch fell back to arm B's order.
