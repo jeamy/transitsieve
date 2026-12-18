@@ -181,10 +181,22 @@ def test_the_check_of_a_report():
     # a sentence there that names another signal may cite either one's values
     assert verify.cited_problems("#### 12. BBBBB-1\nBelow CCCCC-2 because of its 391 ppm against 100 ppm.\n",
                                  dossiers) == []
-    # a heading that names none or several signals holds the sentences under it to none
+    # a heading that names no signal holds the sentences under it to none
     assert verify.cited_problems(section + "### Open decisions\nA threshold of 1,000 ppm.\n", dossiers) == [
         "BBBBB-1: 4000 ppm is not in its dossier"]
     assert not verify.verify(good + "\n" + section, band, 11, dossiers).ok
+    # deviation 4: a list item that compares two signals by name holds the lines below it to both dossiers (p2-5)
+    pair = ("- **BBBBB-1 (11) vs CCCCC-2 (12).** Both are shallow.\n"
+            "  - Reversal: CCCCC-2's shallower dip (`100 ppm` against `391 ppm`) would swap them.\n")
+    assert verify.cited_problems(pair, dossiers) == []
+    assert verify.cited_problems(pair.replace("`391 ppm`", "`500 ppm`"), dossiers) == [
+        "BBBBB-1/CCCCC-2: 500 ppm is not in its dossier"]
+    # the item ends at the next top-level line: a paragraph after it is held to its own names only
+    assert verify.cited_problems(pair + "CCCCC-2 is shallow: 391 ppm.\n", dossiers) == [
+        "CCCCC-2: 391 ppm is not in its dossier"]
+    # a heading that names several signals holds its sentences to all of them
+    assert verify.cited_problems("### BBBBB-1 and CCCCC-2\nOne is 391 ppm, the other 100 ppm; neither 7 ppm.\n",
+                                 dossiers) == ["BBBBB-1/CCCCC-2: 7 ppm is not in its dossier"]
 
 
 def test_replay_rebuilds_the_ranking_and_notices_a_changed_report(world):
@@ -277,7 +289,25 @@ def test_a_batch_closed_on_the_earlier_rule_is_revised(world, monkeypatch):
     assert rev["fallback"] is False and rev["revises"] == "C/b1" and sorted(rev["order"]) == sorted(held["order"])
     assert world["store"].get("Ranking", "C/b1").payload == held
     assert world["batch"]().revise() == got  # once more: the same records
-    assert replay(world["cache"], "b1") == {"batch": "b1", "replayed": True, "fallback": False, "revised": True}
+    assert replay(world["cache"], "b1") == {"batch": "b1", "replayed": True, "fallback": False, "revised": "dev2"}
+
+
+def test_a_report_that_failed_the_earlier_check_is_revised_under_deviation_4(world, monkeypatch):
+    from transitsieve.batch import verify
+    from transitsieve.batch.run import BatchStop, replay
+    real = verify.verify
+    monkeypatch.setattr(verify, "verify", lambda *a, **k: verify.Verdict(ok=False, problems=["BBBBB-1: 2.7 σ is not in its dossier"]))
+    assert world["batch"]().run()["fallback"] is True
+    with pytest.raises(BatchStop, match="the check gives another verdict now"):
+        monkeypatch.setattr(verify, "verify", real)
+        replay(world["cache"], "b1")
+    with pytest.raises(BatchStop, match="only a batch that fell back"):
+        world["batch"]().revise("dev2")
+    got = world["batch"]().revise("dev4")
+    assert got == {"batch": "b1", "revision": "b1/dev4", "ok": True, "ranking": "C/b1/dev4"}
+    assert world["store"].get("Ranking", "C/b1").payload["fallback"] is True
+    assert world["store"].get("Ranking", "C/b1/dev4").payload["fallback"] is False
+    assert replay(world["cache"], "b1") == {"batch": "b1", "replayed": True, "fallback": False, "revised": "dev4"}
 
 
 def test_only_a_fallback_for_want_of_a_majority_is_revised(world):

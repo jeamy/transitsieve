@@ -17,9 +17,11 @@ with one line per band member: its rank and its pseudonym. The check:
 - the report names no mission, catalogue or identifier (a narrower list than the dossier's, since a report may say
   "confirmed" or "control" in plain English; the patterns of identifiers and coordinates are the same);
 - a measurement cited with a unit must be one the dossier of a member the sentence speaks of shows, written the same
-  way (`391 ppm`, `26.323 d`, `3.60 h`, `2.6 σ`): the members the sentence names and the member of the heading it
-  stands under (`#### 23. PNTBP-1`, a heading that names one member); a sentence that names no member under a heading
-  that names none or several is not held to a dossier. A value read off a sheet ("roughly 35,000 ppm") is in none;
+  way (`391 ppm`, `26.323 d`, `3.60 h`, `2.6 σ`): the members the sentence names, the members of the heading it stands
+  under (`#### 23. PNTBP-1`) and those of the top-level list item it belongs to (`- **DHHCL-1 vs KNLPJ-1.**` and the
+  lines indented below it; since deviation 4 of Phase 2, 2026-12-18, a heading or item that names several members holds
+  the sentence to all of them); a sentence with no member in any of these is not held to a dossier. A value read off
+  a sheet ("roughly 35,000 ppm") is in none;
 - and, recorded but not failing: which ranked members' sheets the models viewed in the run.
 
 A report that fails falls back to the base ranking and counts as a failure of arm C.
@@ -53,6 +55,7 @@ CITED = re.compile(r"(?<![\w.])([+-]?\d[\d,]*(?:\.\d+)?)\s?(ppm|d|h|σ|mas)(?![\
 # a point ends a sentence only before a space or the line's end: not a decimal point, not the one of `PNTBP-1.jpg`
 SENTENCE = re.compile(r"(?:[^.\n]|\.(?=\S))+(?:\.|\n|$)")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
+TOP_ITEM = re.compile(r"^(?:[-*+]|\d{1,3}[.)])\s")
 
 
 @dataclass
@@ -113,13 +116,21 @@ def _shown(value: tuple[str, str], shown: set[tuple[str, str]]) -> bool:
 def cited_problems(report: str, dossiers: dict[str, str]) -> list[str]:
     body = BLOCK.sub("", report)
     shown = {pid: _values(text) for pid, text in dossiers.items()}
-    out, under = [], None  # under: the member of the heading the line stands under
+    # under: the members of the heading the line stands under; item: those of the top-level list item it belongs to
+    # (its first line and the lines indented below it). Deviation 4 of Phase 2 (2026-12-18): a sentence that compares
+    # two members by name in its heading or item ("DHHCL-1 vs KNLPJ-1: ... `0.6 σ` against `2.7 σ`") is held to the
+    # dossiers of all of them; before, a heading with several members held it to none and an item to none.
+    out, under, item = [], set(), set()
     for line in body.splitlines():
+        named = {p for p in PID.findall(line) if p in dossiers}
         if HEADING.match(line):
-            named = {p for p in PID.findall(line) if p in dossiers}
-            under = next(iter(named)) if len(named) == 1 else None
+            under, item = named, set()
+        elif TOP_ITEM.match(line):
+            item = named
+        elif line.strip() and not line[0].isspace():
+            item = set()  # a paragraph of its own
         for sentence in SENTENCE.findall(line):
-            refs = {p for p in PID.findall(sentence) if p in dossiers} | ({under} if under else set())
+            refs = {p for p in PID.findall(sentence) if p in dossiers} | under | item
             if not refs:
                 continue
             for value in sorted(_values(sentence)):

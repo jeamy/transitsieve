@@ -173,7 +173,7 @@ def _batch(a: argparse.Namespace) -> int:
         return 0
     if a.action == "revise":  # Phase 2 deviation 2: a batch closed on the earlier rule, checked again
         try:
-            print(json.dumps(b.revise()))
+            print(json.dumps(b.revise(a.rule)))
         except BatchStop as e:
             print(json.dumps({"batch": cfg.batch, "stopped": str(e)}))
             return 2
@@ -322,6 +322,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="run (or resume) the batch, show its open step, rebuild its ranking from what it froze, or "
                          "check a batch closed before Phase 2's deviation 2 again on its newest version")
     ba.add_argument("--config", type=Path, required=True, help="the batch file (BatchConfig as TOML)")
+    ba.add_argument("--rule", choices=("dev2", "dev4"), default="dev2",
+                    help="for revise: the Phase 2 deviation to check the batch again under (default dev2)")
     ba.add_argument("--cache", type=Path, default=Path("cache"))
     ba.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
     ba.set_defaults(run=_batch)
