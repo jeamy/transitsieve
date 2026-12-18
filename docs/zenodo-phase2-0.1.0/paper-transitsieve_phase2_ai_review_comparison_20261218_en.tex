@@ -56,7 +56,7 @@ signals a reviewer sees within a fixed budget. We ask whether a language model, 
 panel, places more \emph{reference positives} among the first 20 signals a reviewer reads than the detection
 statistic of the search does. We counted strict matches to on-target injections or to catalogue events on stars
 selected for hosting a confirmed planet; the latter criterion applies to the host, irrespective of the matched
-event's disposition. Three arms ranked the same eight batches of pseudonymous Kepler signals, 1,129 signals in all,
+event's disposition (of the 76 such matches, 71 are to confirmed planets and 5 to candidates). Three arms ranked the same eight batches of pseudonymous Kepler signals, 1,129 signals in all,
 drawn by star from a part of the sample on whose labels no arm, prompt or rule had been chosen. Arm~A orders by the
 signal detection efficiency (SDE) of the box least-squares search. Arm~B is one model, Claude Opus~5.5, that views
 the plot sheet of every signal. Arm~C is arm~B's order with ranks 11 to 30 reranked by a panel of three models
@@ -396,7 +396,8 @@ A \emph{reference positive} is a signal that strictly matches either an injected
 a star of the confirmed stratum. The second criterion applies to the host: the evaluator takes every KOI of such a
 star, whatever its disposition, and the star's entry in the eclipsing binary catalogue, if it has one. A catalogue
 positive is therefore a signal that matches a catalogued event on a star with a confirmed planet; it need not be
-that planet. The published aggregates do not break the catalogue positives down by disposition. The measure is the
+that planet. Section~\ref{sec:secondary} gives the breakdown by disposition, made after the evaluation. The measure
+is the
 \emph{review yield at 20}: the number of reference positives among the first 20 signals of an arm's ranking of a
 batch, summed over the eight batches.
 
@@ -793,6 +794,15 @@ with up to six such signals, in 63 of the 66 cases with seven, and in no case wi
 $p = 0.059$). These cases are not equally likely events, and the count is not a probability. It says how far the
 comparison is from the bound.
 
+\emph{The catalogue positives by disposition (exploratory, after the evaluation).} Because the catalogue criterion
+applies to the host, the sealed labels were read once more, for the same 24 rankings, to count what the matched
+catalogue entries are. The count gives sums only; script and output are named under Code and Data Availability. Of
+the 76 catalogue positives, 71 match a KOI with the
+disposition ``confirmed'' and 5 a KOI with the disposition ``candidate''. None matches a false positive or an
+eclipsing-binary entry. In the top-20 lists, all 36 catalogue positives of arm~A and all 44 of arm~B are confirmed
+planets; of the 51 of arm~C (amended), 50 are confirmed planets and one is a candidate. The reference positives of
+this study are thus injected planets, confirmed planets and five planet candidates.
+
 The primary statement, that arm~B places more \emph{reference} positives, holds whatever the unclassified signals
 are. A statement about real planets would need more than this: the calculation varies only the unclassified signals
 in arm~A's lists, not the status of any other signal.
@@ -848,8 +858,8 @@ observed difference cannot be turned into a power after the fact.
 
 \begin{itemize}
 \item \textbf{What a reference positive is.} The measure counts agreement with labels, not planets. The catalogue
-positives are matches to any catalogued event on a star selected for a confirmed planet; the published aggregates do
-not say how many of the 76 are confirmed planets, candidates, false positives or eclipsing binaries. The study shows
+positives are matches to any catalogued event on a star selected for a confirmed planet. By a count made after the
+evaluation, 71 of the 76 are confirmed planets and 5 are candidates (Section~\ref{sec:secondary}). The study shows
 no new planet.
 
 \item \textbf{The deviations.} All four deviations concern arm~C, and all were decided after outcomes of arm~C in
@@ -927,6 +937,8 @@ same repository.
 \textbf{Run records.} \file{phase2/log.md} (every step, the deviations, the 24 digests);
 \file{reviews/2026-12-17-phase2/} (the review before the freeze); \file{phase2/p2-<n>/record/} (the rooms of
 arm~C); \file{phase2/result/phase2-result.json} (the result: aggregates and provenance);
+\file{phase2/result/phase2-catalogue-breakdown.json} (the catalogue positives by disposition, sums only, written
+by \file{scripts/phase2-catalogue-breakdown.py});
 \file{results/phase1-sealed-kepler-5.md} (Phase~1).
 
 \textbf{What can be recomputed in public.} Every test of Table~\ref{tab:tests} and of the secondary analyses
@@ -1002,7 +1014,7 @@ false positive, used to put the scores of different calls on one scale.
 \item[Panel.] Three models in one FORUM room that draft, criticise, revise and vote on a report. The run records
 call it a ``table''.
 \item[Reference positive.] A signal that strictly matches an INJ1 train or any catalogue train on a star selected for
-a confirmed planet.
+a confirmed planet. Here: 152 injected planets, 71 confirmed planets and 5 candidates.
 \item[Review yield at 20.] The reference positives among the first 20 signals of a ranking.
 \item[SDE.] Signal detection efficiency, the height of a peak of the BLS spectrum above its surroundings in units of
 their scatter.

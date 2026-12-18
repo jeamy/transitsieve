@@ -1,0 +1,37 @@
+{
+ "what": "Phase 2 catalogue reference positives by the disposition of the matched catalogue entry; exploratory, after the fact, sums over the eight batches",
+ "script_sha256": "88a65ef2a068576536dc0fb2b70f1b4898dd1ab9344fe2013eb6d3008e641e26",
+ "result": "Phase2Result phase2/e63ca52e2cf6",
+ "result_sha256": "dfa04d9f035cc76a64dbd918f6af337cc50aeea25ce2581b5aa03a66778b65fe",
+ "disposition": "koi_disposition of the KOI table as downloaded for the sample; an eclipsing-binary entry that is one of the star's KOIs counts under that KOI",
+ "catalogue_positives": {
+  "confirmed": 71,
+  "candidate": 5,
+  "false positive": 0,
+  "eclipsing binary entry": 0
+ },
+ "catalogue_positives_total": 76,
+ "in_top20": {
+  "A": {
+   "confirmed": 36,
+   "candidate": 0,
+   "false positive": 0,
+   "eclipsing binary entry": 0,
+   "total": 36
+  },
+  "B": {
+   "confirmed": 44,
+   "candidate": 0,
+   "false positive": 0,
+   "eclipsing binary entry": 0,
+   "total": 44
+  },
+  "C": {
+   "confirmed": 50,
+   "candidate": 1,
+   "false positive": 0,
+   "eclipsing binary entry": 0,
+   "total": 51
+  }
+ }
+}

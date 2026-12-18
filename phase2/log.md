@@ -374,3 +374,23 @@ alone needs a net gain of 14, and the power figure no longer marks C against B; 
 batch (13.4796 / 8), not 1.69; the search's aliases are at a third, a half, twice and three times a period, the
 evaluator's at a half and twice; the glossary's terms end with a period, floats come after their first mention,
 link targets are the tops of figures.
+
+## The catalogue positives by disposition (2026-12-18, after the evaluation, exploratory)
+
+Decided by the owner on 2026-12-18 ("ja, mach das"), after both readings of the paper named the definition of a
+catalogue positive as its first open point: the criterion is the host's, so the 76 catalogue positives need not be
+confirmed planets. The sealed ledger was read once more for this, by `scripts/phase2-catalogue-breakdown.py`
+(`uv run python scripts/phase2-catalogue-breakdown.py`, log `cache/logs/phase2-catalogue-breakdown.log`): the
+evaluation rows' train names, the strata and the batches' pseudonyms, only for the 24 rankings of `Phase2Opening`
+(the script refuses others). It is not part of the preregistration, changes no count of the result and writes sums
+over the eight batches only, in `phase2/result/phase2-catalogue-breakdown.json`.
+
+| | Confirmed | Candidate | False positive | Eclipsing-binary entry | Total |
+|---|---|---|---|---|---|
+| Catalogue positives in the batches | 71 | 5 | 0 | 0 | 76 |
+| In arm A's top-20 lists | 36 | 0 | 0 | 0 | 36 |
+| In arm B's top-20 lists | 44 | 0 | 0 | 0 | 44 |
+| In arm C's top-20 lists (amended) | 50 | 1 | 0 | 0 | 51 |
+
+The totals agree with the result (76; 36, 44, 51). The disposition is the KOI table's as downloaded for the sample.
+The paper states it in the abstract, the secondary analyses, the limitations and the glossary.
