@@ -347,7 +347,8 @@ def room_facts(batch, lang):
     c, media, out = bt["arm_c"], HERE / "media", []
     if (media / f"{batch}.mp4").exists():
         v = f"{batch}-de" if de and (media / f"{batch}-de.mp4").exists() else batch  # a German film where one exists
-        out.append('<section class="example">' + video(f"../media/{v}.mp4", f"../media/{v}.jpg", f"../media/{v}-tall.mp4", f"../media/{v}-tall.jpg", batch, lang) + "</section>")
+        mv = lambda n: f"../media/{n}?v={hashlib.sha256((media / n).read_bytes()).hexdigest()[:10]}"  # a new address when the file changes
+        out.append('<section class="example">' + video(mv(f"{v}.mp4"), mv(f"{v}.jpg"), mv(f"{v}-tall.mp4"), mv(f"{v}-tall.jpg"), batch, lang) + "</section>")
     acts = []
     if (media / f"{batch}-replay.html").exists():
         acts.append(f'<a class="btn btn--secondary" href="../media/{batch}-replay.html#{lang}" target="_blank" rel="noopener">{"Interaktives Replay öffnen" if de else "Open the interactive replay"} →</a>')
