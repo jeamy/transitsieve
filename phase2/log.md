@@ -404,3 +404,9 @@ procedure and cannot isolate deliberation from further measurements and calls; "
 reference events" instead of "of known transit origin"; a shorter abstract; acceptance needs a qualifying majority
 under FORUM's authorship rule. The breakdown by disposition is also in the bundle as
 `phase2_catalogue_breakdown.json`, a copy of the file in `phase2/result/`.
+
+2026-12-18, the paper's references checked against outside records (publishers' and repositories' pages, Crossref,
+the Kepler document itself): all 13 entries agree in authors, year, title, journal, volume and first page. Added:
+the DOIs of the nine journal articles, the address of KSCI-19110-001, the page range 3–18 of Maurer et al. KSCI-19110-001
+names the injections Group 1 (on-target planets), Group 2 (off-target) and Group 3 (eclipsing binaries); INJ1 to
+INJ3 are the archive's names for them.
