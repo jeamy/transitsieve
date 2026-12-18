@@ -103,3 +103,13 @@ FORUM at phi-spaces `0090d48` (deviation 1), transitsieve at `d7477d1` (deviatio
 | 2026-12-18 06:42 | Arm A: `transitsieve rank-a --method kepler-5 --batch p2-2 --template 0f5b80c54dd3`; 140 candidates | `Ranking` `A/kepler-5/p2-2/0f5b80c54dd3`; `cache/logs/rank-a-p2-2.log` |
 | 2026-12-18 06:42–06:44 | Arm B: `transitsieve rank-b --config config/arm-b-p2.toml --batch p2-2`; Claude Opus 5.5, 7 groups and the merge, 8 calls, no unusable answer, 1.6627 USD | `ArmBPlan` `B/b-p2-2`, `ArmBGroup`, `ArmBMerge`, `ArmBCall` `B/b-p2-2/*`, `Ranking` `B/kepler-5/p2-2/0f5b80c54dd3`; `cache/logs/rank-b-p2-2.log` |
 | 2026-12-18 06:48–06:55 | Arm C: `transitsieve batch run --config config/batch-p2-2.toml`; table B, 3 models, 2 rounds; no majority (version 10: Gemini approve, Claude and GPT reject); version 10 checked under deviation 2: **passed**, used without acceptance; 541,093 tokens, 2.5470 USD. Budget after the batch: 8.2568 of 64.266 USD | `JournalStep` `p2-2/*`, `Ranking` `C/p2-2` (`"which": "newest"`), project folder `transit-ranking-report.md`; `cache/logs/batch-p2-2.log`; room record `phase2/p2-2/record/` |
+
+## Acceptance of the version used (2026-12-18)
+
+The owner asked to take version 10 over in the room of p2-1 so that its run is closed ("plan übernehmen, damit der lauf
+abgeschlossen ist"). 2026-12-18 07:09 UTC, over the owner's Claude connector: `forum_accept` of table B version 10 in
+`transitsieve-p2-1` (task `bmxs56wzfa948d6fd`) and in `transitsieve-p2-2` (task `bmxsmmtjfc279ebb8`), each the version
+arm C's ranking of the batch rests on; FORUM answered `{"accepted": 10}` for both. The journals keep what the batches
+did (p2-1: nothing accepted; p2-2: `accept` outcome "used without acceptance"); the room records exported before
+show the state before the acceptance. From p2-3 on the batch accepts such a version itself in the owner's name
+(transitsieve `5a1a3b9`; `accept` outcome `"by": "owner"`). This changes nothing of what is measured.
