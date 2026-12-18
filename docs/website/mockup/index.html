@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="de" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>transitsieve · Mockup</title>
+<style>
+/* Mockup of transitsieve.eibrain.org. Tokens and components follow help-site/client/styles/layout.css (spaces.eibrain.org). */
+:root { --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-a: #AED83C; --color-b: #152B35; --color-c: #5C8EA0; --accent-ink: #101010;
+  --arm-a: #257de0; --arm-b: #f47230; --arm-c: #00b894; }
+:root, :root[data-mode="dark"] {
+  --bg: color-mix(in srgb, var(--color-b) 34%, #090d12); --surface: color-mix(in srgb, var(--color-b) 48%, #0e141b);
+  --surface-raised: color-mix(in srgb, var(--color-b) 62%, #151d26); --header-bg: color-mix(in srgb, var(--color-b) 40%, #0a0f15);
+  --card-surface: color-mix(in srgb, var(--color-b) 44%, #0c1218); --line: color-mix(in srgb, var(--color-c) 20%, #1b2430);
+  --line-strong: color-mix(in srgb, var(--color-c) 36%, #283546); --text-strong: #E8EAED; --text: #d5dce3; --muted: #969CA3;
+  --accent: var(--color-a); --accent-readable: var(--color-a); --link: var(--color-a); color-scheme: dark; }
+:root[data-mode="light"] {
+  --bg: color-mix(in srgb, var(--color-b) 18%, #f5f7f9); --surface: color-mix(in srgb, var(--color-b) 12%, #ffffff);
+  --surface-raised: color-mix(in srgb, var(--color-b) 22%, #eef2f6); --header-bg: color-mix(in srgb, var(--color-b) 14%, #f9fbfd);
+  --card-surface: #ffffff; --line: color-mix(in srgb, var(--color-c) 22%, #d5dde6); --line-strong: color-mix(in srgb, var(--color-c) 38%, #b8c4d2);
+  --text-strong: #0f1722; --text: #222d3a; --muted: #5c6877; --accent-readable: color-mix(in srgb, var(--color-a) 68%, #0a1017);
+  --link: #075fae; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--font-sans); }
+a { color: var(--link); }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 18px; height: 54px; padding: 0 20px;
+  background: var(--header-bg); border-bottom: 1px solid var(--line-strong); }
+.bar__brand { color: var(--text-strong); font-weight: 700; letter-spacing: -0.02em; font-size: 17px; text-decoration: none; }
+.bar__brand span { color: var(--accent-readable); }
+.bar nav { display: flex; gap: 16px; margin-left: auto; font-size: 13.5px; }
+.bar nav a { color: var(--muted); text-decoration: none; } .bar nav a:hover { color: var(--text-strong); }
+.seg { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); background: var(--surface); }
+.seg button { min-height: 30px; padding: 0 12px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text-strong); }
+.shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); max-width: 1440px; margin: 0 auto; }
+.side { position: sticky; top: 54px; align-self: start; height: calc(100vh - 54px); overflow: auto; padding: 22px 14px 40px 20px; border-right: 1px solid var(--line); }
+.side h2 { font: 650 10px/1 var(--font-mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+.side a { display: flex; gap: 8px; padding: 5px 8px; color: var(--text); text-decoration: none; font-size: 13.5px; border-left: 2px solid transparent; }
+.side a:hover { background: var(--surface); } .side a.is-here { border-left-color: var(--accent); background: var(--surface); color: var(--text-strong); }
+.side .n { color: var(--muted); font: 12px var(--font-mono); min-width: 18px; }
+.tag { margin-left: auto; font: 650 9px/1.6 var(--font-mono); letter-spacing: 0.08em; padding: 0 5px; border: 1px solid var(--line-strong); color: var(--accent-readable); }
+main { padding: 26px clamp(16px, 3vw, 40px) 80px; min-width: 0; }
+.intro { border: 1px solid var(--line-strong); padding: clamp(24px, 4vw, 48px); max-width: 1100px; margin-bottom: 26px;
+  background: radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 46%), linear-gradient(135deg, var(--surface) 0%, var(--card-surface) 100%); }
+.kicker { color: var(--accent-readable); font: 650 10px/1 var(--font-mono); letter-spacing: 0.13em; text-transform: uppercase; margin: 0 0 14px; }
+h1 { color: var(--text-strong); font-size: clamp(28px, 4vw, 44px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 14px; }
+.lead { color: var(--muted); font-size: 16px; line-height: 1.6; max-width: 760px; margin: 0 0 26px; }
+.intro h2, .chapter h2 { color: var(--text-strong); font-size: 20px; margin: 0 0 10px; }
+.intro p, .chapter p { font-size: 14.5px; line-height: 1.6; max-width: 760px; margin: 0 0 12px; }
+.note { color: var(--muted); font-size: 12.5px !important; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 0 0 26px; }
+.tile { border: 1px solid var(--line); background: var(--surface); padding: 14px 16px; }
+.tile b { display: block; color: var(--text-strong); font-size: 30px; letter-spacing: -0.03em; line-height: 1.1; }
+.tile span { color: var(--muted); font-size: 12.5px; } .tile i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.btn { display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border: 1px solid transparent; font-weight: 600; font-size: 14px; text-decoration: none; }
+.btn--primary { color: var(--accent-ink); background: var(--accent); } .btn--secondary { border-color: var(--line-strong); color: var(--text-strong); background: var(--surface); }
+.btn--secondary:hover { border-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 14px 0 26px; max-width: 1100px; }
+.card { border: 1px solid var(--line); background: var(--surface); padding: 16px 18px; }
+.card h3 { color: var(--text-strong); font-size: 14px; margin: 0 0 8px; } .card ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.55; } .card li + li { margin-top: 6px; }
+.chapter { max-width: 1100px; border-top: 1px solid var(--line-strong); padding: 30px 0 6px; }
+.chapter > .kicker { margin-bottom: 10px; }
+.path { list-style: none; margin: 16px 0 26px; padding: 0; max-width: 900px; }
+.path li { display: grid; grid-template-columns: 96px 26px 1fr; gap: 0 10px; font-size: 13.5px; }
+.path time { color: var(--muted); font: 12px/1.9 var(--font-mono); text-align: right; }
+.path .dot { position: relative; } .path .dot::before { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; width: 1px; background: var(--line-strong); }
+.path .dot::after { content: ""; position: absolute; left: 8px; top: 7px; width: 9px; height: 9px; background: var(--muted); }
+.path li.forum .dot::after { background: var(--accent); } .path div { padding: 0 0 12px; }
+.path b { color: var(--text-strong); } .path .v { font: 650 10px/1 var(--font-mono); letter-spacing: 0.06em; margin-left: 6px; padding: 2px 5px; border: 1px solid var(--line-strong); }
+.video { position: relative; display: block; margin: 18px 0 12px; border: 1px solid var(--line); background: var(--surface); aspect-ratio: 16 / 9; overflow: hidden; }
+.video img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video::after { content: "▶"; position: absolute; inset: 0; margin: auto; width: 68px; height: 68px; display: grid; place-items: center; font-size: 26px; color: #fff; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.5); }
+figure { margin: 18px 0; } figure img { width: 100%; border: 1px solid var(--line); background: #fff; display: block; } figcaption { color: var(--muted); font-size: 12.5px; margin-top: 8px; max-width: 760px; }
+.chart { border: 1px solid var(--line); background: var(--surface); padding: 16px 18px 10px; margin: 16px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; margin-bottom: 6px; } .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+svg text { font: 12px var(--font-sans); fill: var(--muted); } svg .val { fill: var(--text-strong); font-weight: 600; }
+#tip { position: fixed; pointer-events: none; display: none; background: var(--surface-raised); border: 1px solid var(--line-strong); color: var(--text-strong); font-size: 12.5px; padding: 6px 9px; z-index: 9; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 12px 0 20px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--muted); font-weight: 600; font-size: 12px; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { font: 650 10px/1 var(--font-mono); letter-spacing: 0.05em; padding: 3px 6px; border: 1px solid var(--line-strong); white-space: nowrap; }
+.pill--ok { color: var(--accent-readable); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.mock { margin: 0 0 22px; padding: 10px 14px; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 12.5px; max-width: 1100px; }
+footer { max-width: 1100px; border-top: 1px solid var(--line-strong); margin-top: 40px; padding-top: 16px; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 860px) { .shell { grid-template-columns: 1fr; } .side { display: none; } .bar nav a.opt { display: none; } .path li { grid-template-columns: 70px 22px 1fr; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="bar__brand" href="#">transit<span>sieve</span></a>
+  <nav>
+    <a class="opt" href="#weg">Der Weg</a><a class="opt" href="#forum">FORUM</a><a class="opt" href="#ergebnis">Ergebnis</a>
+    <a href="#">Paper (PDF)</a><a class="opt" href="https://github.com/jeamy/transitsieve">GitHub</a>
+  </nav>
+  <div class="seg" role="group" aria-label="Sprache"><button aria-pressed="true">DE</button><button aria-pressed="false">EN</button></div>
+  <div class="seg" role="group" aria-label="Darstellung"><button id="mDark" aria-pressed="true">Dunkel</button><button id="mLight" aria-pressed="false">Hell</button></div>
+</header>
+
+<div class="shell">
+<aside class="side">
+  <h2>Überblick</h2>
+  <a class="is-here" href="#start"><span class="n">0</span>Was ist transitsieve?</a>
+  <a href="#weg"><span class="n">1</span>Der Weg in zwölf Stationen</a>
+  <h2>Die Suche</h2>
+  <a href="#"><span class="n">2</span>Lichtkurven lesen und glätten</a>
+  <a href="#blatt"><span class="n">3</span>Signale finden, Plotblatt</a>
+  <a href="#"><span class="n">4</span>Stichprobe und Versiegelung</a>
+  <h2>FORUM</h2>
+  <a href="#forum"><span class="n">5</span>Was FORUM ist</a>
+  <a href="#review1"><span class="n">6</span>Prüfung von kepler-5<span class="tag">FORUM</span></a>
+  <a href="#"><span class="n">7</span>Nachprüfung<span class="tag">FORUM</span></a>
+  <a href="#"><span class="n">8</span>Freigabe und Phase 1<span class="tag">FORUM</span></a>
+  <h2>Der Vergleich (Phase 2)</h2>
+  <a href="#"><span class="n">9</span>Frage, drei Arme, Entscheidungsregel</a>
+  <a href="#"><span class="n">10</span>Generalprobe<span class="tag">FORUM</span></a>
+  <a href="#"><span class="n">11</span>Prüfung vor dem Einfrieren<span class="tag">FORUM</span></a>
+  <a href="#"><span class="n">12</span>Präregistrierung, Ziehung, Budget</a>
+  <a href="#"><span class="n">13</span>Arm B: ein Modell<span class="tag">FORUM</span></a>
+  <a href="#raeume"><span class="n">14</span>Arm C: acht Räume<span class="tag">FORUM</span></a>
+  <a href="#"><span class="n">15</span>Vier Abweichungen</a>
+  <a href="#ergebnis"><span class="n">16</span>Einfrieren, Auswertung, Ergebnis</a>
+  <h2>Nachschlagen</h2>
+  <a href="#">Grenzen der Studie</a><a href="#">Kosten</a><a href="#">Glossar</a><a href="#">Paper, Daten, Code</a>
+</aside>
+
+<main>
+<p class="mock"><b>Mockup.</b> Eine Seite zeigt den Aufbau; ausgearbeitet sind die Startseite, der Weg, ein FORUM-Schritt, die acht Räume und das Ergebnis. Alle Zahlen stammen aus dem Paper. Sprachwahl ist nur angedeutet, Hell/Dunkel funktioniert. Navigationspunkte ohne Ziel sind im Plan beschrieben.</p>
+
+<article class="intro" id="start">
+  <p class="kicker">Pilotstudie · Kepler · Methode kepler-5</p>
+  <h1>◈ transitsieve: Welche Rangfolge bringt die meisten Treffer unter die ersten 20?</h1>
+  <p class="lead">Eine Transitsuche liefert weit mehr periodische Signale, als jemand ansehen kann. transitsieve misst, ob ein Sprachmodell – allein oder gefolgt von einer Runde aus drei Modellen in FORUM – mehr Referenztreffer unter die ersten 20 Signale eines Stapels bringt als die Statistik der Suche selbst.</p>
+  <div class="tiles">
+    <div class="tile"><b>70</b><span><i style="background:var(--arm-a)"></i>Arm A: Statistik der Suche</span></div>
+    <div class="tile"><b>90</b><span><i style="background:var(--arm-b)"></i>Arm B: ein Modell sieht die Plots</span></div>
+    <div class="tile"><b>100</b><span><i style="background:var(--arm-c)"></i>Arm C: dazu drei Modelle in FORUM</span></div>
+    <div class="tile"><b>32,91 $</b><span>alle Modellaufrufe, bei 64,27 $ Obergrenze</span></div>
+  </div>
+  <p>Gezählt sind Referenztreffer in 160 Prüfplätzen (8 Stapel × 20 Plätze), von 228 möglichen. Arm B besteht alle vier vorab festgelegten Prüfungen gegen Arm A. Arm C liegt vorn, erfüllt das Kriterium gegen Arm B aber nicht; seine Regeln wurden im Lauf geändert. <b>Entscheidung: Arm B.</b></p>
+  <div class="actions">
+    <a class="btn btn--primary" href="#weg"><span>Den Weg von vorne lesen →</span></a>
+    <a class="btn btn--secondary" href="#">Paper als PDF (14 Seiten)</a>
+    <a class="btn btn--secondary" href="https://codeforum.eibrain.org">FORUM öffnen</a>
+  </div>
+</article>
+
+<div class="grid">
+  <section class="card"><h3>Worum es geht</h3><ul><li>Kepler-Lichtkurven, eine Suche nach periodischen Einbrüchen (BLS), eine eingefrorene Methode.</li><li>Ein versiegelter Teil der Stichprobe, dessen Etiketten nur ein Auswerteprogramm liest.</li><li>Drei Rangfolgen derselben Stapel, vorab registrierte Tests.</li></ul></section>
+  <section class="card"><h3>Wo FORUM vorkommt</h3><ul><li>Dreimal prüft eine Runde von Modellen den Code, bevor etwas eingefroren wird.</li><li>Arm B ruft sein Modell über FORUM auf.</li><li>Arm C ist FORUM: acht Räume, je drei Modelle, ein Bericht mit Abstimmung.</li></ul></section>
+  <section class="card"><h3>Was die Studie nicht zeigt</h3><ul><li>Keinen neuen Planeten.</li><li>Keinen besten Preis für Modellaufrufe.</li><li>Ein Ergebnis für eine Methode, eine Mission, eine Stichprobe.</li></ul></section>
+</div>
+
+<section class="chapter" id="weg">
+  <p class="kicker">Kapitel 1</p>
+  <h2>Der Weg in zwölf Stationen</h2>
+  <p>Jede Station hat eigene Kapitel. Grün markiert sind die Schritte, die in FORUM stattfanden: Dort gibt es das Protokoll des Raums als Video und als Replay zum Durchklicken.</p>
+  <ol class="path">
+    <li><time>06.–12.12.</time><span class="dot"></span><div><b>Die Suche entsteht</b>: kepler-0 bis kepler-5, Schwelle auf einem eigenen Teil der Stichprobe gesetzt.</div></li>
+    <li class="forum"><time>14.12.</time><span class="dot"></span><div><b>Prüfung von kepler-5 in FORUM</b><span class="v">REQUIRED CHANGES</span><br>Zwei Tische, gegensätzliche Urteile, Blindvergleich 2 von 3 für das strengere.</div></li>
+    <li class="forum"><time>14.12.</time><span class="dot"></span><div><b>Nachprüfung</b><span class="v">REQUIRED CHANGES</span><br>Die Sperre hält, aber der Testlauf stammt von einem anderen Commit.</div></li>
+    <li class="forum"><time>15.12.</time><span class="dot"></span><div><b>Freigabe</b><span class="v">ASSENT</span><br>Drei offene Punkte erledigt, der versiegelte Teil darf einmal geöffnet werden.</div></li>
+    <li><time>15.12.</time><span class="dot"></span><div><b>Phase 1</b>: kepler-5 findet 152 von 169 injizierten Planeten (89,9 %).</div></li>
+    <li class="forum"><time>16.12.</time><span class="dot"></span><div><b>Generalprobe von Arm C</b>: ein Raum, drei Modelle, ein Ranglistenbericht auf Entwicklungsdaten.</div></li>
+    <li class="forum"><time>17.12. 19:13</time><span class="dot"></span><div><b>Prüfung vor dem Einfrieren von Phase 2</b><span class="v">ASSENT 20:42</span></div></li>
+    <li><time>17.12. 21:07</time><span class="dot"></span><div><b>Präregistrierung unterschrieben</b>, 21:15 acht Stapel gezogen, 21:17 Wechselkurs eingefroren.</div></li>
+    <li class="forum"><time>17.–18.12.</time><span class="dot"></span><div><b>Arm B</b>: Claude Opus 5.5 bewertet je Stapel rund 141 Plotblätter in 8 oder 9 Aufrufen über FORUM.</div></li>
+    <li class="forum"><time>17.–18.12.</time><span class="dot"></span><div><b>Arm C</b>: acht FORUM-Räume, je drei Modelle ordnen die Ränge 11 bis 30 neu.</div></li>
+    <li><time>18.12.</time><span class="dot"></span><div><b>Vier Abweichungen</b> vom unterschriebenen Ablauf, alle bei Arm C, alle vor dem Lesen eines Etiketts.</div></li>
+    <li><time>18.12. 09:58</time><span class="dot"></span><div><b>24 Rangfolgen eingefroren</b>, 11:22 Auswertung: <b>Arm B wird übernommen.</b></div></li>
+  </ol>
+</section>
+
+<section class="chapter" id="blatt">
+  <p class="kicker">Kapitel 3 · Die Suche</p>
+  <h2>Was ein Modell zu sehen bekommt: das Plotblatt</h2>
+  <p>Für jedes Signal schreibt die Suche ein Dossier unter einem Pseudonym: ein Bild mit sieben Feldern und eine kurze Tabelle mit Messwerten. Kein Sternname, keine Koordinate, keine absolute Zeit.</p>
+  <figure><img src="plot-sheet.jpg" alt="Plotblatt des Signals VMWBC-2 mit sieben Feldern">
+  <figcaption>Ein Plotblatt, wie die Modelle es erhielten (Signal aus der Entwicklungsstichprobe, 15,2 Tage, etwa 310 ppm). Auf der Seite: Felder einzeln anklickbar, jedes mit einer Erklärung, was man darin erkennt.</figcaption></figure>
+</section>
+
+<section class="chapter" id="forum">
+  <p class="kicker">Kapitel 5 · FORUM</p>
+  <h2>◆ Was FORUM ist</h2>
+  <p>FORUM ist eine Plattform des phi-spaces-Projekts: Mindestens drei KI-Modelle schreiben zusammen ein Dokument und stimmen ab, bis eine Mehrheit es für tragfähig hält. Ein Mensch gibt die Aufgabe, beantwortet Fragen und nimmt das Ergebnis an. <a href="https://spaces.eibrain.org/?lang=de&view=intro&app=forum">Kurzeinführung auf spaces.eibrain.org</a></p>
+  <div class="grid">
+    <section class="card"><h3>Raum, Aufgabe, Tisch</h3><ul><li>Ein Raum hat eine Aufgabe mit Kriterien und Quellen.</li><li>Ein Tisch sind drei Modelle; „Gründlich“ lässt zwei Tische unabhängig arbeiten und vergleicht blind.</li></ul></section>
+    <section class="card"><h3>Schreiben, einwenden, abstimmen</h3><ul><li>Abschnitte entstehen nebeneinander oder reihum.</li><li>Einwände nennen Abschnitt, Mangel und Abhilfe; ein anderes Modell überarbeitet.</li><li>Jede Stimme muss Worte des Dokuments zitieren.</li></ul></section>
+    <section class="card"><h3>Was transitsieve damit macht</h3><ul><li>Codeprüfung vor jedem Einfrieren: ASSENT oder REQUIRED CHANGES.</li><li>Arm B: einzelne Modellaufrufe mit Budget.</li><li>Arm C: Ranglistenbericht, danach eine Programmprüfung gegen die Dossiers.</li></ul></section>
+  </div>
+</section>
+
+<section class="chapter" id="review1">
+  <p class="kicker">Kapitel 6 · FORUM-Schritt 1 von 14 · 14.12.2026</p>
+  <h2>Was hier entschieden wird</h2>
+  <p>Ein echtes Beispiel: transitsieve sucht Exoplaneten in Kepler-Daten. Die Methode kepler-5 soll eingefroren und ihr versiegelter Testdatensatz ein einziges Mal geöffnet werden. Drei Modelle prüfen vorher den Code und müssen sich festlegen: ASSENT (freigeben) oder REQUIRED CHANGES (erst nachbessern).</p>
+  <p>Zwei Tische kommen zu gegensätzlichen Urteilen. Im Blindvergleich bevorzugen 2 von 3 Modellen das strengere: Die Sperre vergleicht den freigegebenen Commit nicht mit dem laufenden Build und erzwingt keine einmalige Öffnung. Der Eigentümer nimmt REQUIRED CHANGES an, die Testdaten bleiben versiegelt.</p>
+  <a class="video" href="#" aria-label="Video: die Prüfung von kepler-5 in zwei Minuten"><img src="poster-kepler-5-review.jpg" alt=""></a>
+  <div class="seg" role="group" aria-label="Videoformat"><button aria-pressed="true">Querformat</button><button aria-pressed="false">Hochformat</button></div>
+  <p class="note">Nachgestellt aus dem Protokoll des Raums vom 14.12.2026: Texte, Stimmen und Uhrzeiten sind original; Mauszeiger, Kamerafahrten, Tempo und Untertitel sind hinzugefügt.</p>
+  <div class="actions" style="margin-top:6px">
+    <a class="btn btn--secondary" href="#">Interaktives Replay öffnen (5 Minuten) →</a>
+    <a class="btn btn--secondary" href="#">Protokoll des Raums im Repository</a>
+  </div>
+  <div class="grid" style="margin-top:22px">
+    <section class="card"><h3>Was danach geschah</h3><ul><li>Zwölf blockierende Punkte wurden am selben Abend bearbeitet.</li><li>Weiter mit Schritt 2: die Nachprüfung.</li></ul></section>
+    <section class="card"><h3>Der Raum in Zahlen</h3><ul><li>2 Tische, 3 Modelle, Budget 1.500.000 Tokens.</li><li>Geltende Fassung: Tisch B, Fassung 12.</li></ul></section>
+  </div>
+</section>
+
+<section class="chapter" id="raeume">
+  <p class="kicker">Kapitel 14 · FORUM-Schritte 7 bis 14 · 17.–18.12.2026</p>
+  <h2>Arm C: acht Räume, je drei Modelle</h2>
+  <p>Jeder Stapel hat einen eigenen Raum. Gemini 4 Neon, GPT-6.2 Sol und Claude Opus 5.5 lesen die zwanzig Dossiers der Ränge 11 bis 30, fordern Plotblätter an, schreiben einen Bericht mit drei Abschnitten, wenden ein, überarbeiten und stimmen ab. Jede Zeile führt zu einem eigenen Kapitel mit Replay.</p>
+  <table>
+    <thead><tr><th>Raum</th><th>Wie der Bericht zustande kam</th><th class="num">Gewinn gegen B</th><th class="num">Kosten</th><th>Replay</th></tr></thead>
+    <tbody>
+      <tr><td>p2-1</td><td>keine Mehrheit, neueste Fassung (v10); nachträglich geprüft <span class="pill">Abweichung 2</span></td><td class="num">+1</td><td class="num">2,35 $</td><td><a href="#">Replay · Video</a></td></tr>
+      <tr><td>p2-2</td><td>keine Mehrheit, neueste Fassung (v10)</td><td class="num">0</td><td class="num">2,55 $</td><td><a href="#">Replay</a></td></tr>
+      <tr><td>p2-3</td><td>keine Mehrheit, neueste Fassung (v9)</td><td class="num">+5</td><td class="num">2,18 $</td><td><a href="#">Replay · Video</a></td></tr>
+      <tr><td>p2-4</td><td>keine Mehrheit, neueste Fassung (v8)</td><td class="num">+1</td><td class="num">2,89 $</td><td><a href="#">Replay</a></td></tr>
+      <tr><td>p2-5</td><td><span class="pill pill--ok">angenommen</span> in Runde 1 (v4); Prüfung nachgeholt <span class="pill">Abweichung 4</span></td><td class="num">0</td><td class="num">1,45 $</td><td><a href="#">Replay · Video</a></td></tr>
+      <tr><td>p2-6</td><td><span class="pill pill--ok">angenommen</span> in der Schlussabstimmung (v9)</td><td class="num">+1</td><td class="num">2,18 $</td><td><a href="#">Replay</a></td></tr>
+      <tr><td>p2-7</td><td>keine Mehrheit, neueste Fassung (v10)</td><td class="num">+1</td><td class="num">2,56 $</td><td><a href="#">Replay</a></td></tr>
+      <tr><td>p2-8</td><td><span class="pill pill--ok">angenommen</span> in der Schlussabstimmung (v10)</td><td class="num">+1</td><td class="num">3,28 $</td><td><a href="#">Replay</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="chapter" id="ergebnis">
+  <p class="kicker">Kapitel 16 · Ergebnis</p>
+  <h2>Referenztreffer unter den ersten 20, je Stapel</h2>
+  <p>Arm B liegt in jedem Stapel gleichauf mit Arm A oder darüber, Arm C (geändert) gleichauf mit Arm B oder darüber.</p>
+  <div class="chart">
+    <div class="legend"><span><i style="background:var(--arm-a)"></i>Arm A (70)</span><span><i style="background:var(--arm-b)"></i>Arm B (90)</span><span><i style="background:var(--arm-c)"></i>Arm C, geändert (100)</span></div>
+    <svg id="chart" viewBox="0 0 880 300" role="img" aria-label="Referenztreffer in den Top 20 je Stapel und Arm"></svg>
+  </div>
+  <table>
+    <thead><tr><th>Vergleich</th><th class="num">nur Herausforderer</th><th class="num">nur Bisheriger</th><th class="num">Gewinn</th><th class="num">McNemar p</th><th class="num">Vorzeichen p</th><th>Ergebnis</th></tr></thead>
+    <tbody>
+      <tr><td>B gegen A</td><td class="num">31</td><td class="num">11</td><td class="num">20</td><td class="num">0,0014</td><td class="num">0,0078</td><td><span class="pill pill--ok">besteht</span></td></tr>
+      <tr><td>C (geändert) gegen B</td><td class="num">34</td><td class="num">24</td><td class="num">10</td><td class="num">0,1185</td><td class="num">0,0156</td><td><span class="pill">besteht nicht (McNemar)</span></td></tr>
+    </tbody>
+  </table>
+  <p class="note">Auf der Seite: dieselben sechs Abbildungen wie im Paper als lebende Grafiken mit Werten beim Überfahren und einer Tabellenansicht, erzeugt aus phase2_run_summary.json.</p>
+</section>
+
+<footer>transitsieve · Jeamy Lee · Paper vom 18.12.2026 · Code: github.com/jeamy/transitsieve · FORUM und phi-spaces: spaces.eibrain.org</footer>
+</main>
+</div>
+<div id="tip"></div>
+<script>
+const root = document.documentElement, d = document.getElementById('mDark'), l = document.getElementById('mLight');
+const mode = m => { root.dataset.mode = m; d.setAttribute('aria-pressed', m === 'dark'); l.setAttribute('aria-pressed', m === 'light'); };
+d.onclick = () => mode('dark'); l.onclick = () => mode('light');
+// Figure 4 of the paper: reference positives in the top 20, per batch (phase2_run_summary.json, batches[].top20)
+const B = [['p2-1',11,13,14,33,142],['p2-2',9,14,14,38,140],['p2-3',6,6,11,24,141],['p2-4',7,9,10,25,140],['p2-5',8,11,11,24,142],['p2-6',11,12,13,26,140],['p2-7',8,11,12,23,143],['p2-8',10,14,15,35,141]];
+const svg = document.getElementById('chart'), tip = document.getElementById('tip'), NS = 'http://www.w3.org/2000/svg';
+const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; svg.appendChild(e); return e; };
+const X0 = 44, W = 820, Y0 = 240, H = 200, y = v => Y0 - v / 20 * H, gw = W / B.length, bw = 24, arms = [['A','--arm-a'],['B','--arm-b'],['C','--arm-c']];
+for (const v of [0, 5, 10, 15, 20]) { el('line', { x1: X0, x2: X0 + W, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-dasharray': v === 20 ? '5 4' : '' }); el('text', { x: X0 - 8, y: y(v) + 4, 'text-anchor': 'end' }, v); }
+el('text', { x: X0 + W, y: y(20) - 6, 'text-anchor': 'end' }, 'Prüfkapazität: 20 Signale');
+B.forEach((b, i) => { const gx = X0 + i * gw + (gw - 3 * bw - 4) / 2;
+  arms.forEach(([a, c], j) => { const v = b[j + 1], x = gx + j * (bw + 2);
+    const r = el('rect', { x, y: y(v), width: bw, height: Y0 - y(v), fill: `var(${c})` });
+    r.onmousemove = e => { tip.style.display = 'block'; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.textContent = `${b[0]} · Arm ${a}: ${v} von 20`; };
+    r.onmouseleave = () => tip.style.display = 'none';
+    el('text', { x: x + bw / 2, y: y(v) - 5, 'text-anchor': 'middle', class: 'val' }, v); });
+  el('text', { x: X0 + i * gw + gw / 2, y: Y0 + 18, 'text-anchor': 'middle', class: 'val' }, b[0]);
+  el('text', { x: X0 + i * gw + gw / 2, y: Y0 + 34, 'text-anchor': 'middle' }, `${b[4]} von ${b[5]}`); });
+el('text', { x: X0 + W / 2, y: Y0 + 54, 'text-anchor': 'middle' }, 'Stapel, darunter seine Referenztreffer unter allen Signalen');
+</script>
+</body>
+</html>
