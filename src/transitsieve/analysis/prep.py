@@ -70,7 +70,7 @@ def detrend(s: Series, method: dict[str, Any], d_max_days: float) -> tuple[np.nd
             f, tr = flatten(t, y, method=d["method"], window_length=w, edge_cutoff=d["edge_cutoff_days"],
                             break_tolerance=method["preprocess"]["gap_days"], return_trend=True)
         elif d["method"] == "savgol":
-            n = int(round(w / CADENCE_DAYS)) | 1
+            n = int(round(w / (method["read"].get("cadence_s", CADENCE_DAYS * 86400) / 86400))) | 1
             if len(y) <= n:
                 continue
             tr = savgol_filter(y, n, d["savgol_polyorder"], mode="interp")

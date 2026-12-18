@@ -1,0 +1,73 @@
+# Method version tess-0: the frozen-transfer method of Phase 3 (phi-spaces
+# docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, section 3a). Every scientific value is kepler-5's (SHA-256
+# ec929fbda170272a59a3b525eb8d1d90969a4342362a3f661087f0c78fd48fb8); only the mission adapters differ:
+# - [read]: SPOC 2-minute light curves, the segment is the sector (SECTOR header, sectors 1-99), the quality column
+#   QUALITY with lightkurve's TESS default bitmask, the cadence 120 s checked against each file's TIMEDEL;
+# - [preprocess] normalize: per sector (the code normalizes per segment; the text only names it);
+# - [measure] pixel_arcsec: 21.0, TESS's plate scale (Kepler: 3.98).
+# Parameters that would change results (D_min, the clip window, the detrend window, the grid, the SDE threshold;
+# plan section 3b) stay at kepler-5's values here; a change makes tess-1 on the development field.
+
+name = "tess-0"
+mission = "TESS"
+cadence = "2-min"
+
+[read]
+flux = "PDCSAP_FLUX"            # primary; SAP_FLUX is read as a diagnostic
+segment = "sector"              # the header that names a file's segment (Kepler: QUARTER)
+sectors = [1, 99]               # every sector a star has
+quality_column = "QUALITY"
+# lightkurve's default TESS bitmask (TessQualityFlags.DEFAULT_BITMASK, lightkurve 2.6.0), as a constant here:
+# attitude tweak 1, safe mode 2, coarse point 4, earth point 8, argabrightening 16, desaturation 32,
+# manual exclude 128, impulsive outlier 512, bad calibration exclude 16384
+quality_bitmask = 17087
+cadence_s = 120.0
+
+[preprocess]
+normalize = "median per sector"
+clip_sigma_upper = 4.0          # upward only: flares go, transits stay
+clip_iterations = 3
+gap_days = 0.5                  # a gap longer than this splits a segment for the detrender
+
+[detrend]
+method = "biweight"             # biweight (wotan), median or savgol; the other two kept for the development comparison
+window_factor = 3.0             # window = max(window_min_days, window_factor * D_max of the star)
+window_min_days = 2.0
+edge_cutoff_days = 0.0
+savgol_polyorder = 2
+
+[variability]                   # analysis/variability.py
+periods_days = [0.1, 10.0]
+window_fraction = 0.5           # the upper end at most half the detrending window (filter leakage near the window)
+harmonics = 3                   # sinusoids at the frequency and its multiples, per quarter
+max_components = 10
+min_snr = 20.0                  # provisional: quiet stars' top peaks reach 7-9
+
+[grid]
+period_min_days = 0.5
+period_max_days = 100.0
+oversampling = 2.0              # the step keeps a transit in its box over the whole span: df <= D_min / (OS * P * T)
+bls_oversample = 5              # astropy's phase bins per shortest duration of a call (absent: its default 10)
+duration_min_hours = 1.0        # fixed floor (decided 2026-12-06: 0.5% of the Phase 1 acceptance injections are shorter)
+duration_max_hours_fallback = 15.0  # where the star has no radius or mass
+duration_cap_dcirc = 2.0        # the ceiling: 2 * D_circ(P, R*, M*), no 15 h cap (decided 2026-12-06: 13.6% of the
+                                # acceptance injections last longer than 15 h, none longer than 2 * D_circ)
+duration_max_duty = 0.25        # and never more than a quarter of the period (BLS needs D < P)
+durations_per_octave = 4        # a logarithmic duration grid
+
+[search]
+objective = "likelihood"        # astropy BoxLeastSquares
+k_max = 5
+max_passes = 10                 # repeats cost a pass but no candidate; the passes end here at the latest
+sde_threshold = 9.5             # the threshold rule (kepler-4: 10, calibrated on kepler-3's T3 controls)
+mask_buffer = 0.5               # half a duration on each side of a found transit
+harmonics = [0.3333333333, 0.5, 2.0, 3.0]
+harmonic_tolerance = 0.002      # relative period tolerance for an alias
+repeat_tolerance = 0.005        # relative period tolerance for a repeat (no pair of known trains on the 40 stars is this close)
+spectrum_block = 6667           # periods per block (kepler-2: 10,000 at oversampling 3) of the running median and MAD (~10 % in period; 1000 lets a binary's
+                                # own peaks inflate the MAD, 5000 ranks its 2P above P)
+spectrum_mad_floor = 0.5        # a block's MAD at least this times the median of the blocks' MADs
+harmonic_epoch_tolerance = 0.5  # in durations
+
+[measure]
+pixel_arcsec = 21.0

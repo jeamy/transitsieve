@@ -4,6 +4,10 @@ A variant is the ordinary DR25 curve (`dr25`) or an injected one (`inj1`, `inj2`
 star's verified `ManifestItem`s. Kept per cadence: time (BKJD), the primary flux and its error, SAP flux, the
 moment-derived centroids and their errors, the quarter. Kept per quarter: CROWDSAP and FLFRCSAP. Cut and counted:
 the quarters outside the method's range, every quality bit of the bitmask, cadences with no time or flux.
+
+TESS (Phase 3, variant `tess`): the same with the method's `[read]` naming the segment (`segment = "sector"`, the
+range in `sectors`), the quality column (`QUALITY`) and the cadence (`cadence_s`, checked against each file's
+TIMEDEL); `Series.quarter` then holds the sector. Without those keys a Kepler method reads exactly as before.
 """
 
 from __future__ import annotations
@@ -17,7 +21,8 @@ from astropy.io import fits
 
 from ..records import RecordStore
 
-PRODUCT = {"dr25": "kplr_llc", "inj1": "kplr_inj1_llc", "inj2": "kplr_inj2_llc", "inj3": "kplr_inj3_llc"}
+PRODUCT = {"dr25": "kplr_llc", "inj1": "kplr_inj1_llc", "inj2": "kplr_inj2_llc", "inj3": "kplr_inj3_llc",
+           "tess": "tess_spoc_lc"}
 COLUMNS = ("TIME", "PDCSAP_FLUX", "PDCSAP_FLUX_ERR", "SAP_FLUX", "MOM_CENTR1", "MOM_CENTR1_ERR", "MOM_CENTR2",
            "MOM_CENTR2_ERR")
 
@@ -49,31 +54,37 @@ def keep_mask(quality: np.ndarray, time: np.ndarray, flux: np.ndarray, bitmask: 
 
 
 def files_of(store: RecordStore, kic: int, variant: str) -> list[dict[str, Any]]:
-    prefix = f"lc/{kic}/" if variant == "dr25" else f"{variant}/{kic}/"
+    prefix = {"dr25": f"lc/{kic}/", "tess": f"tess/lc/{kic}/"}.get(variant, f"{variant}/{kic}/")
     return sorted((r.payload | {"key": r.key} for r in store.records("ManifestItem")
                    if r.key.startswith(prefix) and r.payload["product"] == PRODUCT[variant]), key=lambda p: p["key"])
 
 
 def read_star(cache: Path, files: list[dict[str, Any]], method: dict[str, Any]) -> tuple[Series, dict[str, Any]]:
     """The star's cadences that pass the cuts, and the cuts as a JSON-ready record."""
-    qlo, qhi = method["read"]["quarters"]
-    mask = int(method["read"]["quality_bitmask"])
-    flux_col = method["read"]["flux"]
+    r = method["read"]
+    seg = r.get("segment", "quarter")  # Kepler: quarter; TESS: sector
+    qlo, qhi = r[seg + "s"]
+    mask = int(r["quality_bitmask"])
+    flux_col = r["flux"]
+    quality_col = r.get("quality_column", "SAP_QUALITY")
+    cadence_s = r.get("cadence_s")
     cols = {c: [] for c in COLUMNS}
     quarters, per_q = [], {}
-    cuts: dict[str, Any] = {"quarters_dropped": [], "cadences_read": 0, "by_bit": {}, "no_time_or_flux": 0,
+    cuts: dict[str, Any] = {f"{seg}s_dropped": [], "cadences_read": 0, "by_bit": {}, "no_time_or_flux": 0,
                             "kept": 0, "files": len(files)}
     by_bit = np.zeros(32, dtype=np.int64)
     for f in files:
         with fits.open(cache / f["path"], memmap=False) as h:
-            q = int(h[0].header["QUARTER"])
+            q = int(h[0].header[seg.upper()])
             d, hdr = h[1].data, h[1].header
+            if cadence_s is not None and abs(float(hdr["TIMEDEL"]) * 86400 - cadence_s) > 1e-3:
+                raise ValueError(f"{f['key']}: cadence {float(hdr['TIMEDEL']) * 86400} s, the method reads {cadence_s} s")
             n = len(d)
             cuts["cadences_read"] += n
             if not qlo <= q <= qhi:
-                cuts["quarters_dropped"].append(q)
+                cuts[f"{seg}s_dropped"].append(q)
                 continue
-            quality = np.asarray(d["SAP_QUALITY"], dtype=np.int64)
+            quality = np.asarray(d[quality_col], dtype=np.int64)
             for b in range(32):
                 if mask >> b & 1:
                     by_bit[b] += int(((quality >> b) & 1).astype(bool).sum())  # a cadence counts under each bit
@@ -85,8 +96,8 @@ def read_star(cache: Path, files: list[dict[str, Any]], method: dict[str, Any]) 
             quarters.append(np.full(int(keep.sum()), q, dtype=np.int16))
             per_q[q] = {"crowdsap": float(hdr.get("CROWDSAP", np.nan)), "flfrcsap": float(hdr.get("FLFRCSAP", np.nan))}
     cuts["by_bit"] = {str(1 << b): int(by_bit[b]) for b in range(32) if mask >> b & 1}
-    cuts["quarters_dropped"] = sorted(cuts["quarters_dropped"])
-    cuts["quarters_used"] = sorted(per_q)
+    cuts[f"{seg}s_dropped"] = sorted(cuts[f"{seg}s_dropped"])
+    cuts[f"{seg}s_used"] = sorted(per_q)
     cat = {c: np.concatenate(v) if v else np.zeros(0) for c, v in cols.items()}
     order = np.argsort(cat["TIME"], kind="stable")
     s = Series(cat["TIME"][order], cat["PDCSAP_FLUX"][order], cat["PDCSAP_FLUX_ERR"][order], cat["SAP_FLUX"][order],

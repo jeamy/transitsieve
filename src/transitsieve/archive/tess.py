@@ -216,6 +216,8 @@ def cmd_smoke(cache: Path, config: Path) -> int:
         for r in fetch_catalogs(f, tics) + (scripts := fetch_scripts(f, list(range(first, last + 1)))):
             say(key=r.key, state=r.state, bytes=r.record and r.record["bytes"], facts=r.record and r.record["facts"])
         items = plan(scripts, set(tics))
+        store.put("Sample", key("smoke"), {"kind": "tess-smoke", "stars": [{"tic": t, "tasks": ["tess"]} for t in tics]},
+                  provenance={"config": str(config)})
         store.put("FetchPlan", key("smoke"), {"files": len(items), "stars": len({it.tic for it in items}),
                                              "per_star": {str(t): sum(it.tic == t for it in items) for t in tics}})
         results = fetch(f, items)

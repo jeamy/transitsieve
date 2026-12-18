@@ -42,7 +42,15 @@ def load_method(path: Path) -> tuple[dict[str, Any], str]:
 _STELLAR: tuple[Path, dict[int, dict[str, Any]]] | None = None
 
 
-def stellar_row(cache: Path, kic: int) -> dict[str, Any] | None:
+def stellar_row(cache: Path, kic: int, variant: str = "dr25") -> dict[str, Any] | None:
+    """Radius and mass of the star: the DR25 stellar table for Kepler, the cached TIC rows for TESS (`kic` is then
+    the TIC id)."""
+    if variant == "tess":
+        rows = {}
+        for p in sorted((Path(cache) / "catalogs").glob("tic-*.json")):
+            rows |= {int(r["ID"]): r for r in json.loads(p.read_text())["data"]}
+        row = rows.get(kic)
+        return None if row is None else {"radius": row.get("rad"), "mass": row.get("mass")}
     from ..archive.catalogs import catalog_path, read_tap_csv
     global _STELLAR
     root = Path(cache).resolve()
@@ -135,7 +143,7 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
     if not files:
         raise ValueError(f"no {variant} files of {kic} in the manifest")
     s, cuts = read_star(cache, files, method)
-    star = stellar_row(cache, kic)
+    star = stellar_row(cache, kic, variant)
     trace_root = trace_id = None
     if traces:
         from . import trace as trace_mod
@@ -143,7 +151,7 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
         trace_root = cache / "traces"
         trace_id = trace_mod.identity(files, control, star, method, backend)
     out = analyse_series(s, method, star, control, backend=backend, trace_root=trace_root, trace_id=trace_id)
-    key = f"{name}/{kic}/{variant}"
+    key = f"tess/{name}/{kic}/{variant}" if variant == "tess" else f"{name}/{kic}/{variant}"  # Phase 3, P3.1
     cuts |= {"clipped_upward": out["clipped"], "detrend": out["detrend"]}
     states = [store.put("QualityCut", key, _round(cuts))]
     for i, sig in enumerate(out["signals"], 1):
@@ -179,10 +187,11 @@ def tasks_of(store: RecordStore, only: set[int] | None, controls: bool = False,
             raise SystemExit("no controls: run `transitsieve controls` first")
     out = []
     for s in rec.payload["stars"]:
-        if only and s["kic"] not in only:
+        star = s["kic"] if "kic" in s else s["tic"]  # a TESS sample names TIC ids (Phase 3)
+        if only and star not in only:
             continue
         if "tasks" in s:  # Phase 1: one curve a star, a control star's control included
-            out += [(s["kic"], v) for v in s["tasks"] if not controls or v in CONTROL_VARIANTS]
+            out += [(star, v) for v in s["tasks"] if not controls or v in CONTROL_VARIANTS]
             continue
         if listed is not None:
             out += [(k, v) for k, v in listed if k == s["kic"]]
@@ -196,7 +205,8 @@ def done_of(store: RecordStore, method_name: str, sha: str) -> set[tuple[int, st
     """The tasks already analysed under this method version: a stopped run resumes without them."""
     out = set()
     for r in store.records("StarAnalysis"):
-        m, kic, variant = r.key.split("/")
+        parts = r.key.split("/")
+        m, kic, variant = parts[1:] if parts[0] == "tess" else parts
         if m == method_name and r.payload["method"] == sha:
             out.add((int(kic), variant))
     return out
@@ -209,7 +219,7 @@ def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[i
         raise SystemExit("--replay runs the full search from scratch and cannot be combined with --traces")
     method, sha = load_method(method_path)
     store = RecordStore(cache / "records")
-    store.put("MethodVersion", method["name"], {"name": method["name"], "sha256": sha, "config": method},
+    store.put("MethodVersion", ("tess/" if method.get("mission") == "TESS" else "") + method["name"], {"name": method["name"], "sha256": sha, "config": method},
               provenance={"file": str(method_path)})
     tasks = tasks_of(store, only, controls, sample_key)
     done = set() if replay else done_of(store, method["name"], sha)
