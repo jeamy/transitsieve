@@ -31,6 +31,9 @@ def _fetch(a: argparse.Namespace) -> int:
         return run.cmd_sample(a.cache, a.config)
     if a.stage == "lc":
         return run.cmd_lc(a.cache, a.max_gb, a.max_files, a.sample)
+    if a.stage == "tess-smoke":  # Phase 3, P3.2: its own cache root, every key under tess/ (archive/tess.py)
+        from .archive import tess
+        return tess.cmd_smoke(a.cache, a.config)
     return run.cmd_verify(a.cache)
 
 
@@ -225,9 +228,13 @@ def main(argv: list[str] | None = None) -> int:
     for name, text in (("catalogs", "the target lists (and with --scripts the INJ wget scripts, 763 MB)"),
                        ("sample", "draw the 40-star sample from the cached catalogues"),
                        ("lc", "the sample's light curves, at most 4 at a time"),
-                       ("verify", "every cached file against its manifest record")):
+                       ("verify", "every cached file against its manifest record"),
+                       ("tess-smoke", "Phase 3: catalogues, sector scripts and light curves of the TESS smoke systems")):
         p = stages.add_parser(name, help=text)
-        p.add_argument("--cache", type=Path, default=Path("cache"), help="the persistent cache (default ./cache)")
+        p.add_argument("--cache", type=Path, default=Path("cache-tess" if name == "tess-smoke" else "cache"),
+                       help="the persistent cache (default ./cache, ./cache-tess for tess-smoke)")
+        if name == "tess-smoke":
+            p.add_argument("--config", type=Path, default=Path("config/tess-smoke.toml"))
         if name == "catalogs":
             p.add_argument("--scripts", action="store_true")
         if name == "sample":

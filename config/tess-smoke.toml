@@ -1,0 +1,32 @@
+# Phase 3, P3.2: the five smoke systems of the implementation plan's T10 note 1 (phi-spaces
+# docs/transitsieve-phase3-tess-plan-2026-12-18.en.md). Smoke checks of the TESS archive worker and of tess-0, not a
+# development field and in no denominator. Their periods are taken from the NASA Exoplanet Archive (catalogs/toi.csv,
+# catalogs/planets.csv), not from this file. All five lie in the southern ecliptic hemisphere, so the first year's
+# sectors (1-13, the proposed development field) hold their 2-minute light curves.
+kind = "tess-smoke"
+sectors = [1, 13]  # first and last, inclusive
+
+[[system]]
+toi = 1338
+tic = 260128333
+why = "the strongest signal is the eclipsing binary at 14.6 d; the circumbinary planet transits near 95 d"
+
+[[system]]
+toi = 216
+tic = 55652896
+why = "a resonant pair with strong transit-timing variations"
+
+[[system]]
+toi = 270
+tic = 259377017
+why = "a clean recovery: three planets at 3.36, 5.66 and 11.38 d"
+
+[[system]]
+toi = 125
+tic = 52368076
+why = "a clean recovery: three planets at 4.65, 9.15 and 19.98 d"
+
+[[system]]
+toi = 700
+tic = 150428135
+why = "a clean recovery: four planets from 9.98 to 37.42 d in the southern continuous viewing zone"
