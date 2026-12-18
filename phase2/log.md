@@ -333,3 +333,34 @@ VMWBC-2 instead (`example_plot_sheet.jpg`, a copy of
 development sample that is neither anchor's star and is in no Phase 1 group and no Phase 2 batch.
 
 The German translation in `de/` was removed the same day on the owner's word; it had not followed the revision.
+
+2026-12-18, the paper revised after a review of the text (the owner's `docs/review-phase2-paper-20261218.md`, kept
+local). Every finding was checked against the code and the records before it was taken over. What changed, nothing
+of it a result:
+
+- **What a reference positive is.** On a star of the confirmed stratum the evaluator takes every KOI, whatever its
+  disposition, and the star's eclipsing-binary entry (`evaluate/references.py`); the criterion is the host's. The
+  paper says so in the abstract, the measure, the limitations and the glossary. A breakdown of the 76 catalogue
+  positives by disposition is not in the published aggregates and was not made: it would read the sealed labels again.
+- **Arm C is marked "C (amended)"** in tables and figures. The statement about the signed rules is limited to the
+  recorded reports and ballots (the original software was not run again). The two groups of four under deviation 3
+  followed one another in time and were not randomised.
+- **No pass is not equality.** "No measured difference" is the preregistration's phrase; the paper reads it as
+  "the criterion for superiority was not met; equivalence was not tested". The two tests use the same rankings and
+  are not independent confirmations; their null assumptions are named.
+- **Power.** At a loss of 5 % the grid points are 11.8 (70.6 %) and 19.3 (95.8 %); a straight line gives 80 % at
+  14.6, about 75 % at 13 (the preregistration read "about 13"). No power is stated for C against B.
+- **Blinding and evaluation.** "No direct identifier" instead of "nothing that could identify"; the injection
+  parameters are public. The evaluator bound the analysis to one set of 24 rankings and evaluates the same set again
+  (`claim` in `phase2/evaluate.py`); only arm C's eight rankings are rebuilt by replay.
+- **Corrections.** The table of p2-1 started at 22:40 UTC (21:46 was the end of the rooms' setup). The strata shares
+  are of 5,000 stars with a reserve of 502. A strict match also needs periods within 2 % and is one to one. The 152
+  strict INJ1 matches of the batches and the 152 eligible trains recovered in Phase 1 are different counts. The check
+  of a report is formal. The reconciliation of the costs with the provider's billing is open.
+- **New, exploratory, not preregistered:** `unclassified_bound` in `phase2_run_summary.json`, from the result's
+  counts alone. Arm A's 13 unclassified top-20 signals lie in the batches as 2, 3, 0, 0, 2, 0, 5, 1; over all 432
+  ways of calling some of them real, B against A passes with up to six always, with seven in 63 of 66 ways, with
+  eight or more never.
+- **Form.** A new title ("AI-Assisted Ranking of Kepler Transit Signals at a Fixed Review Budget"), "panel" for
+  FORUM's table of three models, references, larger type in the figures, the costs stacked, the fold panels of the
+  example sheet enlarged (`example_plot_sheet_folds.jpg`, a crop of the sheet). 14 pages.

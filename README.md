@@ -25,8 +25,8 @@ Where the two disagree, the pilot plan's science wins.
   ([results/phase1-sealed-kepler-5.md](results/phase1-sealed-kepler-5.md)).
 - **Phase 2 is closed.** Three arms ranked the same eight blinded batches of the sealed split (1,129 signals) under
   `preregistrations/phase2/2026-12-17.md`: arm A by SDE, arm B by one model (Claude Opus 5.5) that views every
-  signal's plot sheet, arm C by arm B's order with ranks 11 to 30 reranked by a FORUM table of three models. The
-  labels were opened once, on 2026-12-18, after all 24 rankings were frozen.
+  signal's plot sheet, arm C by arm B's order with ranks 11 to 30 reranked by a panel of three models in FORUM. The
+  evaluation was bound to the 24 frozen rankings before it read a label, on 2026-12-18.
 
   | Reference positives in the top 20, eight batches (228 in all) | A | B | C |
   |---|---|---|---|

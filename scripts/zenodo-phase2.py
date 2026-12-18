@@ -9,9 +9,11 @@ Reads the record store `cache/records` only, never the sealed ledger (`Phase2Res
 - `phase2_top20_by_batch.png`: reference positives in each arm's top 20, by batch;
 - `phase2_paired_differences.png`: per batch, the discordant positives b and c and d = b - c, of B against A and
   of C against B;
-- `phase2_costs_by_batch.png`: what arms B and C cost, by batch;
+- `phase2_costs_by_batch.png`: what arm B costs and what arm C's panel costs on top of it, by batch;
 - `phase2_top20_composition.png`: what fills each arm's eight top-20 lists;
 - `phase2_net_gain_sensitivity.png`: each comparison's net gain under the three ways of counting;
+- in the summary, `unclassified_bound`: how many of arm A's unclassified top-20 signals could be real before B
+  against A fails (exploratory, not preregistered; from the result's counts);
 - `phase2_power_analysis.png`: the preregistered power analysis (from `cache/logs/power-phase2-2000.json`).
 """
 
@@ -28,6 +30,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from transitsieve.phase2.draw import BATCHES  # noqa: E402
+from transitsieve.phase2 import decide as dec  # noqa: E402
 from transitsieve.phase2.evaluate import ranking_keys  # noqa: E402
 from transitsieve.records import RecordStore  # noqa: E402
 
@@ -50,6 +53,28 @@ DEVIATIONS = [
 def journal(store: RecordStore, batch: str, step: str) -> dict:
     rec = store.get("JournalStep", f"{batch}/{step}/outcome")
     return rec.payload if rec else {}
+
+
+def unclassified_bound(p: dict) -> dict:
+    """Exploratory, not preregistered. Arm A's top-20 lists hold unclassified signals, B's none. If k_j of batch j's
+    were real positives, each would be one more positive only A has: c grows by k_j and d_j falls by it. For every
+    way of spreading K such signals over the batches: does B against A still pass all four gates?"""
+    from itertools import product
+    main, upper = p["decisions"]["B_vs_A"], p["unclassified_as_positives"]["B_vs_A"]
+    per = [u["incumbent"] - m["incumbent"] for m, u in zip(main["batches"], upper["batches"])]
+    if any(u["challenger"] != m["challenger"] for m, u in zip(main["batches"], upper["batches"])):
+        raise ValueError("arm B has unclassified signals in a top 20: the bound does not hold")
+    by_total: dict[int, list[int]] = {}
+    for ks in product(*(range(u + 1) for u in per)):
+        d = [x - k for x, k in zip(main["d"], ks)]
+        c = main["c"] + sum(ks)
+        ok = (dec.mcnemar_p(main["b"], c) < 0.05 and dec.permutation_p(d) < 0.05 and sum(d) >= 8 and min(d) > -3)
+        t = by_total.setdefault(sum(ks), [0, 0])
+        t[0] += ok
+        t[1] += 1
+    return {"arm_a_unclassified_in_top20_by_batch": per,
+            "by_total": [{"real": k, "passes": v[0], "ways": v[1],
+                          "p_mcnemar": dec.mcnemar_p(main["b"], main["c"] + k)} for k, v in sorted(by_total.items())]}
 
 
 def collect(cache: Path) -> dict:
@@ -134,6 +159,7 @@ def collect(cache: Path) -> dict:
         "deviations": DEVIATIONS,
         "gate_net_gain": 8,
         "top20_composition": comp,
+        "unclassified_bound": unclassified_bound(p),
         "discordant": discordant,
         "power_analysis": power,
         "batches": batches,
@@ -147,8 +173,8 @@ def setup() -> None:
     have = {f.name for f in font_manager.fontManager.ttflist}
     face = next((f for f in ("Latin Modern Roman", "CMU Serif", "STIXGeneral") if f in have), "DejaVu Serif")
     mpl.rcParams.update({
-        "font.family": face, "mathtext.fontset": "cm", "font.size": 8.5, "axes.titlesize": 9.5,
-        "axes.labelsize": 8.5, "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
+        "font.family": face, "mathtext.fontset": "cm", "font.size": 9.5, "axes.titlesize": 10,
+        "axes.labelsize": 9.5, "xtick.labelsize": 9, "ytick.labelsize": 9, "legend.fontsize": 9,
         "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2.5,
         "ytick.major.size": 2.5, "savefig.dpi": 300, "figure.dpi": 150, "savefig.facecolor": "white",
         "axes.unicode_minus": False,
@@ -172,16 +198,17 @@ def save(fig, out: Path) -> None:
 
 
 def fig_top20(s: dict, out: Path) -> None:
-    fig, ax = plt.subplots(figsize=(7.0, 2.9))
+    fig, ax = plt.subplots(figsize=(7.0, 3.1))
     n, w = len(s["batches"]), 0.25
     for i, arm in enumerate("ABC"):
         xs = [j + (i - 1) * (w + 0.025) for j in range(n)]
         ys = [b["top20"][arm] for b in s["batches"]]
-        ax.bar(xs, ys, w, color=ARM[arm], label=f"Arm {arm} (total {sum(ys)})", edgecolor="white", linewidth=0.8)
+        name = "Arm C, amended" if arm == "C" else f"Arm {arm}"
+        ax.bar(xs, ys, w, color=ARM[arm], label=f"{name} (total {sum(ys)})", edgecolor="white", linewidth=0.8)
         for x, y in zip(xs, ys):
-            ax.text(x, y + 0.25, str(y), ha="center", va="bottom", fontsize=7.5, color=TEXT)
+            ax.text(x, y + 0.25, str(y), ha="center", va="bottom", fontsize=8.5, color=TEXT)
     ax.axhline(20, color=TEXT2, linewidth=0.7, linestyle=(0, (4, 3)))
-    ax.text(n - 0.52, 20.3, "review capacity: 20 signals", ha="right", va="bottom", fontsize=7.5, color=TEXT2)
+    ax.text(n - 0.52, 20.3, "review capacity: 20 signals", ha="right", va="bottom", fontsize=8.5, color=TEXT2)
     ax.set_xticks(range(n), [f"{b['batch']}\n{b['positives']} of {b['signals']}" for b in s["batches"]])
     ax.set_ylim(0, 23)
     ax.set_yticks(range(0, 21, 5))
@@ -196,8 +223,9 @@ def fig_top20(s: dict, out: Path) -> None:
 def fig_differences(s: dict, out: Path) -> None:
     """Per batch: the positives only the challenger has in its top 20 (b, up), those only the incumbent has (c, down)
     and their difference d."""
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.9), sharey=True)
-    for ax, (key, arm, inc, title) in zip(axes, (("B_vs_A", "B", "A", "B against A"), ("C_vs_B", "C", "B", "C against B"))):
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.2), sharey=True)
+    for ax, (key, arm, inc, title) in zip(axes, (("B_vs_A", "B", "A", "B against A"),
+                                                 ("C_vs_B", "C", "B", "C (amended) against B"))):
         d = s["decisions"][key]
         per = [x[key] for x in s["discordant"]]
         xs = range(len(per))
@@ -207,35 +235,38 @@ def fig_differences(s: dict, out: Path) -> None:
                label=f"only in {inc}'s top 20 (c = {d['c']})")
         for x, v in zip(xs, per):
             net = v["b"] - v["c"]
-            ax.text(x, v["b"] + 0.25, f"{net:+d}" if net else "0", ha="center", va="bottom", fontsize=8,
+            ax.text(x, v["b"] + 0.25, f"{net:+d}" if net else "0", ha="center", va="bottom", fontsize=9,
                     color=TEXT, fontweight="bold")
         ax.axhline(0, color=TEXT2, linewidth=0.6)
-        ax.set_xticks(list(xs), [b["batch"].replace("p2-", "") for b in s["batches"]])
-        ax.set_xlabel("batch p2-", color=TEXT2)
-        ax.set_ylim(-6.5, 11.5)
+        ax.set_xticks(list(xs), [b["batch"] for b in s["batches"]])
+        ax.set_xlabel("batch", color=TEXT2)
+        ax.set_ylim(-6.5, 12.5)
         ax.set_yticks(range(-6, 11, 2), [str(abs(v)) for v in range(-6, 11, 2)])
         verdict = "passes" if d["passed"] else "does not pass"
-        ax.set_title(f"{title}: net gain {d['net_gain']:+d} ({verdict})", color=TEXT, loc="left")
+        ax.set_title(f"{title}: net {d['net_gain']:+d} ({verdict})", color=TEXT, loc="left")
         style(ax)
         ax.legend(frameon=False, loc="upper right", labelcolor=TEXT, handlelength=1.2, ncol=1, borderaxespad=0.1)
-    axes[0].set_ylabel("discordant reference positives", color=TEXT)
+    axes[0].set_ylabel("discordant positives (counts;\nthe incumbent's drawn downward)", color=TEXT)
     fig.tight_layout(w_pad=1.5)
     save(fig, out)
 
 
 def fig_costs(s: dict, out: Path) -> None:
-    fig, ax = plt.subplots(figsize=(3.4, 2.5))
-    n, w = len(s["batches"]), 0.38
-    for i, (arm, get) in enumerate((("B", lambda b: b["arm_b"].get("usd", 0)), ("C", lambda b: b["arm_c"]["usd"]))):
-        xs = [j + (i - 0.5) * (w + 0.03) for j in range(n)]
-        ys = [get(b) for b in s["batches"]]
-        ax.bar(xs, ys, w, color=ARM[arm], label=f"Arm {arm} ({sum(ys):.2f} USD)", edgecolor="white", linewidth=0.8)
-        for x, y in zip(xs, ys):
-            ax.text(x, y + 0.05, f"{y:.1f}", ha="center", va="bottom", fontsize=6.5, color=TEXT)
-    ax.set_xticks(range(n), [b["batch"].replace("p2-", "") for b in s["batches"]])
-    ax.set_xlabel("batch p2-", color=TEXT2)
+    """Stacked: what arm B costs, and what arm C's panel costs on top of it; the sum is what arm C costs in all."""
+    fig, ax = plt.subplots(figsize=(3.4, 2.7))
+    n = len(s["batches"])
+    yb = [b["arm_b"].get("usd", 0) for b in s["batches"]]
+    yc = [b["arm_c"]["usd"] for b in s["batches"]]
+    ax.bar(range(n), yb, 0.66, color=ARM["B"], label=f"arm B ({sum(yb):.2f} USD)", edgecolor="white", linewidth=0.8)
+    ax.bar(range(n), yc, 0.66, bottom=yb, color=ARM["C"], label=f"additional panel cost ({sum(yc):.2f} USD)",
+           edgecolor="white", linewidth=0.8)
+    for x, (u, v) in enumerate(zip(yb, yc)):
+        ax.text(x, u + v + 0.06, f"{u + v:.2f}", ha="center", va="bottom", fontsize=7.5, color=TEXT)
+    ax.set_xticks(range(n), [b["batch"] for b in s["batches"]])
+    ax.tick_params(axis="x", labelsize=8)
+    ax.set_xlabel("batch", color=TEXT2)
     ax.set_ylabel("USD", color=TEXT)
-    ax.set_ylim(0, 4.2)
+    ax.set_ylim(0, 6.9)
     style(ax)
     ax.legend(frameon=False, ncol=1, loc="upper left", labelcolor=TEXT, handlelength=1.2, borderaxespad=0.1)
     save(fig, out)
@@ -246,20 +277,20 @@ def fig_composition(s: dict, out: Path) -> None:
     c = s["top20_composition"]
     parts = (("inj1", "injected planets (INJ1)", 1.0), ("catalogue", "catalogue trains", 0.6),
              ("unclassified", "unclassified", None), ("other", "other signals", None))
-    fig, ax = plt.subplots(figsize=(7.0, 1.75))
+    fig, ax = plt.subplots(figsize=(7.0, 1.95))
     for row, arm in enumerate("ABC"):
         left = 0
         for key, _, alpha in parts:
             v = c[arm][key]
-            color = ARM[arm] if alpha else ("#9a9a9a" if key == "unclassified" else "#dddddd")
+            color = ARM[arm] if alpha else ("#b5b5b5" if key == "unclassified" else "#dddddd")
             ax.barh(row, v, 0.62, left=left, color=color, alpha=alpha or 1.0, edgecolor="white", linewidth=0.8,
                     hatch="////" if key == "unclassified" else None)
             if v >= 6:
-                ax.text(left + v / 2, row, str(v), ha="center", va="center", fontsize=8,
+                ax.text(left + v / 2, row, str(v), ha="center", va="center", fontsize=9,
                         color="white" if key == "inj1" else TEXT,
-                        bbox=dict(facecolor="white", edgecolor="none", pad=1.2) if key == "unclassified" else None)
+                        bbox=dict(facecolor="white", edgecolor="none", pad=2.2) if key == "unclassified" else None)
             left += v
-    ax.set_yticks(range(3), [f"Arm {a}" for a in "ABC"])
+    ax.set_yticks(range(3), ["Arm A", "Arm B", "Arm C\n(amended)"])
     ax.invert_yaxis()
     ax.set_xlim(0, 160)
     ax.set_xticks(range(0, 161, 20))
@@ -269,65 +300,64 @@ def fig_composition(s: dict, out: Path) -> None:
     ax.tick_params(axis="y", length=0, colors=TEXT)
     from matplotlib.patches import Patch
     handles = [Patch(facecolor="#555555", label=parts[0][1]), Patch(facecolor="#555555", alpha=0.6, label=parts[1][1]),
-               Patch(facecolor="#9a9a9a", hatch="////", edgecolor="white", label=parts[2][1]),
+               Patch(facecolor="#b5b5b5", hatch="////", edgecolor="white", label=parts[2][1]),
                Patch(facecolor="#dddddd", label=parts[3][1])]
     ax.legend(handles=handles, frameon=False, ncol=4, loc="lower left", bbox_to_anchor=(0.0, 1.0), labelcolor=TEXT,
-              handlelength=1.2, columnspacing=2.2)
+              handlelength=1.2, columnspacing=1.6)
     save(fig, out)
 
 
 def fig_sensitivity(s: dict, out: Path) -> None:
     """The net gain of each comparison under the three ways of counting, against the gate of 8."""
-    rows = (("decisions", "primary: reference positives"), ("inj1_only", "INJ1 only"),
-            ("unclassified_as_positives", "unclassified counted as positives"))
-    comps = (("B_vs_A", "B against A", "B"), ("C_vs_B", "C against B", "C"), ("C_vs_A", "C against A (diagnostic)", TEXT2))
-    fig, ax = plt.subplots(figsize=(3.4, 2.6))
-    y, ticks = 0, []
-    for key, label, arm in comps:
-        for kind, what in rows:
+    rows = (("decisions", "primary"), ("inj1_only", "INJ1 only"),
+            ("unclassified_as_positives", "unclassified\nas positives"))
+    comps = (("B_vs_A", "B against A", "B"), ("C_vs_B", "C (amended) against B", "C"),
+             ("C_vs_A", "C (amended) against A, diagnostic", TEXT2))
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 1.9), sharey=True)
+    for ax, (key, label, arm) in zip(axes, comps):
+        color = ARM.get(arm, arm)
+        for y, (kind, _) in enumerate(rows):
             d = s[kind][key]
-            color = ARM.get(arm, arm)
-            ax.plot([0, d["net_gain"]], [y, y], color=color, linewidth=1.2, solid_capstyle="butt")
-            ax.plot(d["net_gain"], y, "o", ms=6, mfc=color if d["passed"] else "white", mec=color, mew=1.3)
-            ax.text(d["net_gain"] + 1.3, y, f"{d['net_gain']:+d}", va="center", fontsize=7.5, color=TEXT)
-            ticks.append((y, what))
-            y += 1
-        ax.text(33.5, y - 3.62, label, ha="right", va="bottom", fontsize=8, color=TEXT, fontweight="bold")
-        y += 0.9
-    ax.axvline(s["gate_net_gain"], color=TEXT2, linewidth=0.7, linestyle=(0, (4, 3)))
-    ax.text(s["gate_net_gain"] + 0.4, -1.05, "gate: 8", fontsize=7.5, color=TEXT2, va="center")
-    ax.set_yticks([t[0] for t in ticks], [t[1] for t in ticks], fontsize=7.5)
-    ax.set_ylim(y - 0.9 - 0.4, -1.5)
-    ax.set_xlim(0, 34)
-    ax.set_xlabel("net gain over the eight batches; filled: all gates passed", color=TEXT2, fontsize=7.5)
-    style(ax, grid="x")
-    ax.tick_params(axis="y", length=0, colors=TEXT)
-    ax.spines["left"].set_visible(False)
+            ax.plot([0, d["net_gain"]], [y, y], color=color, linewidth=1.4, solid_capstyle="butt")
+            ax.plot(d["net_gain"], y, "o", ms=7, mfc=color if d["passed"] else "white", mec=color, mew=1.4)
+            ax.text(d["net_gain"] + 1.8, y, f"{d['net_gain']:+d}", va="center", fontsize=9, color=TEXT)
+        ax.axvline(s["gate_net_gain"], color=TEXT2, linewidth=0.7, linestyle=(0, (4, 3)))
+        ax.set_title(label, color=TEXT, loc="left", fontsize=9.5)
+        ax.set_xlim(0, 36)
+        ax.set_xticks(range(0, 31, 10))
+        ax.set_ylim(2.5, -0.85)
+        style(ax, grid="x")
+        ax.tick_params(axis="y", length=0, colors=TEXT)
+        ax.spines["left"].set_visible(False)
+    axes[0].set_yticks(range(3), [r[1] for r in rows])
+    axes[0].text(s["gate_net_gain"] + 0.6, -0.5, "gate: 8", fontsize=8, color=TEXT2, va="center")
+    axes[1].set_xlabel("net gain over the eight batches (filled marker: all four gates passed)", color=TEXT2)
+    fig.tight_layout(w_pad=1.0)
     save(fig, out)
 
 
 def fig_power(s: dict, out: Path) -> None:
     """The preregistered power analysis: the probability of passing all gates against the simulated mean net gain."""
     pw = s["power_analysis"]
-    fig, ax = plt.subplots(figsize=(3.4, 2.5))
+    fig, ax = plt.subplots(figsize=(3.4, 2.7))
     shades = {0.0: (TEXT, "-"), 0.05: (TEXT2, "--"), 0.1: ("#9a9a9a", ":")}
     for loss, (color, ls) in shades.items():
         pts = sorted((v["net_gain_mean"], v["power"]) for v in pw["grid"] if v["loss"] == loss and v["net_gain_mean"] <= 40)
         ax.plot([p[0] for p in pts], [p[1] for p in pts], ls, color=color, linewidth=1.2, marker="o", ms=3,
                 label=f"loss {loss:.2f}")
     ax.axhline(0.8, color=GRID, linewidth=0.8)
-    ax.text(39.5, 0.815, "80 % power", ha="right", va="bottom", fontsize=7.5, color=TEXT2)
+    ax.text(39.5, 0.815, "80 %", ha="right", va="bottom", fontsize=8.5, color=TEXT2)
     ax.axvline(pw["min_gain"], color=TEXT2, linewidth=0.7, linestyle=(0, (4, 3)))
-    ax.text(pw["min_gain"] + 0.5, 0.03, "gate: 8", fontsize=7.5, color=TEXT2)
+    ax.text(pw["min_gain"] + 0.5, 0.03, "gate: 8", fontsize=8.5, color=TEXT2)
     for key, arm, dy in (("B_vs_A", "B", 0.0), ("C_vs_B", "C", 0.0)):
         g = s["decisions"][key]["net_gain"]
         ax.plot(g, 1.06, "v", ms=5, color=ARM[arm], clip_on=False)
         left = arm == "C"
-        ax.text(g + (-1.2 if left else 1.2), 1.06, f"{key[0]} against {key[-1]}: {g:+d}",
-                ha="right" if left else "left", va="center", fontsize=7.5, color=TEXT)
+        ax.text(g + (-1.2 if left else 1.2), 1.06, f"observed, {key[0]}–{key[-1]}: {g:+d}",
+                ha="right" if left else "left", va="center", fontsize=8, color=TEXT)
     ax.set_xlim(-8, 40)
     ax.set_ylim(0, 1.02)
-    ax.set_xlabel("mean net gain over eight batches", color=TEXT2)
+    ax.set_xlabel("simulated mean net gain over eight batches", color=TEXT2)
     ax.set_ylabel("probability of passing all gates", color=TEXT)
     style(ax)
     ax.legend(frameon=False, loc="center right", labelcolor=TEXT, handlelength=2.0, bbox_to_anchor=(1.0, 0.42))
