@@ -14,11 +14,13 @@ every step that took place in FORUM. Plan and decisions: `docs/website/plan-2026
 | `split.py` | splits a file of chapters (`=== slug` blocks) into `content/<lang>/` |
 | `replay/` | the toolchain that turns a FORUM room's export into a replay page and a video (its own README) |
 | `deploy/` | the nginx server block and `publish.sh` |
-| `media/` (not in git) | videos, posters and replays: the three kepler-5 reviews are copied from `phi-spaces/help-site/public/media/forum/`, the others are built with `replay/` |
+| `media/` (not in git) | videos, posters and replays. The three kepler-5 reviews (film and replay) are copied from `phi-spaces/help-site/public/media/forum/`. The replays of the rehearsal, both runs of the Phase 2 review and the eight rooms are built with `replay/` into `out/replay/`; `build.py` copies them into `out/media/`, and a copy in `media/` makes the room pages show their button. The rooms p2-1, p2-3 and p2-5 have a two-minute film: `<batch>.mp4` (English), `<batch>-de.mp4` (German), each with `-tall` (portrait) and a `.jpg` poster, made with `replay/shot.mjs` |
 | `out/` (not in git) | the built site |
 
-In a chapter, `href="@slug"` links another chapter and `href="@paper"` the PDF; `{{chart:top20|diffs|composition|sensitivity|costs|power}}`,
-`{{example:0|1|2}}`, `{{rooms}}` and `{{room:p2-<n>}}` are filled in by `build.py`. The order of the chapters and
+In a chapter, `href="@slug"` links another chapter and `href="@paper"` the PDF; `{{chart:top20|diffs|composition|sensitivity|costs|power|armb}}`,
+`{{example:0|1|2}}`, `{{rooms}}`, `{{room:p2-<n>}}` and `{{replay:<name>|<German label>|<English label>}}` are filled in by
+`build.py`; a room's film and replay button appear only when their files are in `media/`, a German page takes
+`<batch>-de.mp4` where it exists. The order of the chapters and
 which of them are FORUM steps is the list `CHAPTERS` in `build.py`.
 
 ## Build and look
@@ -28,11 +30,13 @@ which of them are FORUM steps is the list `CHAPTERS` in `build.py`.
 
 ## What must not appear
 
-Arm B's anchors (pictures or measurements), labels per star, KIC numbers, pseudonym mappings, plot sheets of
+Arm B's anchors as pictures or measurements (their pseudonyms and file names appear in the replay of the Phase 2
+review, as in the public `config/arm-b-p2.toml`), labels per star, KIC numbers, pseudonym mappings, plot sheets of
 Phase 2 signals. The example plot sheet is the paper's (a development signal). The script reads counts and costs
 only, no sealed record.
 
 ## Publish
 
 `deploy/publish.sh` copies `out/` to `/var/www/transitsieve.eibrain.org/` on big. The server block is
-`deploy/nginx-transitsieve.eibrain.org.conf`; the certificate comes from Let's Encrypt (webroot `/var/www/acme`).
+`deploy/nginx-transitsieve.eibrain.org.conf`; the certificate comes from Let's Encrypt (webroot `/var/www/acme`, renewed by certbot with the others). Online since
+2026-12-18.

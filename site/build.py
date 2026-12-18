@@ -341,7 +341,8 @@ def room_facts(batch, lang):
     bt, de, t = next(b for b in S["batches"] if b["batch"] == batch), lang == "de", T[lang]
     c, media, out = bt["arm_c"], HERE / "media", []
     if (media / f"{batch}.mp4").exists():
-        out.append('<section class="example">' + video(f"../media/{batch}.mp4", f"../media/{batch}.jpg", f"../media/{batch}-tall.mp4", f"../media/{batch}-tall.jpg", batch, lang) + "</section>")
+        v = f"{batch}-de" if de and (media / f"{batch}-de.mp4").exists() else batch  # a German film where one exists
+        out.append('<section class="example">' + video(f"../media/{v}.mp4", f"../media/{v}.jpg", f"../media/{v}-tall.mp4", f"../media/{v}-tall.jpg", batch, lang) + "</section>")
     acts = []
     if (media / f"{batch}-replay.html").exists():
         acts.append(f'<a class="btn btn--secondary" href="../media/{batch}-replay.html#{lang}" target="_blank" rel="noopener">{"Interaktives Replay öffnen" if de else "Open the interactive replay"} →</a>')
