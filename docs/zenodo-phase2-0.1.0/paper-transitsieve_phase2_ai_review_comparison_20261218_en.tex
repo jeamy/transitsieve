@@ -61,9 +61,8 @@ same eight batches of pseudonymous Kepler signals, 1,129 in all. Arm~A orders by
 the box least-squares search. Arm~B is one model that views the plot sheet of every signal. Arm~C is arm~B's order
 with ranks 11 to 30 reranked by a panel of three models. The measure, the tests, the gates and the budget were
 preregistered, and the evaluator bound the analysis to one frozen set of 24 rankings before it read a label. In 160
-review slots the baseline selected 70 reference positives. The single model selected 90 at an additional cost of
-USD~13.48 and passed every gate (net gain 20; exact McNemar test $p = 0.0014$; batch sign-flip test $p = 0.0078$).
-The panel, under rules amended during the run, raised the count to 100 at a further USD~19.43 but did not meet the
+review slots the baseline selected 70 reference positives. The single model selected 90 at an additional cost of 13.48~USD and passed every gate (net gain 20; exact McNemar test $p = 0.0014$; batch sign-flip test $p = 0.0078$).
+The panel, under rules amended during the run, raised the count to 100 at a further 19.43~USD but did not meet the
 prespecified criterion for superiority over arm~B (net gain 10; McNemar $p = 0.12$); equivalence was not tested. The
 preregistered outcome is to adopt arm~B. The amendments to arm~C were decided after its outcomes had been seen and
 before any Phase~2 label was read; by the rules as signed, applied to the recorded outputs, arm~C would have
@@ -180,18 +179,6 @@ For every signal the pipeline measures, among other quantities, the depth, the d
 (SNR) of the depth, the depths of odd and even transits separately, and the depth half a period later. A difference
 between odd and even transits, or a second dip half a period later, points to an eclipsing binary.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{example_plot_sheet.jpg}
-\caption{A plot sheet, shown as the models received it (one picture of 1,568 by 780 pixels). Top row: the light curve before detrending with the fitted trend, and the depth of every single transit. Middle row:
-the detrended light curve with this signal's transits in red, and the light curve folded half a period later, where
-an eclipsing binary would show a second dip. Bottom row: all transits folded on the period, then odd and even
-transits separately. The example is a signal of 15.2 days and about 310~ppm on a star of the 40-star development
-sample, outside every group of the Phase~1 sample and outside the Phase~2 batches; it is not one of the anchors of
-arm~B.}
-\label{fig:sheet}
-\end{figure*}
-
 \subsection{The sample and its labels}
 
 Phase~1 of the pilot drew 5,000 Kepler stars in strata fixed before any data were downloaded
@@ -246,6 +233,18 @@ in red. Three panels show the light curve folded on the period of the signal: al
 box, then the odd and the even transits separately. One panel shows the fold half a period later, where an eclipsing
 binary would show a second dip. The last panel shows the depth of every single transit with its error, so that a
 signal carried by a few outlying events can be told from one that repeats evenly.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{example_plot_sheet.jpg}
+\caption{A plot sheet, shown as the models received it (one picture of 1,568 by 780 pixels). Top row: the light curve before detrending with the fitted trend, and the depth of every single transit. Middle row:
+the detrended light curve with this signal's transits in red, and the light curve folded half a period later, where
+an eclipsing binary would show a second dip. Bottom row: all transits folded on the period, then odd and even
+transits separately. The example is a signal of 15.2 days and about 310~ppm on a star of the 40-star development
+sample, outside every group of the Phase~1 sample and outside the Phase~2 batches; it is not one of the anchors of
+arm~B.}
+\label{fig:sheet}
+\end{figure*}
 
 The \emph{dossier text} is a short table of measurements: period, duration, depth with its error, the SNR of the
 depth, the SDE, the number of transits with data, the depths of odd and even transits and the size of their
@@ -417,7 +416,7 @@ gives
 p = \sum_{k=b}^{b+c} \binom{b+c}{k}\, 2^{-(b+c)} ,
 \]
 and the gate requires $p < 0.05$.
-\item \emph{Sign-flip test.} Within a batch the signals compete for the same 20 places, so the independence that
+\item \emph{Sign-flip (permutation) test.} Within a batch the signals compete for the same 20 places, so the independence that
 the McNemar test assumes is in doubt. The second test therefore treats the batch as the unit, in the manner of a
 randomisation test \cite{fisher1935}. Its null hypothesis is that the distribution of the $d_i$ does not change
 when the sign of any $d_i$ is flipped, independently for each batch, as it would be if the labels ``challenger'' and
@@ -860,7 +859,7 @@ evaluation, 71 of the 76 are confirmed planets and 5 are candidates (Section~\re
 no new planet.
 
 \item \textbf{The deviations.} All four deviations concern arm~C, and all were decided after outcomes of arm~C in
-earlier batches had been seen, although never a label. By the rules as signed, applied to the recorded outputs,
+earlier batches had been seen, although never a Phase~2 label. By the rules as signed, applied to the recorded outputs,
 arm~C equals arm~B in every batch. The result of arm~C is therefore a result of the amended procedure. This does not
 affect the decision: arm~C is not adopted under either reading. The result of B against A is untouched by the
 deviations.
@@ -970,29 +969,29 @@ record and gives the digests of the 24 rankings.
 introduction and first results, Science, 327, 977.
 \bibitem{stumpe2012} Stumpe, M. C., Smith, J. C., Van Cleve, J. E., et al. 2012, Kepler presearch data
 conditioning I: architecture and algorithms for error correction in Kepler light curves, PASP, 124, 985.
+\bibitem{hippke2019} Hippke, M., David, T. J., Mulders, G. D., \& Heller, R. 2019, W\={o}tan: comprehensive
+time-series detrending in Python, AJ, 158, 143.
+\bibitem{kovacs2002} Kov\'acs, G., Zucker, S., \& Mazeh, T. 2002, A box-fitting algorithm in the search for
+periodic transits, A\&A, 391, 369.
+\bibitem{astropy2022} Astropy Collaboration 2022, The Astropy Project: sustaining and growing a community-oriented
+open-source project and the latest major release (v5.0) of the core package, ApJ, 935, 167.
+\bibitem{christiansen2017} Christiansen, J. L. 2017, Planet detection metrics: pixel-level transit injection tests
+of pipeline detection efficiency for Data Release 25, Kepler Science Document KSCI-19110-001.
 \bibitem{thompson2018} Thompson, S. E., Coughlin, J. L., Hoffman, K., et al. 2018, Planetary candidates observed by
 Kepler. VIII. A fully automated catalog with measured completeness and reliability based on Data Release 25, ApJS,
 235, 38.
-\bibitem{christiansen2017} Christiansen, J. L. 2017, Planet detection metrics: pixel-level transit injection tests
-of pipeline detection efficiency for Data Release 25, Kepler Science Document KSCI-19110-001.
 \bibitem{kirk2016} Kirk, B., Conroy, K., Pr\v{s}a, A., et al. 2016, Kepler eclipsing binary stars. VII. The
 catalog of eclipsing binaries found in the entire Kepler data set, AJ, 151, 68.
+\bibitem{clopper1934} Clopper, C. J., \& Pearson, E. S. 1934, The use of confidence or fiducial limits illustrated
+in the case of the binomial, Biometrika, 26, 404.
 \bibitem{keplerproducts} NASA Exoplanet Archive, Kepler data products overview,
 \url{https://exoplanetarchive.ipac.caltech.edu/docs/Kepler_Data_Products_Overview.html}.
-\bibitem{kovacs2002} Kov\'acs, G., Zucker, S., \& Mazeh, T. 2002, A box-fitting algorithm in the search for
-periodic transits, A\&A, 391, 369.
-\bibitem{hippke2019} Hippke, M., David, T. J., Mulders, G. D., \& Heller, R. 2019, W\={o}tan: comprehensive
-time-series detrending in Python, AJ, 158, 143.
-\bibitem{astropy2022} Astropy Collaboration 2022, The Astropy Project: sustaining and growing a community-oriented
-open-source project and the latest major release (v5.0) of the core package, ApJ, 935, 167.
 \bibitem{mcnemar1947} McNemar, Q. 1947, Note on the sampling error of the difference between correlated proportions
 or percentages, Psychometrika, 12, 153.
+\bibitem{fisher1935} Fisher, R. A. 1935, The Design of Experiments (Edinburgh: Oliver and Boyd).
 \bibitem{maurer1995} Maurer, W., Hothorn, L. A., \& Lehmacher, W. 1995, Multiple comparisons in drug clinical
 trials and preclinical assays: a-priori ordered hypotheses, in Biometrie in der chemisch-pharmazeutischen
 Industrie, vol.~6, ed. J. Vollmar (Stuttgart: Fischer), 3.
-\bibitem{fisher1935} Fisher, R. A. 1935, The Design of Experiments (Edinburgh: Oliver and Boyd).
-\bibitem{clopper1934} Clopper, C. J., \& Pearson, E. S. 1934, The use of confidence or fiducial limits illustrated
-in the case of the binomial, Biometrika, 26, 404.
 \end{thebibliography}
 
 \appendix

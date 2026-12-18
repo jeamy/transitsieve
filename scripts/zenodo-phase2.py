@@ -257,7 +257,7 @@ def fig_costs(s: dict, out: Path) -> None:
     n = len(s["batches"])
     yb = [b["arm_b"].get("usd", 0) for b in s["batches"]]
     yc = [b["arm_c"]["usd"] for b in s["batches"]]
-    ax.bar(range(n), yb, 0.66, color=ARM["B"], label=f"arm B ({sum(yb):.2f} USD)", edgecolor="white", linewidth=0.8)
+    ax.bar(range(n), yb, 0.66, color=ARM["B"], label=f"Arm B ({sum(yb):.2f} USD)", edgecolor="white", linewidth=0.8)
     ax.bar(range(n), yc, 0.66, bottom=yb, color=ARM["C"], label=f"additional panel cost ({sum(yc):.2f} USD)",
            edgecolor="white", linewidth=0.8)
     for x, (u, v) in enumerate(zip(yb, yc)):
