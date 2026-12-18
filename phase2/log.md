@@ -200,3 +200,14 @@ pass with the same order as before; p2-5 passes. `transitsieve batch revise --ru
 config/batch-p2-5.toml`: `BatchRevision` `p2-5/dev4`, `Ranking` `C/p2-5/dev4` (`"revises": "C/p2-5"`), the report in
 the project folder beside the fallback file; nothing accepted anew in FORUM (the table had accepted version 4).
 `transitsieve batch replay` of p2-1 to p2-5: all rebuilt (p2-1 with dev2, p2-5 with dev4). Budget after p2-5: 19.8347 of 64.266 USD.
+
+## Batch p2-6
+
+FORUM at phi-spaces `7af53a7` (deviations 1 and 3), transitsieve at `fcaa1d8` (deviation 4). Chain `cache/logs/batches-p2-5-6.log`.
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 09:05–09:10 | Dossiers; 140 dossiers, none failed, 293 s | sealed `Pseudonym` `p2-6/*`; `Dossier`, `PoolScore` `kepler-5/p2-6/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-6.log` |
+| 2026-12-18 09:10 | Arm A; 140 candidates | `Ranking` `A/kepler-5/p2-6/0f5b80c54dd3` |
+| 2026-12-18 09:10–09:12 | Arm B; 8 calls, 1.6628 USD | `ArmBPlan` `B/b-p2-6` …, `Ranking` `B/kepler-5/p2-6/0f5b80c54dd3`; `cache/logs/rank-b-p2-6.log` |
+| 2026-12-18 09:12–09:18 | Arm C; **the table accepted version 9 in round 3** (Claude and Gemini approve, GPT rejects; a majority under deviation 3, none under the old rule); the check passed; 470,962 tokens, 2.1781 USD. Budget after the batch: 23.6756 of 64.266 USD | `JournalStep` `p2-6/*`, `Ranking` `C/p2-6` (`"which": "accepted"`); `cache/logs/batch-p2-6.log`; room record `phase2/p2-6/record/` |
