@@ -215,3 +215,14 @@ FORUM at phi-spaces `7af53a7` (deviations 1 and 3), transitsieve at `fcaa1d8` (d
 2026-12-18 09:30 UTC: at the owner's request ("erhöhe das auf 100 und mache die batches fertig") the transitsieve
 connection to FORUM was made anew with a daily cap of 100 USD, as at 09:00 (the 50 USD connection disconnected,
 `transitsieve forum sign-in forum`, the owner set 100 USD on the consent page and approved it).
+
+## Batch p2-7
+
+FORUM at phi-spaces `7af53a7`, transitsieve at `fcaa1d8`. Chain `cache/logs/batches-p2-7-8.log`.
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 09:30–09:35 | Dossiers; 143 dossiers, none failed, 236 s | sealed `Pseudonym` `p2-7/*`; `Dossier`, `PoolScore` `kepler-5/p2-7/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-7.log` |
+| 2026-12-18 09:35 | Arm A; 143 candidates | `Ranking` `A/kepler-5/p2-7/0f5b80c54dd3` |
+| 2026-12-18 09:35–09:37 | Arm B; 9 calls, 1.7084 USD | `ArmBPlan` `B/b-p2-7` …, `Ranking` `B/kepler-5/p2-7/0f5b80c54dd3`; `cache/logs/rank-b-p2-7.log` |
+| 2026-12-18 09:37–09:44 | Arm C; no majority (version 10: Gemini approves, Claude and GPT reject); version 10 checked under deviation 2: **passed**, accepted in the owner's name; 551,980 tokens, 2.5568 USD. Budget after the batch: 27.9407 of 64.266 USD | `JournalStep` `p2-7/*`, `Ranking` `C/p2-7`; `cache/logs/batch-p2-7.log`; room record `phase2/p2-7/record/` |
