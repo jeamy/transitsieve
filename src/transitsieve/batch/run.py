@@ -24,8 +24,11 @@ against FORUM or FILES before anything is done again:
   `forum_room`: a run on this task that started after the intent was written is claimed (an orphan run is never
   started twice); no such run, and it is started again.
 - `report`: `forum_wait` until the run ends, every page of `forum_result` for one pinned table and version, every page
-  of the views, the check of `verify.py`.
-- `accept`: `forum_accept` of the pinned table and version when the report passed; nothing otherwise.
+  of the views, the check of `verify.py`. The version is the one the table accepted, else the run's result, else
+  (the table reached no majority) its newest version (Phase 2, deviation 2 of 2026-12-18: a table's failure to agree
+  is no failure of arm C when its newest version passes the check).
+- `accept`: `forum_accept` of the pinned table and version when the report passed and the table agreed on it; a newest
+  version is used without acceptance; nothing otherwise.
 - `export`: the verified report, or the fallback record, written to the project folder (`expectedVersion` 0).
 - `close`: arm C's ranking (the base's ranks 1 to 10, the band in the report's order or the base's on a fallback, the
   rest as the base), the `Ranking` record `C/<batch>`.
@@ -386,7 +389,9 @@ class Batch:
             head = self.forum.call("forum_result", {"room": self.cfg.room, "task": task})
         except ToolError as e:  # the run ended without a document (its budget spent, a failure): arm C's failure
             return self._no_report(spent, views, f"the run ended without a document: {e}")
-        if head.get("which") not in ("result", "accepted"):  # neither the run's result nor a version the table took
+        # the run's result, a version the table took, or (no majority at the table, deviation 2 of Phase 2) its
+        # newest version: each is checked the same way; anything else is no report
+        if head.get("which") not in ("result", "accepted", "newest"):
             return self._no_report(spent, views, f"the run gave no result (forum_result: {head.get('which')})",
                                    head.get("table"), head.get("version"), head.get("which"))
         table, version = head["table"], head["version"]
@@ -414,6 +419,9 @@ class Batch:
     def _accept(self, task: str, report: dict) -> dict:
         if not report["verdict"]["ok"]:
             return {"accepted": None, "reason": "the report failed the check"}
+        if report.get("which") == "newest":  # the table did not agree on it: used, never accepted in its name
+            return {"accepted": None, "reason": "no majority at the table: its newest version passed the check and is "
+                                                "used without acceptance"}
         got = self.forum.call("forum_accept", {"room": self.cfg.room, "task": task, "table": report["table"],
                                                "version": report["version"]})
         return {"accepted": got.get("accepted")}
@@ -436,10 +444,54 @@ class Batch:
         final = order[:cfg.band_first - 1] + band + order[cfg.band_last:]
         assert sorted(final) == sorted(order)
         payload = {"arm": "C", "batch": cfg.batch, "base": frozen["base"], "stand_in": frozen["stand_in"],
-                   "fallback": not ok, "table": report["table"], "version": report["version"],
-                   "report_sha256": report["sha256"], "order": final}
+                   "fallback": not ok, "which": report.get("which"), "table": report["table"],
+                   "version": report["version"], "report_sha256": report["sha256"], "order": final}
         self.store.put("Ranking", f"C/{cfg.batch}", payload)
         return {"ranking": f"C/{cfg.batch}", "fallback": not ok}
+
+
+    # -- deviation 2 of Phase 2, for a batch closed before it -------------------------------------------------------
+
+    def revise(self) -> dict:
+        """A batch closed on the earlier rule (no majority at the table, so arm B's order) is checked again on the
+        newest version FORUM had then, pinned by the table and version its report step recorded: the same pages of
+        `forum_result`, the same check on the frozen inputs and the recorded views. The batch's journal and its
+        `Ranking C/<batch>` stay as they are; the revision is `BatchRevision <batch>/dev2`, and when the version passes,
+        `Ranking C/<batch>/dev2` (arm C's ranking of the batch from then on) and the report in the project folder."""
+        cfg = self.cfg
+        frozen, report, task_out = (self.journal.outcome(x) for x in ("freeze", "report", "task"))
+        if self.journal.outcome("close") is None:
+            raise BatchStop(f"the batch {cfg.batch} is not closed")
+        if report.get("which") is not None or report.get("newest") != "newest" or not report.get("version"):
+            raise BatchStop("only a batch that fell back for want of a majority, with its newest version recorded, "
+                            "is revised")
+        table, version, task = report["table"], report["version"], task_out["task"]
+        _, sections = self.forum.pages("forum_result", {"room": cfg.room, "task": task, "table": table,
+                                                        "version": version},
+                                       items="sections", cursor_in="from")
+        text = "\n\n".join(f"## {x['title']}\n\n{x['text']}" for x in sections) + "\n"
+        by_id = {p["imageId"]: pid for pid, p in frozen["pictures"].items()}
+        run_id = report["run"]["runId"]
+        viewed = {by_id[i] for v in report["views"] if v.get("runId") == run_id for i in v.get("views", [])
+                  if i in by_id}
+        verdict = verify.verify(text, frozen["band"], cfg.band_first,
+                                {pid: self._input(f"{pid}.md") for pid in frozen["band"]}, viewed).as_record()
+        (self.dir / "report-dev2.md").write_text(text, encoding="utf-8", newline="\n")
+        rev = {"rule": "Phase 2 deviation 2 (2026-12-18)", "which": "newest", "table": table, "version": version,
+               "sha256": sha256_text(text), "verdict": verdict, "export": None}
+        if verdict["ok"]:
+            self._put_file(cfg.project_folder, REPORT_FILE, text)
+            rev["export"] = {"file": REPORT_FILE, "sha256": sha256_text(text)}
+            order = frozen["order"]
+            final = order[:cfg.band_first - 1] + verdict["order"] + order[cfg.band_last:]
+            assert sorted(final) == sorted(order)
+            self.store.put("Ranking", f"C/{cfg.batch}/dev2", {
+                "arm": "C", "batch": cfg.batch, "base": frozen["base"], "stand_in": frozen["stand_in"],
+                "fallback": False, "which": "newest", "table": table, "version": version,
+                "report_sha256": rev["sha256"], "order": final, "revises": f"C/{cfg.batch}"})
+        self.store.put("BatchRevision", f"{cfg.batch}/dev2", rev)
+        return {"batch": cfg.batch, "revision": f"{cfg.batch}/dev2", "ok": verdict["ok"],
+                "ranking": f"C/{cfg.batch}/dev2" if verdict["ok"] else f"C/{cfg.batch}"}
 
 
 def replay(cache: Path, batch: str) -> dict:
@@ -477,5 +529,28 @@ def replay(cache: Path, batch: str) -> dict:
     held = store.get("Ranking", f"C/{batch}").payload["order"]
     if final != held:
         raise BatchStop("the rebuilt ranking differs from Ranking C")
-    return {"batch": batch, "replayed": True, "fallback": not verdict["ok"]}
+    rev = store.get("BatchRevision", f"{batch}/dev2")
+    if rev is None:
+        return {"batch": batch, "replayed": True, "fallback": not verdict["ok"]}
+    rev = rev.payload  # deviation 2: the revision's report checked again, and its ranking rebuilt
+    text = (d / "report-dev2.md").read_text(encoding="utf-8")
+    if sha256_text(text) != rev["sha256"]:
+        raise BatchStop("the kept revised report differs from the one the revision read")
+    by_id = {p["imageId"]: pid for pid, p in frozen["pictures"].items()}
+    run_id = report["run"]["runId"]
+    viewed = {by_id[i] for v in report["views"] if v.get("runId") == run_id for i in v.get("views", []) if i in by_id}
+    texts = {}
+    for p in frozen["band"]:
+        t = (d / "input" / f"{p}.md").read_text(encoding="utf-8")
+        if sha256_text(t) != frozen["manifest"][f"{p}.md"]["sha256"]:
+            raise BatchStop(f"the kept input {p}.md differs from the manifest")
+        texts[p] = t
+    again = verify.verify(text, frozen["band"], cfg.band_first, texts, viewed).as_record()
+    if again != rev["verdict"]:
+        raise BatchStop("the check gives the revision another verdict now")
+    if again["ok"]:
+        final = order[:cfg.band_first - 1] + again["order"] + order[cfg.band_last:]
+        if final != store.get("Ranking", f"C/{batch}/dev2").payload["order"]:
+            raise BatchStop("the rebuilt ranking differs from Ranking C dev2")
+    return {"batch": batch, "replayed": True, "fallback": not again["ok"], "revised": True}
 

@@ -216,7 +216,7 @@ def test_a_run_without_a_document_or_without_a_result_falls_back(world):
     assert replay(world["cache"], "b1")["fallback"] is True
 
 
-def test_newest_instead_of_a_result_falls_back(world):
+def _newest(world):
     orig = world["forum"].handle
 
     def newest(name, a):
@@ -226,14 +226,65 @@ def test_newest_instead_of_a_result_falls_back(world):
         return r
 
     world["forum"].handle = newest
+
+
+def test_the_newest_version_is_checked_when_the_table_reached_no_majority(world):
+    """Deviation 2 of Phase 2: no majority at the table, and its newest version passes the check: it is arm C's
+    report, used without acceptance in the table's name."""
+    _newest(world)
+    assert world["batch"]().run() == {"ranking": "C/b1", "fallback": False}
+    assert world["forum"].tasks["t1"]["accepted"] is None
+    rep = world["store"].get("JournalStep", "b1/report/outcome").payload
+    assert rep["which"] == "newest" and rep["sha256"] and rep["verdict"]["ok"]
+    assert sum(v["runId"] == rep["run"]["runId"] for v in rep["views"]) == 2
+    acc = world["store"].get("JournalStep", "b1/accept/outcome").payload
+    assert acc["accepted"] is None and "no majority" in acc["reason"]
+    assert world["store"].get("Ranking", "C/b1").payload["which"] == "newest"
+    from transitsieve.batch.run import replay
+    assert replay(world["cache"], "b1")["fallback"] is False
+
+
+def test_a_newest_version_that_fails_the_check_falls_back(world, monkeypatch):
+    from transitsieve.batch import verify
+    _newest(world)
+    monkeypatch.setattr(verify, "verify", lambda *a, **k: verify.Verdict(ok=False, problems=["a value no dossier shows"]))
     assert world["batch"]().run()["fallback"] is True
     assert world["forum"].tasks["t1"]["accepted"] is None
-    # what the models looked at is kept for a failed run too, with what FORUM had instead of a result
-    rep = world["store"].get("JournalStep", "b1/report/outcome").payload
-    assert rep["newest"] == "newest" and rep["sha256"] is None
-    assert sum(v["runId"] == rep["run"]["runId"] for v in rep["views"]) == 2
-    from transitsieve.batch.run import replay
-    assert replay(world["cache"], "b1")["fallback"] is True
+    assert world["store"].get("JournalStep", "b1/report/outcome").payload["which"] == "newest"
+
+
+def test_a_batch_closed_on_the_earlier_rule_is_revised(world, monkeypatch):
+    """A batch that fell back for want of a majority before deviation 2: its journal and Ranking C stay, the revision
+    checks the recorded newest version and writes Ranking C/<batch>/dev2; replay checks both."""
+    from transitsieve.batch.run import Batch, replay
+    _newest(world)
+    orig = Batch._report
+
+    def earlier_rule(self, frozen, task, run):
+        r = orig(self, frozen, task, run)
+        return {"which": None, "newest": "newest", "table": r["table"], "version": r["version"], "sha256": None,
+                "run": r["run"], "views": r["views"],
+                "verdict": {"ok": False, "order": [], "problems": ["the run gave no result (forum_result: newest)"],
+                            "viewed": {}}}
+
+    monkeypatch.setattr(Batch, "_report", earlier_rule)
+    assert world["batch"]().run()["fallback"] is True
+    monkeypatch.setattr(Batch, "_report", orig)
+    held = world["store"].get("Ranking", "C/b1").payload
+    got = world["batch"]().revise()
+    assert got == {"batch": "b1", "revision": "b1/dev2", "ok": True, "ranking": "C/b1/dev2"}
+    rev = world["store"].get("Ranking", "C/b1/dev2").payload
+    assert rev["fallback"] is False and rev["revises"] == "C/b1" and sorted(rev["order"]) == sorted(held["order"])
+    assert world["store"].get("Ranking", "C/b1").payload == held
+    assert world["batch"]().revise() == got  # once more: the same records
+    assert replay(world["cache"], "b1") == {"batch": "b1", "replayed": True, "fallback": False, "revised": True}
+
+
+def test_only_a_fallback_for_want_of_a_majority_is_revised(world):
+    from transitsieve.batch.run import BatchStop
+    world["batch"]().run()
+    with pytest.raises(BatchStop, match="only a batch that fell back"):
+        world["batch"]().revise()
 
 
 def test_a_changed_batch_file_stops_the_resume(world, monkeypatch):

@@ -171,6 +171,13 @@ def _batch(a: argparse.Namespace) -> int:
     if a.action == "status":
         print(json.dumps(b.status()))
         return 0
+    if a.action == "revise":  # Phase 2 deviation 2: a batch closed on the earlier rule, checked again
+        try:
+            print(json.dumps(b.revise()))
+        except BatchStop as e:
+            print(json.dumps({"batch": cfg.batch, "stopped": str(e)}))
+            return 2
+        return 0
 
     try:
         print(json.dumps(b.run()))
@@ -311,8 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     si.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
     si.set_defaults(run=_sign_in)
     ba = commands.add_parser("batch", help="one batch of arm C in its FORUM room (T8)")
-    ba.add_argument("action", choices=("run", "status", "replay"),
-                    help="run (or resume) the batch, show its open step, or rebuild its ranking from what it froze")
+    ba.add_argument("action", choices=("run", "status", "replay", "revise"),
+                    help="run (or resume) the batch, show its open step, rebuild its ranking from what it froze, or "
+                         "check a batch closed before Phase 2's deviation 2 again on its newest version")
     ba.add_argument("--config", type=Path, required=True, help="the batch file (BatchConfig as TOML)")
     ba.add_argument("--cache", type=Path, default=Path("cache"))
     ba.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
