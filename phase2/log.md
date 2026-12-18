@@ -134,7 +134,7 @@ FORUM at phi-spaces `0090d48`, transitsieve at `5a1a3b9`; same chain as p2-3.
 | 2026-12-18 07:32–07:37 | Dossiers; 140 dossiers, none failed, 304 s | sealed `Pseudonym` `p2-4/*`; `Dossier`, `PoolScore` `kepler-5/p2-4/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-4.log` |
 | 2026-12-18 07:37 | Arm A; 140 candidates | `Ranking` `A/kepler-5/p2-4/0f5b80c54dd3` |
 | 2026-12-18 07:37–07:39 | Arm B; 8 calls, 1.6639 USD | `ArmBPlan` `B/b-p2-4` …, `Ranking` `B/kepler-5/p2-4/0f5b80c54dd3`; `cache/logs/rank-b-p2-4.log` |
-| 2026-12-18 07:39–07:45 | Arm C; no majority; version 8 checked under deviation 2: **passed**, accepted in the owner's name; 623,890 tokens, 2.8910 USD. Budget after the batch: 16.6842 of 64.266 USD | `JournalStep` `p2-4/*`, `Ranking` `C/p2-4`; `cache/logs/batch-p2-4.log`; room record: not exported yet (the browser's FORUM session had ended) |
+| 2026-12-18 07:39–07:45 | Arm C; no majority; version 8 checked under deviation 2: **passed**, accepted in the owner's name; 623,890 tokens, 2.8910 USD. Budget after the batch: 16.6842 of 64.266 USD | `JournalStep` `p2-4/*`, `Ranking` `C/p2-4`; `cache/logs/batch-p2-4.log`; room record `phase2/p2-4/record/` (exported at about 08:00 UTC, after the owner signed in again) |
 
 ## Batch p2-5
 
