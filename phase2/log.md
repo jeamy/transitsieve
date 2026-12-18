@@ -454,3 +454,21 @@ last page's columns balanced.
 - 2026-12-18, paper, a paragraph "Website" under Code and Data Availability: transitsieve.eibrain.org explains every
   step in detail and shows the FORUM rooms as replays (the owner's request). The same link in the README and in
   the Zenodo description. 14 pages, nothing else changed.
+
+- 2026-12-18, the review before the freeze read again against its two exports (while its replays were written).
+  - Times: 19:13:39 UTC is when the room was set up, the first task was created at 19:43:11, and 20:42:04 is the
+    end of the second run, whose verdict was REQUIRED CHANGES with one item and a fixed closing condition. It
+    became the ASSENT for `617a5d352f5b` by the owner's diff the same evening (`followup/notes.md`; no time
+    recorded), before the signature at 21:07. The paper's timeline said "assent at 20:42"; it now says the second
+    run ends at 20:42 with a conditional verdict, which becomes an assent. 14 pages, no number changed.
+  - **Two findings of table A's unfinished draft (first run, one model's text, never voted on) were not taken
+    up**, neither in the follow-up nor in the notes, and stand in the signed preregistration and the code:
+    (D1) `phase2/decide.py` `outcome` raises when B passed and C was stopped at the cap, and the text names no
+    outcome for that case; (P1) "What does not happen" says a failed batch is redrawn into the spare, while
+    DECISION 5 says the replacement comes from the reserve split and `p2-spare` is not used (the same wording in
+    `phase2/draw.py`). Neither case occurred in the run: arm C ended at 32.91 of 64.27 USD and no batch was
+    redrawn. The draft's third point is R-B1, which was done. The website's page on the review says this; the
+    paper does not mention it (open: whether its limitations should).
+  - `reviews/2026-12-17-phase2/record/README.md` and `transcript.md` label the first run's models with the second
+    run's aliases (the export of a room with two runs holds only the last run's roll call): in the first run M2
+    was Gemini and M3 GPT. Not corrected in the record; noted here.
