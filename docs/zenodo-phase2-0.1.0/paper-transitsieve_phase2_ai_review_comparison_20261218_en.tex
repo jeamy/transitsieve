@@ -53,26 +53,22 @@
 \vspace{0.35em}
 A transit search returns far more periodic signals than a person can inspect, so the ranking determines which
 signals a reviewer sees within a fixed budget. We ask whether a language model, alone or followed by a three-model
-panel, places more \emph{reference positives} among the first 20 signals a reviewer reads than the detection
-statistic of the search does. We counted strict matches to on-target injections or to catalogue events on stars
+panel, places more \emph{reference positives} among the first 20 signals of a batch than the detection statistic of
+the search does. A reference positive is a strict match to an on-target injection or to a catalogue event on a star
 selected for hosting a confirmed planet; the latter criterion applies to the host, irrespective of the matched
-event's disposition (of the 76 such matches, 71 are to confirmed planets and 5 to candidates). Three arms ranked the same eight batches of pseudonymous Kepler signals, 1,129 signals in all,
-drawn by star from a part of the sample on whose labels no arm, prompt or rule had been chosen. Arm~A orders by the
-signal detection efficiency (SDE) of the box least-squares search. Arm~B is one model, Claude Opus~5.5, that views
-the plot sheet of every signal. Arm~C is arm~B's order with ranks 11 to 30 reranked by a panel of three models
-(Gemini~4 Neon, GPT-6.2 Sol, Claude Opus~5.5) that write, criticise and vote on a ranking report. The measure, the
-tests, the gates and the budget of model calls were preregistered on 17~December 2026, and the evaluator bound the
-analysis to one frozen set of 24 rankings before it read a label. Across the eight batches, the SDE baseline
-selected 70 reference positives in 160 review slots. The single model selected 90 at an additional cost of
-USD~13.48 and passed every gate against the baseline (net gain 20; exact McNemar test $p = 0.0014$; batch
-sign-flip test $p = 0.0078$). Reranking with the three-model panel under amended rules increased the count to 100 at
-a further cost of USD~19.43, but did not meet the prespecified criterion for superiority over arm~B (net gain 10;
-McNemar $p = 0.12$); equivalence was not tested. The preregistered outcome is to adopt arm~B. The tests were fixed
-in advance, but the evaluated variant of arm~C was not: four amendments to how the panel reaches a result and how
-that result is checked were decided during the run, after outcomes of arm~C had been seen and before any Phase~2
-label was read. Applied to the recorded reports and ballots, the rules as signed would have made arm~C fall back to
-arm~B's order in all eight batches. The study measures the composition of a review list on one method version and
-one mission. It does not show new planets, and it does not establish an optimal price for model calls.
+event's disposition (71 of the 76 such matches are confirmed planets and 5 are candidates). Three arms ranked the
+same eight batches of pseudonymous Kepler signals, 1,129 in all. Arm~A orders by the signal detection efficiency of
+the box least-squares search. Arm~B is one model that views the plot sheet of every signal. Arm~C is arm~B's order
+with ranks 11 to 30 reranked by a panel of three models. The measure, the tests, the gates and the budget were
+preregistered, and the evaluator bound the analysis to one frozen set of 24 rankings before it read a label. In 160
+review slots the baseline selected 70 reference positives. The single model selected 90 at an additional cost of
+USD~13.48 and passed every gate (net gain 20; exact McNemar test $p = 0.0014$; batch sign-flip test $p = 0.0078$).
+The panel, under rules amended during the run, raised the count to 100 at a further USD~19.43 but did not meet the
+prespecified criterion for superiority over arm~B (net gain 10; McNemar $p = 0.12$); equivalence was not tested. The
+preregistered outcome is to adopt arm~B. The amendments to arm~C were decided after its outcomes had been seen and
+before any Phase~2 label was read; by the rules as signed, applied to the recorded outputs, arm~C would have
+equalled arm~B in every batch. The study measures the composition of a review list for one method version on one
+mission. It shows no new planet and no optimal price for model calls.
 \end{minipage}
 \end{center}
 
@@ -95,8 +91,7 @@ runs out.
 The cheapest order is the one the search provides anyway: its own detection statistic. Language models that can read
 plots offer a second kind of order, at a price per signal. Several models that discuss a ranking among themselves
 offer a third, at a higher price. The pilot of the transitsieve project asks a deliberately narrow question: when a
-reviewer can inspect 20 signals per batch, does a more expensive ranking put more signals of known transit origin
-into those 20 places? To answer it, three arms rank identical batches (Figure~\ref{fig:design}).
+reviewer can inspect 20 signals per batch, does a more expensive ranking put more signals that match the study's reference events into those 20 places? To answer it, three arms rank identical batches (Figure~\ref{fig:design}).
 
 \begin{figure*}[t]
 \centering
@@ -187,10 +182,8 @@ between odd and even transits, or a second dip half a period later, points to an
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{example_plot_sheet.jpg}\\[0.4em]
-\includegraphics[width=\textwidth]{example_plot_sheet_folds.jpg}
-\caption{A plot sheet as the models see it (above), and its bottom row enlarged for print (below). Top row of the
-sheet: the light curve before detrending with the fitted trend, and the depth of every single transit. Middle row:
+\includegraphics[width=\textwidth]{example_plot_sheet.jpg}
+\caption{A plot sheet, shown as the models received it (one picture of 1,568 by 780 pixels). Top row: the light curve before detrending with the fitted trend, and the depth of every single transit. Middle row:
 the detrended light curve with this signal's transits in red, and the light curve folded half a period later, where
 an eclipsing binary would show a second dip. Bottom row: all transits folded on the period, then odd and even
 transits separately. The example is a signal of 15.2 days and about 310~ppm on a star of the 40-star development
@@ -378,8 +371,9 @@ and Claude Opus~5.5; FORUM and the run records call it a ``table'') writes a ran
 twenty dossier texts and asks for the plot sheets it wants to inspect. The report has three sections (Ranking,
 Evidence, Next observations). The sections are drafted by different models in parallel. Then follow up to two review
 rounds, in which every model reads the whole report, raises objections against named sections and casts a ballot,
-and a closing ballot; sections with objections are revised by a model that did not raise them. A version of the
-report is accepted when a majority of the panel approves it, which can end the run early.
+and a closing ballot; sections with objections are revised by a model that did not raise them. A version of the report
+is accepted when a qualifying majority of the panel approves it, under FORUM's rule against approval by authors alone
+(Section~\ref{sec:deviations}); this can end the run early.
 
 A report is then \emph{checked} by a program (\file{src/transitsieve/batch/verify.py}) against the frozen
 dossiers. The ranking must list every signal of the band exactly once. The report must name no mission, catalogue or
@@ -404,9 +398,9 @@ batch, summed over the eight batches.
 Every other labelled signal counts as not positive, whatever it is, for instance an off-target event, an injected
 eclipsing binary or an alias at half the true period. One class of signals has no label at all: signals on field
 stars without any catalogued object, which no reference train explains. These \emph{unclassified} signals may be
-artefacts, stellar variability or, in principle, real transits that no catalogue lists. They are left out of the
-decision and enter two bounds, one that counts them as not positive (the primary analysis) and one that counts every
-one of them as positive.
+artefacts, stellar variability or, in principle, real transits that no catalogue lists. They keep their
+ranks and occupy review slots like any other signal. They contribute nothing to the primary yield, and a
+sensitivity analysis counts every one of them as positive.
 
 \subsection{Decision rule}
 
@@ -440,7 +434,9 @@ the symmetry the second test assumes.
 The tests run as a fixed sequence at a one-sided level of $\alpha = 0.05$
 (\file{src/transitsieve/phase2/decide.py}). First B is tested against A. Only if B passes is C tested against B,
 with the same gates. Because each test is run only when the one before it has passed, the sequence needs no
-correction for multiple testing \cite{maurer1995}. The outcome is exactly one of three: \emph{keep A}, \emph{adopt B} or
+correction for multiple testing \cite{maurer1995}, provided that each single test is valid and that the procedures
+compared were fixed in advance. The second condition holds for B against A. It does not hold for the amended
+arm~C, for which this paper claims no confirmatory error control. The outcome is exactly one of three: \emph{keep A}, \emph{adopt B} or
 \emph{adopt C}. If B fails, C is still scored but only reported. The preregistration calls anything short of a pass
 ``no measured difference''. In this paper that phrase means that the criterion for superiority was not met. It does
 not mean that the arms were found equal; equivalence is not tested.
@@ -449,7 +445,8 @@ not mean that the arms were found equal; equivalence is not tested.
 
 How large a true advantage would this rule detect? The preregistered simulation
 (\file{scripts/power_phase2.py}; 2,000 runs) used only the open subsets of the sample (4,723 signals with 869
-reference positives, a density of 18.4\,\%). It drew eight batches of 146 signals, ranked them exactly as arm~A does,
+reference positives, a density of 18.4\,\%). It drew eight batches of at least 146 signals each (whole stars until that number is reached; Phase~2 itself
+closed a batch at 140), ranked them exactly as arm~A does,
 and built a hypothetical challenger from A with two parameters: each positive outside A's top 20 enters the top 20
 with probability \emph{gain}, as far as places are free, and each positive inside leaves it with probability
 \emph{loss}. An average batch held 27.0 positives, of which arm~A placed 8.3 in its top 20.
@@ -602,7 +599,7 @@ p2-1 the newest version was read again from FORUM and checked under deviation~2.
 accepted was checked again under deviation~4. With these revisions every report passed the check, and no batch fell
 back to arm~B's order.
 
-\begin{table}[t]
+\begin{table}[!htb]
 \centering
 \small
 \caption{Cost per batch in USD and the report used for arm~C. ``Arm~B'': transitsieve's ledger of its model calls.
@@ -868,6 +865,10 @@ arm~C equals arm~B in every batch. The result of arm~C is therefore a result of 
 affect the decision: arm~C is not adopted under either reading. The result of B against A is untouched by the
 deviations.
 
+\item \textbf{What arm~C compares.} Against arm~B, arm~C adds several things at once: the dossier texts, further
+model calls, two more models and their deliberation. The comparison estimates the effect of the complete reranking
+procedure. It cannot isolate the contribution of deliberation from that of additional measurements or model calls.
+
 \item \textbf{The unclassified signals.} The 296 signals on field stars without a catalogue entry have no label.
 Arm~A ranks 13 of them in a top 20 and the model arms none. If eight or more of the 13 were real transits, B against
 A would fail (Section~\ref{sec:secondary}). Whether they are artefacts and variability that a model recognises in
@@ -945,7 +946,9 @@ by \file{scripts/phase2-catalogue-breakdown.py});
 follows from the per-batch counts in \file{phase2/result/phase2-result.json}.
 
 \textbf{This paper.} The bundle is \file{docs/zenodo-phase2-0.1.0/} of the transitsieve repository.
-\file{phase2_run_summary.json} holds the values of the result tables, the costs and the six charts
+The catalogue positives by disposition are in \file{phase2_catalogue_breakdown.json}, a copy of the file in
+\file{phase2/result/}; they are not in the summary. \file{phase2_run_summary.json} holds the values of the result
+tables, the costs and the six charts
 (Figures~\ref{fig:power} and \ref{fig:top20} to~\ref{fig:costs}). It does not hold the measurements of
 Table~\ref{tab:dossier}, the star counts of Table~\ref{tab:batches} or the timeline, which come from a development
 dossier and the run log. The summary and the six charts are written by \file{scripts/zenodo-phase2.py}; to run it

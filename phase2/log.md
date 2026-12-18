@@ -394,3 +394,13 @@ over the eight batches only, in `phase2/result/phase2-catalogue-breakdown.json`.
 
 The totals agree with the result (76; 36, 44, 51). The disposition is the KOI table's as downloaded for the sample.
 The paper states it in the abstract, the secondary analyses, the limitations and the glossary.
+
+2026-12-18, the review's second reading (at `8e6b23c`) taken over: the example sheet is shown once, as the models
+received it (the repeated bottom row was not larger than the original and is gone, `example_plot_sheet_folds.jpg`
+removed); unclassified signals keep their ranks and occupy review slots (not "left out of the decision"); the power
+simulation's batches hold at least 146 signals; the fixed sequence spares the correction only for valid single tests
+of procedures fixed in advance, which the amended arm C is not; arm C against B estimates the whole reranking
+procedure and cannot isolate deliberation from further measurements and calls; "signals that match the study's
+reference events" instead of "of known transit origin"; a shorter abstract; acceptance needs a qualifying majority
+under FORUM's authorship rule. The breakdown by disposition is also in the bundle as
+`phase2_catalogue_breakdown.json`, a copy of the file in `phase2/result/`.
