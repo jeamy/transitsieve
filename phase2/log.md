@@ -419,3 +419,7 @@ catalogue's revision (8 August 2019, the header of the downloaded file), the KOI
 the injection depth as the model's depth, two further references (Fagerland et al. 2013 for the exact conditional
 McNemar test, Hemerik and Goeman 2018 for sign-flip tests; both checked against the publishers' records), and the
 last page's columns balanced.
+
+- 2026-12-18, paper, two cosmetic points: the second NASA page of reference 10 carries its official title
+  ("Simulated data for completeness and reliability"); the last page's columns are balanced by a manual break
+  in the glossary (before "Evaluator"), `flushend` removed because it did not balance the `description` list.
