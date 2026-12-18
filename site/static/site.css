@@ -92,3 +92,4 @@ dl.gloss dt { color: var(--text-strong); font-weight: 600; margin-top: 12px; } d
 .stepper[data-active="0"] g[data-step="0"], .stepper[data-active="1"] g[data-step="1"], .stepper[data-active="2"] g[data-step="2"],
 .stepper[data-active="3"] g[data-step="3"], .stepper[data-active="4"] g[data-step="4"] { opacity: 1; }
 .stepper p { margin: 10px 0 0; max-width: none; min-height: 3.2em; }
+.stepper svg { min-width: 620px; }
