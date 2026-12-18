@@ -30,3 +30,13 @@ Run afterwards on version 10 as the report step builds the text (the sections of
 dossiers and the views of the run: `batch/verify.py` gives ok, no problem. Had M2's approval counted (two of three),
 the tally's other conditions permitting, version 10 would have been the run's result and would have passed the check.
 This does not change the batch's outcome: the preregistered rule applies to what FORUM decided.
+
+## With FORUM's ballot fix of 2026-12-18 (counterfactual, informational)
+
+FORUM was changed after this batch (Deviation 1 in `phase2/log.md`): words quoted over several lines are read whole,
+and words not quite the document's no longer void an approval. Fed through the changed rules, version 10's ballots
+give: M3 counts, M2 counts (seven of eight criteria backed), M1 rejects; two of three approve. The tally would still
+not have accepted version 10: its rule that approval is "not the authors' alone" requires that of the sections changed
+since the last round of ballots (versions 8 to 10: s1 by M2, s3 by M3, s2 by M1) at least one approving model wrote
+none, and both approvers wrote one. In the closing round every model had objected in round 2 and revised its section,
+so the rule could only be met by a model that had not objected. The fix alone would not have changed p2-1.

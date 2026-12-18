@@ -59,3 +59,17 @@ tree. The `Preregistration` record `phase2` written at the signing holds that te
 `f30956c30a9b1509efee40e9f3a3195c366e0f399cef97212f1a856ddfb6f5aa` (the commit at 59a6e2b holds the draft's,
 `4c5c9b57…`). The file was not edited after the signing: on 2026-12-17 22:50 UTC its SHA-256 still matched the record,
 and it was committed unchanged then, with this log entry. Found when committing batch p2-1.
+
+## Deviation 1: FORUM's counting of ballots (from p2-2 on)
+
+2026-12-18 06:37 UTC, FORUM on big redeployed at phi-spaces `0090d48` (web, agents, model, sources; the Space on nano
+unchanged). What changed: only how FORUM counts a model's approval. Words a ballot quotes over several lines are read
+whole (before, only the first line was checked), and words not quite the document's no longer void an approval; an
+approval none of whose words stand in the document is still none. Every other rule of the table (every criterion met,
+no own objection standing, the approval not the authors' alone, two rounds) is unchanged, and so are transitsieve's
+brief, criteria, check and fallback rule. Why: in p2-1, as in the rehearsal, Gemini's approval was voided because its
+quote of the ranking block ran over several lines; the owner decided on 2026-12-18 that a slip of form is no reason
+for a table to fail ("Formfehler sind kein Abbruchsgrund"). p2-1 stands as recorded; with the new counting it would
+still not have been accepted (`phase2/p2-1/record/notes.md`). Applies to p2-2 to p2-8; each batch's log names the
+FORUM commit its run ran on. The deploy also carried phi-spaces `513ae42` (the core's unique writes), which has no
+effect in FORUM's processes on big: they are clients of the Space on nano.
