@@ -8,7 +8,7 @@ Sources: the chapters `site/content/<lang>/<slug>.html` (HTML fragments; first l
 introduction on spaces.eibrain.org), `site/rooms.json` (the eight rooms of arm C), the paper's bundle
 `docs/zenodo-phase2-0.1.0/` (the PDF, the example plot sheet, `phase2_run_summary.json` for the charts), and
 `site/media/` (videos, posters, replays; copied or built, not in git, see site/README.md).
-In a fragment: `href="@slug"` links a chapter, `{{chart:name}}`, `{{example:n}}`, `{{rooms}}` and `{{room:p2-n}}`
+In a fragment: `href="@slug"` links a chapter, `{{chart:name}}`, `{{example:n}}`, `{{rooms}}`, `{{room:p2-n}}` and `{{replay:name|German label|English label}}` (a button, if `media/name-replay.html` exists)
 are filled in here. The script reads counts and costs only, no sealed record."""
 import html, json, pathlib, re, shutil, sys
 
@@ -373,6 +373,7 @@ def fill(body, lang):
     body = re.sub(r"\{\{chart:(\w+)\}\}", lambda m: f'<div class="chart">{CHARTS[m.group(1)](lang)}</div>', body)
     body = re.sub(r"\{\{example:(\d)\}\}", lambda m: example(int(m.group(1)), lang, False), body)
     body = re.sub(r"\{\{room:(p2-\d)\}\}", lambda m: room_facts(m.group(1), lang), body)
+    body = re.sub(r"\{\{replay:([\w-]+)\|([^|}]*)\|([^|}]*)\}\}", lambda m: (f'<a class="btn btn--secondary" href="../media/{m.group(1)}-replay.html#{lang}" target="_blank" rel="noopener">{esc(m.group(2 if lang == "de" else 3))} →</a>' if (HERE / "media" / f"{m.group(1)}-replay.html").exists() else ""), body)
     body = body.replace("{{rooms}}", rooms(lang)).replace("{{forum}}", FORUM_URL).replace("{{forum-intro}}", FORUM_INTRO.format(lang=lang)).replace("{{repo}}", REPO)
     return re.sub(r'href="@([\w-]+)(#[\w-]+)?"', lambda m: f'href="{"../paper.pdf" if m.group(1) == "paper" else m.group(1) + ".html"}{m.group(2) or ""}"', body)
 

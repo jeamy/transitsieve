@@ -468,7 +468,8 @@ last page's columns balanced.
     DECISION 5 says the replacement comes from the reserve split and `p2-spare` is not used (the same wording in
     `phase2/draw.py`). Neither case occurred in the run: arm C ended at 32.91 of 64.27 USD and no batch was
     redrawn. The draft's third point is R-B1, which was done. The website's page on the review says this; the
-    paper does not mention it (open: whether its limitations should).
+    paper names both under Limitations ("Two gaps in the signed text", the owner's word of 2026-12-18: mention it
+    where it makes sense); the hand-set column break of the glossary removed, 14 pages.
   - `reviews/2026-12-17-phase2/record/README.md` and `transcript.md` label the first run's models with the second
     run's aliases (the export of a room with two runs holds only the last run's roll call): in the first run M2
     was Gemini and M3 GPT. Not corrected in the record; noted here.
