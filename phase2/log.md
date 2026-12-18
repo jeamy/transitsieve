@@ -113,3 +113,14 @@ arm C's ranking of the batch rests on; FORUM answered `{"accepted": 10}` for bot
 did (p2-1: nothing accepted; p2-2: `accept` outcome "used without acceptance"); the room records exported before
 show the state before the acceptance. From p2-3 on the batch accepts such a version itself in the owner's name
 (transitsieve `5a1a3b9`; `accept` outcome `"by": "owner"`). This changes nothing of what is measured.
+
+## Batch p2-3
+
+FORUM at phi-spaces `0090d48`, transitsieve at `5a1a3b9`. Steps run by one chain over p2-3 and p2-4 (`cache/logs/batches-p2-3-4.log`; its first start at 06:56:56 was stopped within seconds and started again at 06:57:11, the dossier step resumed).
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 06:57–07:24 | Dossiers (same command, `p2-3`); 141 dossiers, none failed, 298 s of work; the wall time longer, the disk busy with another job | sealed `Pseudonym` `p2-3/*`; `Dossier`, `PoolScore` `kepler-5/p2-3/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-3.log` |
+| 2026-12-18 07:24 | Arm A; 141 candidates | `Ranking` `A/kepler-5/p2-3/0f5b80c54dd3` |
+| 2026-12-18 07:24–07:26 | Arm B; 9 calls, 1.6923 USD | `ArmBPlan` `B/b-p2-3` …, `Ranking` `B/kepler-5/p2-3/0f5b80c54dd3`; `cache/logs/rank-b-p2-3.log` |
+| 2026-12-18 07:26–07:32 | Arm C; no majority (versions 4, 7, 9 rejected by all three); version 9 checked under deviation 2: **passed**, accepted in the owner's name; 433,674 tokens, 2.1803 USD | `JournalStep` `p2-3/*`, `Ranking` `C/p2-3`; `cache/logs/batch-p2-3.log`; room record `phase2/p2-3/record/` |
