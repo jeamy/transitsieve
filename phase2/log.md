@@ -479,3 +479,5 @@ last page's columns balanced.
   resource type preprint, CC BY 4.0, version 0.1.0, related works the repository and the website. DOI reserved:
   10.5281/zenodo.25394611, now on the paper's title page and under Code and Data Availability (14 pages). Not yet
   published: publishing fixes the files for good and is the owner's step.
+- 2026-12-18, Zenodo record 25394611 published by the owner (https://zenodo.org/records/25394611,
+  doi:10.5281/zenodo.25394611); linked from the README, the website's start page and its sources chapter.

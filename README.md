@@ -41,7 +41,8 @@ Where the two disagree, the pilot plan's science wins.
   equalled arm B in every batch. If the 296 unlabelled signals on field stars were all real transits, B against A
   would not pass (net gain 7). Cost: 32.91 USD of a cap of 64.27 USD.
 - **Where it is recorded:**
-  - the paper with its figures and the values behind them:
+  - the paper with its figures and the values behind them, archived on Zenodo:
+    [doi:10.5281/zenodo.25394611](https://doi.org/10.5281/zenodo.25394611); the same files in
     [docs/zenodo-phase2-0.1.0/](docs/zenodo-phase2-0.1.0/) (written by `scripts/zenodo-phase2.py`);
   - every step, the deviations and the digests of the rankings: [phase2/log.md](phase2/log.md);
   - the result, counts only: [phase2/result/phase2-result.json](phase2/result/phase2-result.json);
