@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FORUM Replay: transitsieve-review-kepler-5</title>
+<style>/*SITE_CSS*/</style>
+<style>
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+.fp-bar{flex:none;position:static}
+.rp-tag{border:1px solid var(--warning);color:var(--warning);border-radius:999px;padding:2px 10px;font-size:12px;white-space:nowrap}
+main.fp-room{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr);align-items:stretch;padding-bottom:12px}
+.rp-left{grid-area:files;min-height:0;display:flex;flex-direction:column;gap:14px}
+.rp-left .fp-pane{position:static;max-height:none;grid-area:auto}
+.rp-left .rp-chapters{flex:1;min-height:0;overflow-y:auto}
+#filesPane{flex:none;max-height:60%;overflow-y:auto}
+#tablePane,#planPane{overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;position:relative}
+#planPane{padding-top:0}
+.rp-planhead{position:sticky;top:0;z-index:3;background:var(--surface);padding:12px 0 8px;border-bottom:1px solid var(--line)}
+.rp-planhead h2{letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-size:13px}
+.rp-planhead select{width:100%}
+.talk .msg{white-space:pre-wrap;overflow-wrap:anywhere}.whynot .msg,.talk .whynot .msg{white-space:normal}
+.rp-check .msg{white-space:normal}.rp-when{font:600 12px var(--font-mono);color:var(--muted);margin-right:8px}
+.chip--ok{color:var(--success)}.chip--bad{color:var(--danger)}.chip--wait{color:var(--warning)}
+.doc td code,.doc td,.doc p code,.doc li code{overflow-wrap:anywhere}.doc td{min-width:5.5em}.doc td:first-child,.doc th:first-child{min-width:2.6em}
+.rp-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rp-steps button{width:100%;text-align:left;background:0 0;cursor:pointer;border-radius:10px}
+.rp-steps button:focus-visible{outline:2px solid var(--accent)}
+.rp-steps .fp-guiden{flex:none}
+.rp-strip{flex:none;background:var(--header-bg);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;min-height:74px}
+.rp-clock{font:650 18px/1 var(--font-mono);color:var(--text-strong);white-space:nowrap}
+.rp-cap{color:var(--text-strong);font-size:16px;line-height:1.4;flex:1;min-width:0}
+.rp-where{font-weight:700;white-space:nowrap}
+.rp-ctl{flex:none;background:var(--header-bg);padding:0 16px max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center}
+.rp-ctl input[type=range]{flex:1;min-width:60px;padding:0;accent-color:var(--accent);background:0 0;border:0}
+.rp-ctl .b{min-width:40px;padding:6px 10px}
+.rp-time{font:600 12px/1 var(--font-mono);color:var(--muted);white-space:nowrap}
+#cursor{position:fixed;left:0;top:0;z-index:20;pointer-events:none;width:22px;height:22px;filter:drop-shadow(0 1px 2px #000a)}
+#ripple{position:fixed;left:0;top:0;z-index:19;pointer-events:none;width:36px;height:36px;margin:-18px;border-radius:50%;border:2px solid var(--accent);opacity:0}
+#sum{position:fixed;inset:0;z-index:15;display:none;place-items:center;background:#000a;padding:16px}
+#sum.on{display:grid}
+#sum .fp-card{max-width:880px;margin:0;max-height:88vh;overflow:auto;width:100%}
+#sum ol{margin:0;padding-left:22px;display:grid;gap:9px;font-size:15px}
+#sum .link{font:600 13px var(--font-mono);margin-right:6px}
+.fp-bar .fp-nav span{padding:6px 10px;color:var(--muted)}
+body.video .rp-ctl,body.video .theme-controls{display:none}
+@media (max-width:1100px){.rp-left{display:none}}
+@media (max-width:760px){main.fp-room{grid-template-rows:auto minmax(0,1fr);padding:8px 10px}#filesPane{display:none!important}
+.fp-status .b{display:none}.rp-strip{flex-wrap:wrap;gap:4px 10px;padding:8px 10px;min-height:132px;align-content:flex-start}.rp-cap{flex-basis:100%;font-size:14px}.rp-clock{font-size:14px}.rp-tag,.fp-nav{display:none}.rp-ctl{padding-left:10px;padding-right:10px}#cursor,.rp-time{display:none}.rp-ctl select{width:72px;flex:none}}
+body.cut #filesPane{display:none}body.cut .rp-steps button{font-size:12.5px}
+@media (max-width:760px){body.cut .rp-tag{display:inline-block;margin-left:auto}body.cut .fp-crumb,body.cut .fp-spacer{display:none}body.cut .rp-strip{min-height:146px}body.cut .rp-cap{font-size:17px}body.cut #sum ol{font-size:14.5px}}
+</style></head><body>
+<header class="fp-bar"><span class="fp-brand">FORUM</span><span class="fp-crumb" id="crumb"></span><span class="rp-tag" id="tag"></span><span class="fp-spacer"></span>
+<div class="theme-controls"><div class="locale-switch" role="group" aria-label="Sprache"><button type="button" data-l="de">DE</button><button type="button" data-l="en">EN</button></div><div class="mode-switch" role="group" aria-label="Mode"><button type="button" data-m="dark" title="Dark Mode">☾</button><button type="button" data-m="light" title="Light Mode">☀</button></div></div></header>
+<main class="fp-main fp-room fp-room--table" id="room">
+<div class="fp-roombar" id="roombar"></div>
+<div class="rp-left"><aside class="fp-pane" id="filesPane"></aside><nav class="fp-pane rp-chapters" id="chap"></nav></div>
+<section class="fp-pane fp-pane--table" id="tablePane"></section>
+<section class="fp-pane fp-pane--plan" id="planPane"></section>
+</main>
+<div class="rp-strip"><span class="rp-clock" id="clock"></span><span class="pill pill--accent rp-where" id="where"></span><span class="rp-cap" id="cap" aria-live="polite"></span></div>
+<div class="rp-ctl"><button class="b" id="prev" type="button">⏮</button><button class="b b--primary" id="play" type="button">▶</button><button class="b" id="next" type="button">⏭</button><input type="range" id="seek" min="0" step="0.05" value="0"><span class="rp-time" id="time"></span><select id="speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+<div id="sum"></div>
+<div id="ripple"></div><svg id="cursor" viewBox="0 0 22 22"><path d="M3 2l14 10-6.2 1 3.6 6.4-2.8 1.5L8 14.400l-5 4.200z" fill="#fff" stroke="#000" stroke-width="1.200"/></svg>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*APP_JS*/</script></body></html>
