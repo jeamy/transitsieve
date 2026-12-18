@@ -175,3 +175,28 @@ the first batch under the new rule.
 sign-in forum`, the owner set 50 USD on the consent page and approved it. FORUM counts a client's connections
 together per UTC day, so the day's 29.79 USD already booked stay counted. The cap books each arm C run at its budget
 (5 USD) and each arm B call at its worst case, not at what they cost; it limits the pace, not the comparison's cost.
+
+## Batch p2-5, continued
+
+FORUM at phi-spaces `7af53a7` (deviations 1 and 3), transitsieve at `5a1a3b9`.
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 09:00–09:02 | Arm B resumed from its plan after the new connection; 9 calls in all, 1.6988 USD | `Ranking` `B/kepler-5/p2-5/0f5b80c54dd3`; `cache/logs/rank-b-p2-5.log` |
+| 2026-12-18 09:02–09:05 | Arm C; the table accepted version 4 in round 1 (Gemini and Claude approve, GPT rejects); 368,078 tokens, 1.4516 USD. The check failed on one value ("KNLPJ-1: 2.7 σ is not in its dossier", a comparison of two signals, see the room notes): **fallback** to arm B's order | `JournalStep` `p2-5/*`, `Ranking` `C/p2-5` (`"fallback": true`); `cache/logs/batch-p2-5.log`; room record `phase2/p2-5/record/` |
+
+## Deviation 4: the check holds a sentence to the members of its heading or list item (from p2-5 on, p2-5 revised)
+
+Decided by the owner on 2026-12-18 ("ja. nach b ändern"), after the check of p2-5 failed on a correct comparison of
+two signals; implemented in transitsieve `fcaa1d8` (09:09 UTC, before arm C of p2-6 started). Before: a cited value
+had to be in the dossier of a member the sentence names, or of the one member of the heading it stands under; a
+heading with several members held its sentences to none, a list item to nothing. Now: the members the sentence names,
+those of its heading (one or several) and those of the top-level list item it belongs to (its first line and the
+lines indented below it). A value that is in none of these dossiers still fails the check; a heading with several
+members, unchecked before, is now checked. No label of a Phase 2 batch was read for this.
+
+The changed check on the five reports so far (`cache/batches/<batch>/report.md`, p2-1 `report-dev2.md`): p2-1 to p2-4
+pass with the same order as before; p2-5 passes. `transitsieve batch revise --rule dev4 --config
+config/batch-p2-5.toml`: `BatchRevision` `p2-5/dev4`, `Ranking` `C/p2-5/dev4` (`"revises": "C/p2-5"`), the report in
+the project folder beside the fallback file; nothing accepted anew in FORUM (the table had accepted version 4).
+`transitsieve batch replay` of p2-1 to p2-5: all rebuilt (p2-1 with dev2, p2-5 with dev4). Budget after p2-5: 19.8347 of 64.266 USD.
