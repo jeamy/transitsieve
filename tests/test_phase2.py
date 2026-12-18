@@ -156,6 +156,7 @@ def _evaluation_world(tmp_path, gain=3):
             variant = "dr25" if i in (7, 8, 9) else "inj1"
             stratum = {7: "confirmed", 8: "field", 9: "field"}.get(i, "inj1")
             sealed.put("Pseudonym", f"{batch}/{pid}", {"kic": kic, "variant": variant, "batch": batch})
+            store.put("Signal", f"kepler-5/{kic}/{variant}/1", {"sde": 10.0})
             sealed.put("SampleLabel", f"phase1/{kic}", {"stratum": stratum, "row": {}})
             sealed.put("SplitAssignment", f"phase1/{kic}", {"split": "sealed"})
             sealed.put("HostRows", f"phase1/{kic}", {"koi": [{"x": 1}] if i == 7 else []})
@@ -195,7 +196,7 @@ def test_the_phase2_evaluation_counts_and_decides_without_naming_a_star(tmp_path
     assert not res["decisions"]["C_vs_B"]["passed"] and res["decisions"]["C_vs_B"]["net_gain"] == 0
     # the bounds: the unclassified signal of each batch counted as a positive (A puts it in its top 20)
     assert res["unclassified_as_positives"]["B_vs_A"]["batches"][0]["positives"] == 8
-    text = _json.dumps(store.get("Phase2Result", "phase2").payload)
+    text = _json.dumps(store.get("Phase2Result", f"phase2/{res['commit'][:12]}").payload)
     assert "BB-1" not in text and '"1001"' not in text and "1001" not in text.replace('"', " ").split()
     # again with the same rankings: the same result; with another ranking: refused, the labels are opened once
     assert ev.evaluate(tmp_path, build_check=lambda c: None, replay=lambda c, b: None) == res
@@ -215,3 +216,11 @@ def test_the_phase2_evaluation_refuses_an_unfrozen_batch_or_a_changed_build(tmp_
     with pytest.raises(ev.Refused, match="not all frozen"):
         ev.evaluate(tmp_path, build_check=lambda c: None, replay=lambda c, b: None)
     assert sealed.get("Phase2Opening", "phase2") is None  # refused before the opening
+    # a signal whose suffix is no signal of its curve: refused before the opening too
+    (tmp_path / "records" / "Ranking.jsonl").unlink()
+    store2, _ = _evaluation_world(tmp_path / "w2")
+    (tmp_path / "w2" / "records" / "Signal.jsonl").write_text(
+        "".join(l for l in (tmp_path / "w2" / "records" / "Signal.jsonl").read_text().splitlines(True)[1:]))
+    with pytest.raises(ev.Refused, match="no Signal record"):
+        ev.evaluate(tmp_path / "w2", build_check=lambda c: None, replay=lambda c, b: None)
+    assert SealedLedger(tmp_path / "w2" / "sealed").get("Phase2Opening", "phase2") is None

@@ -8,10 +8,12 @@ What it reads, in this order, and refuses on:
 2. the rankings: arm A `A/kepler-5/<batch>/0f5b80c54dd3`, arm B `B/kepler-5/<batch>/0f5b80c54dd3`, arm C the newest of
    `C/<batch>/dev4`, `C/<batch>/dev2`, `C/<batch>` (the deviations of `phase2/log.md`), for all eight batches; each
    batch's arm C ranking is rebuilt by `batch.run.replay` from what the batch froze;
-3. the opening: a `Phase2Opening` record `phase2` in the sealed ledger with the digests of the 24 rankings and the
+3. what can be checked without a label (`preflight`): every signal resolves through the sealed pseudonyms to a public
+   `Signal` record, every star is of the sealed split, the sealed evaluation exists;
+4. the opening: a `Phase2Opening` record `phase2` in the sealed ledger with the digests of the 24 rankings and the
    commit, written before any label is read. Written once; a later run is refused unless the rankings are the same ones
    (the evaluation again, for reproducibility, not a second look at changed rankings);
-4. the labels: the sealed split's `EvaluationRow`s of kepler-5 under evaluator `3b2e054370fe` (opened for the Phase 1
+5. the labels: the sealed split's `EvaluationRow`s of kepler-5 under evaluator `3b2e054370fe` (opened for the Phase 1
    exit), the strata (`SampleLabel`), the host rows (`HostRows`), and each batch's pseudonyms (`Pseudonym p2-<n>/*`).
 
 A **reference positive** is a signal that is the strict match of an INJ1 train or of a catalogue train on a star of
@@ -22,7 +24,9 @@ not (`lower`, the decision's own count).
 
 The decision is `decide.py`'s fixed sequence: B against A, then C against B only if B passed (C against B and against A
 are reported in any case, as diagnostics when B fails). Out: aggregates only, by batch and in all (counts, p-values,
-gates, the outcome); no star, pseudonym or signal. The public record `Phase2Result phase2`.
+gates, the outcome); no star, pseudonym or signal. The public record `Phase2Result phase2/<commit>`: the evaluation is
+deterministic, so a run again with the same rankings at a later commit gives the same counts under a key of its own;
+`Phase2Opening` keeps the commit of the first run.
 """
 
 from __future__ import annotations
@@ -142,6 +146,30 @@ def resolve(sealed: SealedLedger, batch: str, order: list[str]) -> dict[str, tup
     return out
 
 
+def preflight(store: RecordStore, sealed: SealedLedger, orders: dict[str, dict[str, list[str]]]
+              ) -> dict[str, dict[str, tuple[int, str, int]]]:
+    """What can be checked without a label, before the opening: every signal of every batch resolves through the
+    batch's pseudonyms to a (kic, variant, n) whose public `Signal` record `kepler-5/<kic>/<variant>/<n>` exists (so the
+    pseudonym's suffix is the evaluator's signal index), every star is of the sealed split, and the sealed split's
+    evaluation by this evaluator exists."""
+    if sealed.get("EvaluationIndex", f"{METHOD}/{SAMPLE}/{SPLIT}/{EVALUATOR}") is None:
+        raise Refused(f"no evaluation of the {SPLIT} split by evaluator {EVALUATOR}")
+    split = {int(r.key.split("/")[1]): r.payload["split"] for r in sealed.records("SplitAssignment")
+             if r.key.startswith(SAMPLE + "/")}
+    signals = {r.key for r in store.records("Signal") if r.key.startswith(METHOD + "/")}
+    out = {}
+    for b, arms in orders.items():
+        where = resolve(sealed, b, arms["A"])
+        stars = {x[0] for x in where.values()}
+        if any(split.get(k) != SPLIT for k in stars):
+            raise Refused(f"{b}: {sum(split.get(k) != SPLIT for k in stars)} stars not of the {SPLIT} split")
+        lost = sum(f"{METHOD}/{k}/{v}/{n}" not in signals for k, v, n in where.values())
+        if lost:
+            raise Refused(f"{b}: {lost} signals of the ranking have no Signal record of {METHOD}")
+        out[b] = where
+    return out
+
+
 def _decisions(orders: dict[str, dict[str, list[str]]], sets: list[set[str]]) -> dict[str, Any]:
     by = {arm: [orders[b][arm] for b in orders] for arm in ARMS}
     return {"B_vs_A": dec.decide(by["B"], by["A"], sets), "C_vs_B": dec.decide(by["C"], by["B"], sets),
@@ -185,19 +213,17 @@ def evaluate(cache: Path, *, build_check=build_check, replay=None) -> dict[str, 
     orders, digests = rankings(store, batches)
     for b in batches:  # arm C rebuilt from what each batch froze
         (replay or replay_batch)(cache, b)
+    where = preflight(store, sealed, orders)  # every structural check before the opening: no label read yet
     opening = claim(sealed, digests, head)
     lab = labels(sealed)
     pos, inj1, upper, per = [], [], [], []
     for b in batches:
-        where = resolve(sealed, b, orders[b]["A"])
-        outside = {w[0] for w in where.values()} - lab["sealed"]
-        if outside:
-            raise Refused(f"{b}: {len(outside)} stars not of the {SPLIT} split")
-        p = {s for s, w in where.items() if w in lab["positive"]}
-        i = {s for s, w in where.items() if w in lab["inj1"]}
-        u = {s for s, w in where.items() if unclassified(w, lab)}
+        w = where[b]
+        p = {s for s, x in w.items() if x in lab["positive"]}
+        i = {s for s, x in w.items() if x in lab["inj1"]}
+        u = {s for s, x in w.items() if unclassified(x, lab)}
         pos.append(p), inj1.append(i), upper.append(p | u)
-        per.append({"batch": b, "signals": len(where), "positives": len(p), "inj1": len(i), "unclassified": len(u)})
+        per.append({"batch": b, "signals": len(w), "positives": len(p), "inj1": len(i), "unclassified": len(u)})
     main = _decisions(orders, pos)
     result = {
         "method": METHOD, "evaluator": EVALUATOR, "sample": SAMPLE, "split": SPLIT, "commit": head,
@@ -208,7 +234,7 @@ def evaluate(cache: Path, *, build_check=build_check, replay=None) -> dict[str, 
         "inj1_only": _decisions(orders, inj1),
         "unclassified_as_positives": _decisions(orders, upper),
     }
-    store.put("Phase2Result", "phase2", result)
+    store.put("Phase2Result", f"phase2/{head[:12]}", result)  # a run again at a later commit: a record of its own
     return result
 
 
