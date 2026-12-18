@@ -6,7 +6,10 @@ here = pathlib.Path(__file__).parent
 src = pathlib.Path(sys.argv[1]).expanduser()
 out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else here / "kepler-5-replay.html"
 d = json.loads(src.read_text())
-b = d["snapshot"]["blocks"][0]
+snap = d["snapshot"]
+b = next((x for x in snap["blocks"] if x["blockId"] == d.get("block")), snap["blocks"][0])  # the task this export is of
+# a room with several runs exports only its last run's state and roll call: for an earlier run neither is passed on, R.run states it
+run = snap["run"]; own = run.get("blockId", b["blockId"]) == b["blockId"]
 texts, plans = {}, {}
 for T in "AB":
     plans[T] = []
@@ -22,8 +25,8 @@ keep = lambda o, ks: {k: o[k] for k in ks if k in o}
 data = dict(
     room=d["room"], brief=b["brief"], own=b["criteria"], criteria=d["talkB"]["criteria"],
     src=keep(b["sources"][0], ["kind", "name", "files", "bytes", "commit"]), images=b.get("images", 0),
-    lines=d["snapshot"]["lines"], roll=[keep(r, ["alias", "model", "text", "ts"]) for r in d["snapshot"]["rollcall"]],
-    run=d["snapshot"]["run"], forecast=d["snapshot"]["forecast"], stat=d["outcome"]["stat"],
+    lines=snap["lines"], roll=[keep(r, ["alias", "model", "text", "ts"]) for r in snap["rollcall"]] if own else [],
+    run=run if own else {}, forecast=snap["forecast"] if own else None, stat=d["outcome"]["stat"],
     talk={T: dict(
         msgs=[keep(m, ["msgId", "thread", "kind", "model", "text", "to", "stance", "ts"]) for m in d["talk" + T]["messages"]],
         decisions=[keep(m, ["thread", "text", "agreed", "against", "of", "ts"]) for m in d["talk" + T]["decisions"]],

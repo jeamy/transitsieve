@@ -1,0 +1,103 @@
+// Phase 2, arm C, batch p2-8 (room transitsieve-p2-8): one table, no comparison. The table accepted version 10 in the closing
+// ballot (round 3), under FORUM's rule as changed by deviation 3. In this room M1 is GPT, M2 Claude, M3 Gemini.
+// What differs from room to room, beside the captions
+const R = {
+  base: 'B', ver: 10, verdict: 's1', first: 'm:c6ba', ask: null, byTable: true,
+  // the room's lines: linked to the workspace (not shown), the task, 20 pictures (the first stands for all), the start,
+  // the table's acceptance, the source line (not shown), the end of the run; the acceptance in the owner's name is told in
+  // R.after (LB), after the check that preceded it (the batch's steps run "report" before "accept"), and the source line again is not shown
+  lines: ['skip', 'L0', 'P0', ...Array(19).fill('skip'), 'L1', 'LA', 'skip', 'L7', 'skip', 'skip'],
+  look: { P0: 'pics', L7: 'bal' },
+  chap: { 'm:c6ba': 1, 'm:2291': 2, 'v:B1': 3, 'b:B:1:0': 4, 'v:B5': 5, 'm:6e81': 6, 'b:B:3:0': 7, LA: 8, K1: 9 },
+  spot: { 'v:B3': 'Open decisions before locking', 'v:B9': 'Open decisions' }, slow: ['s:s270330cc'],
+  afterTitle: ['Nach dem Lauf: was aus dem Bericht wurde', 'After the run: what became of the report'],
+  // What transitsieve did with the report (phase2/log.md, the record's notes.md). LB: the acceptance in the owner's name, which
+  // is in the export (its line's time, here as the film's: CET).
+  after: [
+    { key: 'K1', clock: ['18.12.', 'Dec 18'], tone: 'ok', chip: ['bestanden', 'passed'], text: ['Vor der Annahme im Namen des Eigentümers hat transitsieve die angenommene Fassung 10 gegen die eingefrorenen Dossiers geprüft: kein Befund.', 'Before the acceptance in the owner’s name transitsieve checked the accepted version 10 against the frozen dossiers: no problem.'] },
+    { key: 'K2', clock: ['18.12.', 'Dec 18'], tone: 'ok', chip: ['Arm C', 'arm C'], text: ['Die Reihenfolge von Fassung 10 ist die Rangliste von Arm C für p2-8, vermerkt als vom Tisch angenommen. Kein Rückfall.', 'The order of version 10 is arm C’s ranking of p2-8, recorded as accepted by the table. No fallback.'] },
+    { key: 'LB', clock: ['18.12. 10:57', 'Dec 18, 10:57'], tone: 'ok', chip: ['angenommen', 'accepted'], text: ['transitsieve nimmt dieselbe Fassung 10 auch im Namen des Eigentümers an.', 'transitsieve accepts the same version 10 in the owner’s name as well.'] },
+    { key: 'K3', clock: ['18.12. 10:58', 'Dec 18, 10:58'], chip: ['alle acht', 'all eight'], text: ['p2-8 ist der letzte Batch. Jeder der acht Batches hat jetzt seine drei Ranglisten.', 'p2-8 is the last batch. Each of the eight batches now has its three rankings.'] },
+  ],
+  where: {},
+  sum: { title: ['Wie es zur Rangliste von Arm C kam', 'How arm C’s ranking came about'], video: ['Der Weg zur Rangliste auf einen Blick.', 'The way to the ranking at a glance.'],
+    note: ['Die Prüfung durch transitsieve steht nicht im Export; sie stammt aus phase2/log.md und den Notizen zum Raum. Die Annahme steht im Export.', 'The check by transitsieve is not in the export; it is taken from phase2/log.md and the notes on the room. The acceptance is in the export.'] },
+};
+// Captions per recorded event: [de, en]. Every statement is taken from the room's record (export.json); that two counted
+// approvals are a majority under deviation 3 and would have been none before, from the record's notes.md and phase2/log.md
+// ("Deviation 3", "Batch p2-8"); the check and the freeze of all eight batches (K1 to K3) from the same two.
+const CAP = {
+'L0':['Der Auftrag für Batch p2-8: 20 Transitsignale auf den Rängen 11 bis 30 so ordnen, dass der wahrscheinlichste echte Planetentransit vorn steht. Die Quelle: 22 Dateien mit den Dossiers.','The task for batch p2-8: order 20 transit signals at ranks 11 to 30 so that the most likely real planet transit comes first. The source: 22 files with the dossiers.'],
+'P0':['transitsieve lädt zu jedem Signal ein Plot-Blatt als Bild hoch, 20 Bilder. Die Modelle sollen anfordern, was sie ansehen. Die Wiedergabe zeigt keines dieser Bilder.','transitsieve uploads one plot sheet per signal as a picture, 20 pictures. The models are to ask for the ones they inspect. The replay shows none of these pictures.'],
+'L1':['Der Lauf startet an Tisch B: drei Modelle, alle schreiben, zwei Prüfrunden. Budget: 5 $.','The run starts at table B: three models, all write, two review rounds. Budget: $5.'],
+'m:c6ba':['Auftakt: Jedes Modell sagt zuerst, wie es den Auftrag versteht, und macht dann Vorschläge.','Kickoff: each model first says how it understands the brief, then makes proposals.'],
+'m:6e36':['M1 schlägt eine Rangfolge der Belege vor: Ein Beleg für einen bestimmten Fehlalarm zählt gegen ein Signal, eine fehlende Messung gilt als Unsicherheit.','M1 proposes a hierarchy of evidence: positive evidence for a specific false positive counts against a signal, a missing diagnostic counts as uncertainty.'],
+'m:2758':['M1 schlägt vor: Die Rangliste folgt der Wahrscheinlichkeit eines Planeten. Wie leicht eine Beobachtung zu machen ist, entscheidet nur über den nächsten Test.','M1 proposes: the ranking follows planet likelihood. How feasible an observation is decides only the next test.'],
+'m:95ca':['M2 schlägt vor, das Lesen aufzuteilen: M1 die Signale der Ränge 11 bis 17 des ersten Siebs, M2 die der Ränge 18 bis 24, M3 die der Ränge 25 bis 30.','M2 proposes splitting the reading: M1 takes the signals at ranks 11 to 17 of the first screen, M2 those at 18 to 24, M3 those at 25 to 30.'],
+'m:e029':['M2 schlägt vor, mehrere Signale in derselben Lichtkurve als gegenseitige Stütze gegen einen Bedeckungsdoppelstern zu werten, wenn die Dossiers übereinstimmende Sternparameter zeigen.','M2 proposes treating several signals in the same light curve as mutual support against an eclipsing binary, if the dossiers show consistent stellar parameters.'],
+'m:dc34':['M2 notiert: Vor der Abstimmung soll ein Skript jede Zahl des Entwurfs gegen die Dossiers prüfen.','M2 notes: before the vote a script is to cross-check every number in the draft against the dossiers.'],
+'m:4bbf':['M3 schlägt vor, alle 20 Blätter anzusehen und eine starke Verschiebung des Lichtschwerpunkts schwer zu gewichten. Der Vorschlag nennt schon, welche Signale das betrifft.','M3 proposes inspecting all 20 sheets and weighing a strong centroid shift heavily. The proposal already names the signals this concerns.'],
+'m:b3ce':['M3 schlägt vor, „Evidence“ und „Next observations“ nach der endgültigen Rangliste zu ordnen, mit einem Eintrag je Signal.','M3 proposes ordering “Evidence” and “Next observations” by the final ranking, with one entry per signal.'],
+'m:4c70':['M2 stimmt gegen den Vorschlag von M3: Alle Blätter ansehen sei richtig, die Gewichtung solle aber nicht feststehen, bevor sie gelesen sind.','M2 votes against M3’s proposal: inspecting all sheets is right, but the weighting should not be decided before they are read.'],
+'m:6a9b':['M1 stimmt gegen den Vorschlag von M2: Übereinstimmende Sternparameter zeigten nicht, dass die Einbrüche aus derselben Quelle kommen.','M1 votes against M2’s proposal: consistent stellar parameters do not show that the dips come from the same source.'],
+'d:B:1':['Acht Beschlüsse. Sechs sind einstimmig. Die gegenseitige Stütze mehrerer Signale wird mit zwei Stimmen gegen M1 beschlossen, das Gewicht der Verschiebung mit zwei Stimmen gegen M2.','Eight decisions. Six are unanimous. The mutual support of several signals is decided by two votes against M1, the weight of the shift by two votes against M2.'],
+'v:B1':['M1 legt das Dokument an: drei Abschnitte, zunächst nur mit der Absicht, was sie sagen sollen.','M1 sets up the document: three sections, at first only stating what each is to say.'],
+'v:B2':['M2 schreibt zuerst „Evidence“: Einträge zu allen 20 Signalen in einer Reihenfolge, die M2 dort vorschlägt. Bei acht Signalen steht, das Blatt sei noch nicht angesehen.','M2 writes “Evidence” first: entries on all 20 signals in an order M2 proposes there. For eight signals it says the sheet has not been inspected yet.'],
+'v:B3':['M1 schreibt die Rangliste in dieser Reihenfolge: ZNZPM-1 auf Rang 11, HNTMP-1 auf Rang 30. Eine offene Entscheidung empfiehlt, keinen eigenen Bonus für mehrere Signale zu vergeben.','M1 writes the ranking in that order: ZNZPM-1 at rank 11, HNTMP-1 at rank 30. An open decision recommends awarding no independent bonus for several signals.'],
+'v:B4':['M3 schreibt „Next observations“. Neun Überschriften tragen andere Ränge als der Block. FORUMs eigene Prüfung besteht die Fassung.','M3 writes “Next observations”. Nine headings carry other ranks than the block. The version passes FORUM’s own check.'],
+'b:B:1:0':['Prüfrunde 1 über Fassung 4: M2 lehnt ab, mit fünf Einwänden. Acht Einträge haben keine Blattlesung, und „Next observations“ folgt nicht der Reihenfolge des Blocks.','Review round 1 on version 4: M2 rejects, with five objections. Eight entries have no sheet reading, and “Next observations” does not follow the order of the block.'],
+'b:B:1:1':['M3 lehnt ab, mit vier Einwänden, darunter: Ein Eintrag nennt einen Wert den niedrigsten der Gruppe, obwohl drei Signale niedrigere haben.','M3 rejects, with four objections, among them: one entry calls a value the lowest in the band although three signals have lower ones.'],
+'b:B:1:2':['M1 lehnt ab und sieht sechs der acht Kriterien nicht erfüllt. Runde 1 endet 0 von 3, mit 15 Einwänden.','M1 rejects and sees six of the eight criteria not met. Round 1 ends 0 of 3, with 15 objections.'],
+'v:B5':['Fassung 5: M3 überarbeitet „Evidence“, den Abschnitt von M2. Kein Eintrag nennt sein Blatt mehr als nicht angesehen.','Version 5: M3 revises “Evidence”, M2’s section. No entry lists its sheet as not inspected any more.'],
+'v:B6':['Fassung 6: M3 überarbeitet auch die Rangliste, den Abschnitt von M1. Die Reihenfolge im Block bleibt. Jetzt trägt jeder der drei Abschnitte M3 als Autor.','Version 6: M3 revises the ranking too, M1’s section. The order in the block stays. Each of the three sections now has M3 as its author.'],
+'v:B7':['Fassung 7: M1 schreibt „Next observations“ neu, in der Reihenfolge des Blocks. Beim Eintrag zu VGTGS-1 steht, das Blatt sei für diese Überarbeitung nicht verfügbar gewesen. FORUMs eigene Prüfung ist bestanden.','Version 7: M1 writes “Next observations” anew, in the order of the block. The entry on VGTGS-1 says the sheet was unavailable for this revision. FORUM’s own check is passed.'],
+'b:B:2:0':['Prüfrunde 2 über Fassung 7: M2 lehnt ab. Der Satz zum Blatt von VGTGS-1 widerspricht „Evidence“, das dieses Blatt beschreibt.','Review round 2 on version 7: M2 rejects. The sentence on the sheet of VGTGS-1 contradicts “Evidence”, which describes that sheet.'],
+'m:e97c':['M2 notiert: Vor der nächsten Abstimmung soll jemand das Skript zur Gegenprüfung der Zahlen laufen lassen und es zitieren.','M2 notes: before the next ballot someone should run the script that cross-checks the numbers, and cite it.'],
+'b:B:2:1':['M1 lehnt ab, mit vier Einwänden, darunter: derselbe Satz zu VGTGS-1, eine Verwechslung beim Anteil am Fluss von ZNZPM-1, und offen bleibe, welche Plätze echte Gleichstände sind.','M1 rejects, with four objections, among them: the same sentence on VGTGS-1, a confusion about the flux share of ZNZPM-1, and that it stays open which places are real ties.'],
+'s:s270330cc':['M3 lässt ein Skript laufen: Es liest die 20 Dossiers und sucht in jedem die Werte, die der Entwurf für das Signal zitiert. Keiner fehlt.','M3 runs a script: it reads the 20 dossiers and looks in each for the values the draft cites for that signal. None is missing.'],
+'b:B:2:2':['Auch M3 lehnt ab, nur wegen Kriterium 8 und des Satzes zu VGTGS-1. Runde 2: wieder 0 von 3.','M3 rejects too, on criterion 8 alone and the sentence on VGTGS-1. Round 2: again 0 of 3.'],
+'m:6e81':['M3 verweist auf das Skript: alle zitierten Messwerte der 20 Signale gegen die Dossiers geprüft, kein Wert fehlt.','M3 points to the script: all cited measurements of the 20 signals checked against the dossiers, no value missing.'],
+'v:B8':['Fassung 8: M3 überarbeitet „Next observations“. Der Eintrag zu VGTGS-1 stützt sich jetzt auf das Blatt.','Version 8: M3 revises “Next observations”. The entry on VGTGS-1 now rests on the sheet.'],
+'v:B9':['Fassung 9: M3 überarbeitet die Rangliste: kein Gleichstand, vier knappe Paare, jedes mit dem Unterschied, der die Reihenfolge trägt.','Version 9: M3 revises the ranking: no tie, four close pairs, each with the distinction its order rests on.'],
+'v:B10':['Fassung 10: M2 überarbeitet „Evidence“ nach den Einwänden von M1. FORUMs eigene Prüfung ist bestanden. Die Reihenfolge im Block ist seit Fassung 3 dieselbe. Es ist die letzte Fassung des Laufs.','Version 10: M2 revises “Evidence” after M1’s objections. FORUM’s own check is passed. The order in the block has been the same since version 3. It is the last version of the run.'],
+'b:B:3:0':['Schlussabstimmung über Fassung 10, FORUM zählt sie als Runde 3: M2 stimmt zu, alle acht Kriterien erfüllt. Die Zustimmung zählt.','Closing ballot on version 10, FORUM counts it as round 3: M2 approves, all eight criteria met. The approval counts.'],
+'m:964b':['M2 merkt an: Die Zustimmung stützt sich auf das Skript von M3. M2 hat es in dieser Runde nicht erneut laufen lassen.','M2 notes: the approval relies on M3’s script. M2 did not run it again this round.'],
+'b:B:3:1':['M3 stimmt zu, und auch diese Zustimmung zählt: zwei von drei.','M3 approves, and this approval counts too: two of three.'],
+'b:B:3:2':['M1 lehnt ab, nur wegen Kriterium 5: Dem Eintrag zu TPDSB-1 fehlten Messungen, die seinen Platz begründen. Ein neuer Einwand.','M1 rejects, on criterion 5 alone: the entry on TPDSB-1 lacks diagnostics that would argue its place. One new objection.'],
+'LA':['Der Tisch nimmt Fassung 10 in Runde 3 an. Beide Zustimmenden hatten einen Abschnitt überarbeitet. Seit Abweichung 3 sind zwei gezählte Zustimmungen eine Mehrheit; unter der früheren Regel wäre es keine gewesen.','The table accepts version 10 in round 3. Both approving models had revised a section. Since deviation 3 two counted approvals are a majority; under the earlier rule it would have been none.'],
+'L7':['Der Lauf endet mit einem Ergebnis des Tisches: drei Prüfrunden, 22 Einwände, zwei davon offen. 769.648 Tokens, 3,28 $.','The run ends with a result of the table: three review rounds, 22 objections, two of them open. 769,648 tokens, $3.28.'],
+'LB':['transitsieve nimmt dieselbe Fassung auch im Namen des Eigentümers an. FORUM verzeichnet das neben der Annahme durch den Tisch.','transitsieve accepts the same version in the owner’s name as well. FORUM records this beside the table’s acceptance.'],
+'end':['Fassung 10 ist das Ergebnis des Tisches: ZNZPM-1, ZNZPM-2 und FJCVW-1 vorn, HNTMP-1 auf Rang 30.','Version 10 is the table’s result: ZNZPM-1, ZNZPM-2 and FJCVW-1 in front, HNTMP-1 at rank 30.'],
+'K1':['Vor der Annahme im Namen des Eigentümers hatte transitsieve die Fassung mit seinem Programm gegen die eingefrorenen Dossiers geprüft: bestanden, kein Befund.','Before the acceptance in the owner’s name transitsieve had checked the version with its program against the frozen dossiers: passed, no problem.'],
+'K2':['Die Reihenfolge von Fassung 10 ist die Rangliste von Arm C für p2-8.','The order of version 10 is arm C’s ranking of p2-8.'],
+'K3':['p2-8 ist der letzte der acht Batches. Um 10:58 Uhr hat jeder Batch seine drei Ranglisten; bis dahin ist kein Label eines Batches gelesen worden.','p2-8 is the last of the eight batches. At 10:58 each batch has its three rankings; up to then no label of a batch has been read.'],
+'sum':['Der Weg zur Rangliste auf einen Blick. Ein Klick auf eine Zeit springt an die Stelle.','The way to the ranking at a glance. Click a time to jump there.'],
+};
+// The two-minute cut (#cut): key -> seconds; CUTCAP replaces captions that lean on skipped scenes.
+const CUT = { L0: 8, L1: 6, 'd:B:1': 8, 'v:B2': 8, 'v:B4': 7, 'b:B:1:2': 6, 'v:B6': 8, 'v:B7': 8, 's:s270330cc': 8, 'b:B:2:2': 7, 'v:B10': 8, 'b:B:3:1': 7, 'b:B:3:2': 6, LA: 9, K1: 8, sum: 0 };
+CUT.sum = 120 - Object.values(CUT).reduce((a, b) => a + b);
+const CUTCAP = {
+'d:B:1':['Zum Auftakt gibt sich der Tisch acht Regeln. Sechs sind einstimmig, zwei werden mit zwei Stimmen gegen eine beschlossen.','At the kickoff the table sets itself eight rules. Six are unanimous, two are decided by two votes against one.'],
+'v:B4':['M1 schreibt die Rangliste in der Reihenfolge von M2, M3 „Next observations“. Fassung 4 ist der erste ganze Entwurf; neun Überschriften tragen andere Ränge als der Block.','M1 writes the ranking in M2’s order, M3 “Next observations”. Version 4 is the first whole draft; nine headings carry other ranks than the block.'],
+'b:B:1:2':['Prüfrunde 1 über Fassung 4: Alle drei Modelle lehnen ab, mit 15 Einwänden.','Review round 1 on version 4: all three models reject, with 15 objections.'],
+'v:B6':['M3 überarbeitet „Evidence“ und die Rangliste, die Abschnitte von M2 und M1. In Fassung 6 trägt jeder der drei Abschnitte M3 als Autor.','M3 revises “Evidence” and the ranking, the sections of M2 and M1. In version 6 each of the three sections has M3 as its author.'],
+'b:B:2:2':['Prüfrunde 2 über Fassung 7: wieder 0 von 3. Alle drei nennen den Satz zum Blatt von VGTGS-1.','Review round 2 on version 7: again 0 of 3. All three name the sentence on the sheet of VGTGS-1.'],
+'v:B10':['Nach drei weiteren Überarbeitungen ist Fassung 10 die letzte. FORUMs eigene Prüfung ist bestanden. Die Reihenfolge im Block ist seit Fassung 3 dieselbe.','After three more revisions version 10 is the last. FORUM’s own check is passed. The order in the block has been the same since version 3.'],
+'b:B:3:1':['Schlussabstimmung über Fassung 10: M2 und M3 stimmen zu, beide Zustimmungen zählen.','Closing ballot on version 10: M2 and M3 approve, both approvals count.'],
+'K1':['transitsieve hat Fassung 10 gegen die eingefrorenen Dossiers geprüft: bestanden, kein Befund. Ihre Reihenfolge ist die Rangliste von Arm C für p2-8, den letzten der acht Batches.','transitsieve checked version 10 against the frozen dossiers: passed, no problem. Its order is arm C’s ranking of p2-8, the last of the eight batches.'],
+};
+// Playing takes FIVE seconds in all: these scenes and every uncaptioned vote, answer, note and summary are passed over
+// (their records still appear). The arrow keys reach each of them.
+const FIVE = 300, PASS = ['m:09bf', 'm:17de'];
+const CH = [['Auftrag und Start','Task and start'],['Auftakt: Verständnis und Vorschläge','Kickoff: understanding and proposals'],['Abstimmen über die Regeln','Voting on the rules'],['Der Tisch schreibt','The table writes'],['Prüfrunde 1: Einwände und Abstimmung','Review round 1: objections and ballots'],['Überarbeitung und Prüfrunde 2','Revision and review round 2'],['Letzte Überarbeitung','Last revision'],['Schlussabstimmung','Closing ballot'],['Der Tisch nimmt an','The table accepts'],['Prüfung und Annahme','Check and acceptance']];
+const SUM = [
+['d:B:1','Der Tisch gibt sich acht Regeln; zwei davon mit zwei Stimmen gegen eine.','The table sets itself eight rules; two of them by two votes against one.'],
+['v:B2','M2 schreibt zuerst „Evidence“ und schlägt dort die Reihenfolge vor.','M2 writes “Evidence” first and proposes the order there.'],
+['b:B:1:2','Prüfrunde 1: 0 von 3, 15 Einwände.','Review round 1: 0 of 3, 15 objections.'],
+['v:B6','In Fassung 6 trägt jeder der drei Abschnitte M3 als Autor.','In version 6 each of the three sections has M3 as its author.'],
+['s:s270330cc','M3 prüft per Skript die zitierten Werte gegen die 20 Dossiers: keiner fehlt.','M3 checks the cited values against the 20 dossiers by script: none is missing.'],
+['b:B:2:2','Prüfrunde 2: 0 von 3; alle drei nennen den Satz zum Blatt von VGTGS-1.','Review round 2: 0 of 3; all three name the sentence on the sheet of VGTGS-1.'],
+['v:B10','Fassung 10 ist die letzte; die Reihenfolge im Block ist seit Fassung 3 dieselbe.','Version 10 is the last; the order in the block has been the same since version 3.'],
+['b:B:3:2','Schlussabstimmung: M2 und M3 stimmen zu, M1 lehnt ab. Beide Zustimmungen zählen.','Closing ballot: M2 and M3 approve, M1 rejects. Both approvals count.'],
+['LA','Der Tisch nimmt Fassung 10 an: eine Mehrheit seit Abweichung 3, unter der früheren Regel keine.','The table accepts version 10: a majority since deviation 3, none under the earlier rule.'],
+['K1','transitsieve prüft Fassung 10: bestanden. Sie ist die Rangliste von Arm C für p2-8.','transitsieve checks version 10: passed. It is arm C’s ranking of p2-8.']];

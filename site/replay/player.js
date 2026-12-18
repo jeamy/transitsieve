@@ -3,6 +3,8 @@ const D = JSON.parse(document.getElementById('data').textContent);
 const $ = s => document.querySelector(s), VIDEO = location.hash.includes('video'), CUTTING = location.hash.includes('cut');
 let L = /\bde\b/.test(location.hash) ? 'de' : 'en';
 const li = () => L === 'de' ? 0 : 1, t2 = (a, b) => L === 'de' ? a : b;
+// R.run: what the export's snapshot.run would say of this run (aliases, budget, usage, tables), where the run is not the room's last and the export holds only the last one's
+Object.assign(D.run, R.run); if (!D.run.aliases) throw new Error('The export holds the state of another run of this room: state this run in R.run (README)');
 const AL = D.run.aliases, al = m => AL[m] || m, name = m => m === 'human' ? t2('Person', 'person') + ' (jea)' : m === 'table' ? t2('der Tisch', 'the table') : AL[m] ? `${AL[m]} · ${m}` : m;
 const num = n => n.toLocaleString(t2('de-DE', 'en-US')), usd = (n, f = 2) => t2(n.toFixed(f).replace('.', ',') + ' $', '$' + n.toFixed(f));
 const hms = ts => new Date(ts).toLocaleTimeString('de-AT', { timeZone: 'Europe/Vienna', hour12: false });
@@ -16,6 +18,11 @@ const u = k => UI[L][k], tn = T => t2('Tisch ', 'table ') + T;
 // What a room's R may leave out. TS: the tables that have a record; a room of ONE table has no comparison and no final round
 for (const [k, v] of Object.entries({ view: {}, plan: [], look: {}, spot: {}, slow: [], drop: [], after: [], where: {}, sum: {} })) R[k] ??= v;
 const TS = ['A', 'B'].filter(T => D.plans[T].length || D.talk[T].msgs.length), ONE = TS.length === 1;
+// NONE: two tables that ended without a comparison. There is no result and nothing to accept; why(T) says how a table ended
+const NONE = !ONE && !D.stat, why = T => ({ budget: t2('Budget verbraucht', 'budget used up'), rounds: t2('keine Mehrheit', 'no majority') })[D.run.tables[T].ended] || u('ended');
+const stop = () => TS.every(T => D.run.tables[T].ended === 'budget') ? t2('beide Tische haben ihr Budget verbraucht', 'both tables used up their budget') : TS.map(T => `${tn(T)}: ${why(T)}`).join(', ');
+// who accepted the version: the export's own words ("jea via transitsieve": a program in the owner's name)
+const BY = (m => m ? [`${m[1]}, im Namen des Eigentümers`, `${m[1]}, in the owner’s name`] : ['von jea', 'by jea'])(/^\S+ via (\S+)$/.exec(D.accept?.who || ''));
 const pl = (n, de, en) => t2(`${n} ${de}${n === 1 ? '' : 'n'}`, `${n} ${en}${n === 1 ? '' : 's'}`), clk = e => e.clock ? e.clock[li()] : hms(e.ts);
 
 /* ---------- Markdown (the subset the documents use) ---------- */
@@ -158,7 +165,7 @@ const on = key => byKey[key] && byKey[key].i <= K, vis = a => a.filter(x => x.at
 const panel = (h, b) => `<div class="panel"><h2>${h}</h2>${b}</div>`;
 // where a table stands; in a room of one table also the revision between two rounds and the closing ballot after the last
 const phase = T => {
-  if (on(T === 'A' ? 'L3' : 'L2')) return t2('beendet · ', 'ended · ') + num(D.run.tables[T].usage.tokens) + ' Tokens';
+  if (on(T === 'A' ? 'L3' : 'L2')) return (NONE ? why(T) : t2('beendet', 'ended')) + ' · ' + num(D.run.tables[T].usage.tokens) + ' Tokens';
   const r = vis(D.talk[T].ballots).at(-1), v = vis(D.plans[T]).at(-1), N = D.run.rounds;
   if (ONE && r) return v.n > r.version ? t2(`Überarbeitung nach Runde ${r.round}`, `revision after round ${r.round}`) : r.round > N ? t2(`Schlussabstimmung (Runde ${r.round})`, `closing ballot (round ${r.round})`) : t2(`Abstimmung · Runde ${r.round} von ${N}`, `ballots · round ${r.round} of ${N}`);
   return r ? r.round > 2 ? t2(`Abstimmung · Runde ${r.round}`, `ballots · round ${r.round}`) : t2(`Abstimmung · Runde ${r.round} von 2`, `ballots · round ${r.round} of 2`) : v ? t2('Entwurf', 'draft') : t2('Auftakt', 'kickoff');
@@ -172,10 +179,11 @@ function status() {
   const asked = R.ask && on(R.ask.q) && !on(R.ask.a);
   if (!on('L7')) {
     const n = vis(D.roll).length, busy = t2('Die KIs arbeiten', 'The models are at work');
-    const ph = !on(R.first) ? t2(`Appell: ${n} von 3 Modellen da`, `Roll call: ${n} of 3 models here`) : t2('Lauf: ', 'Run: ') + (ONE ? phase(TS[0]) : on('L5') ? t2('gemeinsame Schlussrunde', 'joint final round') : on('L4') ? t2('Blindvergleich', 'blind comparison') : t2('beide Tische arbeiten', 'both tables at work'));
+    const ph = !on(R.first) ? D.roll.length ? t2(`Appell: ${n} von 3 Modellen da`, `Roll call: ${n} of 3 models here`) : t2('Appell', 'Roll call') : t2('Lauf: ', 'Run: ') + (ONE ? phase(TS[0]) : on('L5') ? t2('gemeinsame Schlussrunde', 'joint final round') : on('L4') ? t2('Blindvergleich', 'blind comparison') : t2('beide Tische arbeiten', 'both tables at work'));
     return row(asked ? 'ask' : 'work', `${busy} · ${ph}` + (asked ? t2(' · 1 Frage an dich', ' · 1 question for you') : ''), asked ? b('', u('toQ')) : b('', u('toP')));
   }
   if (asked) { const q = D.talk.A.msgs.find(m => 'm:' + m.msgId === R.ask.q).text; return row('ask', t2(`Wartet auf deine Antwort: M3 fragt: „${cut(q, 80)}“`, `Waiting for your answer: M3 asks: "${cut(q, 80)}"`), b('', u('toQ'))); }
+  if (NONE) return row('idle', t2(`Lauf beendet, ${stop()}: kein Vergleich, kein Ergebnis, nichts anzunehmen.`, `Run ended, ${stop()}: no comparison, no result, nothing to accept.`));
   if (R.byTable) return row('done', t2(`Fassung ${R.ver} angenommen, vom Tisch (2 von 3).`, `Version ${R.ver} accepted, by the table (2 of 3).`), `<span class="toplink toplink--primary">${u('dl')}</span>`);
   if (!on('L8') && noMaj()) return row('idle', t2(`Lauf beendet, ${noMaj()}. Fassung ${R.ver} liegt vor, nicht angenommen.`, `Run ended, ${noMaj()}. Version ${R.ver} is there, not accepted.`), b('', u('adopt')));
   if (!on('L8')) return row('idle', t2(`Fassung ${R.ver} liegt vor, noch nicht angenommen.`, `Version ${R.ver} is there, not accepted yet.`), b('', u('adopt')));
@@ -183,7 +191,7 @@ function status() {
 }
 function runPanel() {
   const p = (x, a) => `<span class="pill${a ? ' pill--accent' : ''}">${x}</span>`, f = D.forecast, out = [];
-  const fc = p(t2('erwartet: ', 'expected: ') + `${usd(f.usd.low)}–${usd(f.usd.high)} · ${num(f.tokens.low)}–${num(f.tokens.high)} Tokens`);
+  const fc = f ? p(t2('erwartet: ', 'expected: ') + `${usd(f.usd.low)}–${usd(f.usd.high)} · ${num(f.tokens.low)}–${num(f.tokens.high)} Tokens`) : '';
   if (on('X1') && !on('X4')) return panel(u('run'), `<div class="runline" data-id="run0">${p(u('active'), 1)}${fc}</div>`);
   if (on('X4') && !on('L1')) return panel(u('run'), `<div class="runline" data-id="run0"${D.lines[R.lines.indexOf('X4')].at === K ? ' data-new' : ''}>${p(u('ended'))}${p(t2(...R.failed))}${fc}</div><button class="b b--primary" id="startbtn" type="button" tabindex="-1">${u('start')}</button>`);
   if (!on('L1')) return panel(u('run'), `<div class="runline">${fc}</div><button class="b b--primary" id="startbtn" type="button" tabindex="-1">${u('start')}</button>`);
@@ -195,8 +203,10 @@ function runPanel() {
   if (on('L5')) out.push(p(t2(`Basis: Tisch ${R.base} (von ${D.stat.prefer[R.base]} von 3 Modellen bevorzugt)`, `base: table ${R.base} (preferred by ${D.stat.prefer[R.base]} of 3 models)`)));
   const a = D.run.accepted;
   if (done && ONE) out.push(p(a ? t2(`vom Tisch angenommen in Runde ${a.round} (${a.approvals} von ${a.of})`, `accepted by the table in round ${a.round} (${a.approvals} of ${a.of})`) : noMaj() || u('ended')), p(a ? t2(`Ergebnis: Fassung ${R.ver}`, `result: version ${R.ver}`) : t2(`neueste Fassung: ${R.ver}`, `newest version: ${R.ver}`), 1));
-  if (done && !ONE) out.push(p(t2(`Schlussrunde: ${D.stat.final.agreed} von ${D.stat.final.points} Punkten übernommen, ${D.stat.final.accepted ? 'angenommen' : 'nicht angenommen: die Basis bleibt'}`, `final round: ${D.stat.final.agreed} of ${D.stat.final.points} points taken over, ${D.stat.final.accepted ? 'accepted' : 'not accepted: the base stays'}`)), p(t2(`Ergebnis: Tisch ${R.base}, Fassung ${R.ver}`, `result: table ${R.base}, version ${R.ver}`), 1));
-  const who = ['M1', 'M2', 'M3'].map(a => { const r = D.roll.find(x => x.alias === a), y = r.at <= K; return `<div class="answer${y ? '' : ' answer--waiting'}" data-id="r:${a}"${nu(r)}><div class="answer__who"><b>${a}</b><span>${r.model}</span></div><div>${y ? esc(r.text) : u('waiting')}</div></div>`; }).join('');
+  if (done && NONE) out.push(p(stop()), p(t2('kein Vergleich, kein Ergebnis', 'no comparison, no result'), 1));
+  else if (done && !ONE) out.push(p(t2(`Schlussrunde: ${D.stat.final.agreed} von ${D.stat.final.points} Punkten übernommen, ${D.stat.final.accepted ? 'angenommen' : 'nicht angenommen: die Basis bleibt'}`, `final round: ${D.stat.final.agreed} of ${D.stat.final.points} points taken over, ${D.stat.final.accepted ? 'accepted' : 'not accepted: the base stays'}`)), p(t2(`Ergebnis: Tisch ${R.base}, Fassung ${R.ver}`, `result: table ${R.base}, version ${R.ver}`), 1));
+  // without a roll call (R.run: an earlier run of the room) the panel names who sits at the table
+  const who = ['M1', 'M2', 'M3'].map(a => { const r = D.roll.find(x => x.alias === a) || { model: Object.keys(AL).find(m => AL[m] === a), text: '', at: -1 }, y = r.at <= K; return `<div class="answer${y ? '' : ' answer--waiting'}" data-id="r:${a}"${nu(r)}><div class="answer__who"><b>${a}</b><span>${r.model}</span></div><div>${y ? esc(r.text) : u('waiting')}</div></div>`; }).join('');
   return panel(u('run'), `<div class="runline">${out.join('')}</div><div class="fieldlabel">${u('at')}</div><div class="answers">${who}</div>`);
 }
 const title = (T, id) => D.plans[T][0].secs.find(s => s.id === id).title;
@@ -213,13 +223,16 @@ function talkPanel(T) {
   if (un.length) h.push(`<details${un.some(m => m.at === K) ? ' open' : ''}><summary>${u('und')}</summary>${un.map(m => `<div class="msg" data-id="m:${m.msgId}"${nu(m)}><b>${name(m.model)}</b>${inl(m.text)}</div>`).join('')}</details>`);
   if (ba.length) {
     // the final round counts its rounds from 1 again, so ballots are told apart by round and version
-    const id = b => b.round + ':' + b.version, vers = [...new Set(ba.map(id))], of = v => ba.filter(b => id(b) === v), acc = ONE ? D.run.accepted : D.accept.by === 'majority' && T === D.accept.table && D.accept, final = v => acc && v === acc.round + ':' + acc.version, lost = b => b.vote === 'approve' && b.counts === false;
+    const id = b => b.round + ':' + b.version, vers = [...new Set(ba.map(id))], of = v => ba.filter(b => id(b) === v), acc = ONE ? D.run.accepted : D.accept?.by === 'majority' && T === D.accept.table && D.accept, final = v => acc && v === acc.round + ':' + acc.version, lost = b => b.vote === 'approve' && b.counts === false;
     const head = v => ONE ? of(v)[0].round > D.run.rounds ? t2(`Schlussabstimmung (Runde ${of(v)[0].round})`, `closing ballot (round ${of(v)[0].round})`) : `${t2('Runde', 'round')} ${of(v)[0].round}` : final(v) ? t2('Schlussrunde', 'final round') : `${t2('Runde', 'round')} ${of(v)[0].round}`;
     h.push(`<details open data-id="bal"><summary>${u('ballots')}</summary>${vers.map(v => `<div class="msg"><b>${head(v)} · ${u('version')} ${of(v)[0].version}</b>${of(v).map(b => `<span class="chip ${lost(b) ? 'chip--wait' : b.vote === 'approve' ? 'chip--ok' : 'chip--bad'}" data-id="bal${b.at}"${nu(b)}>${name(b.model)}: ${u(b.vote)}${lost(b) ? ' · ' + u('lost') : ''}</span>`).join(' ')}</div>`).join('')}</details>`);
     const v = vers.at(-1), no = of(v).filter(b => b.vote === 'reject' || lost(b));
     if (!on('L8') && no.length) {
-      const r = no[0].round;
-      h.push(`<div class="whynot"><b>${final(v) ? t2('Was gegen die Fassung spricht', 'What speaks against the version') : ONE && r > D.run.rounds ? t2('Warum die Schlussabstimmung nicht angenommen hat', 'Why the closing ballot did not accept') : t2(`Warum Runde ${r} nicht angenommen hat`, `Why round ${r} did not accept`)}</b>${no.map(b => `<div class="msg" data-id="why${b.at}"${nu(b)}><b>${name(b.model)}</b>${lost(b) ? chip('chip--wait', `${u('approve')} · ${u('lost')}`) : chip('chip--bad', u('reject'))}<ul>${lost(b) ? (b.why ? `<li>FORUM: ${esc(b.why)}</li>` : '') + b.criteria.filter(c => c.backed === false).map(c => `<li>${t2('Kriterium', 'criterion')} ${c.n} ("${esc(cut(k_crit(c.n), 60))}"), ${t2('die angeführten Worte', 'the words it gives')}: <code>${esc(c.text)}</code></li>`).join('') : ''}${b.criteria.filter(c => !c.met).map(c => `<li>${t2('Kriterium', 'criterion')} ${c.n} ("${esc(cut(k_crit(c.n), 60))}"): ${inl(c.text)}</li>`).join('')}${ob.filter(o => o.model === b.model && o.round === b.round && o.at === b.at).map(o => `<li><i>${title(T, o.sectionId)}:</i> ${inl(o.defect)} <span class="muted">${u('fix')}: ${inl(o.fix)}</span></li>`).join('')}</ul></div>`).join('')}</div>`);
+      const r = no[0].round, yes = of(v).filter(b => b.vote === 'approve' && !lost(b)).sort((a, b) => al(a.model).localeCompare(al(b.model))), doc = D.plans[T].find(x => x.n === no[0].version), n = yes.length;
+      // a majority of counted approvals and still no acceptance: every approver had written a section of the version (FORUM's rule until deviation 3 of Phase 2)
+      const own = ONE && !final(v) && of(v).length === Object.keys(AL).length && n * 2 > of(v).length && yes.every(b => doc.secs.some(s => s.model === b.model)), secs = own && doc.secs.map(s => `${esc(s.title)}: ${al(s.model)}`).join(', '), who = yes.map(b => al(b.model)).join(t2(' und ', ' and '));
+      const auth = own ? `<div class="msg" data-id="whyauth"${nu(of(v).at(-1))}><b>FORUM</b>${t2(`${n} gezählte Zustimmungen, von ${who}. ${n === 2 ? 'Beide' : 'Alle'} haben Abschnitte dieser Fassung geschrieben (${secs}). Allein auf die Zustimmung der Verfasser nahm FORUM damals keine Fassung an.`, `${n} counted approvals, by ${who}. ${n === 2 ? 'Both' : 'All'} wrote sections of this version (${secs}). At that time FORUM did not accept a version on its authors’ approval alone.`)}</div>` : '';
+      h.push(`<div class="whynot"><b>${final(v) ? t2('Was gegen die Fassung spricht', 'What speaks against the version') : ONE && r > D.run.rounds ? t2('Warum die Schlussabstimmung nicht angenommen hat', 'Why the closing ballot did not accept') : t2(`Warum Runde ${r} nicht angenommen hat`, `Why round ${r} did not accept`)}</b>${auth}${no.map(b => `<div class="msg" data-id="why${b.at}"${nu(b)}><b>${name(b.model)}</b>${lost(b) ? chip('chip--wait', `${u('approve')} · ${u('lost')}`) : chip('chip--bad', u('reject'))}<ul>${lost(b) ? (b.why ? `<li>FORUM: ${esc(b.why)}</li>` : '') + b.criteria.filter(c => c.backed === false).map(c => `<li>${t2('Kriterium', 'criterion')} ${c.n} ("${esc(cut(k_crit(c.n), 60))}"), ${t2('die angeführten Worte', 'the words it gives')}: <code>${esc(c.text)}</code></li>`).join('') : ''}${b.criteria.filter(c => !c.met).map(c => `<li>${t2('Kriterium', 'criterion')} ${c.n} ("${esc(cut(k_crit(c.n), 60))}"): ${inl(c.text)}</li>`).join('')}${ob.filter(o => o.model === b.model && o.round === b.round && o.at === b.at).map(o => `<li><i>${title(T, o.sectionId)}:</i> ${inl(o.defect)} <span class="muted">${u('fix')}: ${inl(o.fix)}</span></li>`).join('')}</ul></div>`).join('')}</div>`);
     }
   }
   if (ob.length) h.push(`<details><summary>${u('obj')} (${ob.length})</summary>${ob.map(o => `<div class="msg"><b>${name(o.model)}</b>${objHtml(T, o)}</div>`).join('')}</details>`);
@@ -235,7 +248,7 @@ function tablePane(T) {
 }
 function planPane(T) {
   const vs = vis(D.plans[T]), fin = on('L7'), h = [];
-  const opt = fin && T === R.base && (!ONE || R.byTable || on('L8')) ? `${tn(T)} · ${t2('Ergebnis', 'result')}` : tn(T);
+  const opt = fin && !NONE && T === R.base && (!ONE || R.byTable || on('L8')) ? `${tn(T)} · ${t2('Ergebnis', 'result')}` : tn(T);
   h.push(`<div class="rp-planhead"><h2>${u('plan')}</h2>${ONE ? '' : `<div class="fieldlabel" style="margin-top:0">${u('which')}</div><select id="tsel" tabindex="-1"><option>${opt}</option></select>`}</div>`);
   const af = vis(R.after), tone = { ok: 'chip--ok', bad: 'chip--bad' };
   if (af.length) h.push(`<div data-id="after">` + panel(R.afterTitle ? R.afterTitle[li()] : u('after'), `<div class="talk rp-check">${af.map(s => `<div class="msg" data-id="${s.key}"${nu(s)}><span class="rp-when">${s.clock[li()]}</span>${s.chip ? chip(tone[s.tone] || 'chip--wait', s.chip[li()]) : ''}${inl(s.text[li()])}</div>`).join('')}</div>`) + '</div>');
@@ -251,7 +264,7 @@ function planPane(T) {
   // FORUM's own check of a version: from R.checks (with the event it shows from), else as the export has it with the version
   const c0 = R.checks && R.checks.find(c => c[0] === T && c[1] === v.n && on(c[2])), ck = R.checks ? c0 ? c0[3] ? 'ok' : 'bad' : 'unchecked' : v.chk ? v.chk.ok ? 'ok' : 'bad' : 'unchecked', bad = R.checks ? D.checks[T] : v.chk ? v.chk.failures : [];
   const obs = vis(D.talk[T].objections);
-  h.push(`<div data-id="doc">` + panel(`${u('doc')} · ${opt}`, `<div class="row"><span class="pill pill--accent">${u('version')} ${v.n} · ${al(v.model)}</span><span class="pill">${num(+(v.bytes / 1e3).toFixed(1))} kB</span>${chip(ck === 'ok' ? 'chip--ok' : ck === 'bad' ? 'chip--bad' : 'chip--wait', ck === 'bad' ? `${bad.length} ${u(bad.length > 1 ? 'bads' : 'bad')}` : u(ck))}${R.byTable && fin && T === R.base ? chip('chip--ok', t2(`Fassung ${R.ver} angenommen (vom Tisch)`, `version ${R.ver} accepted (by the table)`)) : on('L8') && T === R.base ? chip('chip--ok', t2(`Fassung ${R.ver} angenommen (von jea)`, `version ${R.ver} accepted (by jea)`)) : ''}</div>${ck === 'bad' ? `<div class="findings" data-id="chk" data-new><ul>${bad.map(f => `<li><b>${title(T, f.sectionId)}</b> ${inl(f.text)}</li>`).join('')}</ul></div>` : ''}${fin && T === R.base && !R.byTable && !(ONE && on('L8')) ? `<div class="row"><button class="b" id="acceptbtn" type="button" tabindex="-1">${u('accept')}</button></div>` : ''}
+  h.push(`<div data-id="doc">` + panel(`${u('doc')} · ${opt}`, `<div class="row"><span class="pill pill--accent">${u('version')} ${v.n} · ${al(v.model)}</span><span class="pill">${num(+(v.bytes / 1e3).toFixed(1))} kB</span>${chip(ck === 'ok' ? 'chip--ok' : ck === 'bad' ? 'chip--bad' : 'chip--wait', ck === 'bad' ? `${bad.length} ${u(bad.length > 1 ? 'bads' : 'bad')}` : u(ck))}${R.byTable && fin && T === R.base ? chip('chip--ok', t2(`Fassung ${R.ver} angenommen (vom Tisch)`, `version ${R.ver} accepted (by the table)`)) : on('L8') && T === R.base ? chip('chip--ok', t2(`Fassung ${R.ver} angenommen (${BY[0]})`, `version ${R.ver} accepted (${BY[1]})`)) : fin && NONE ? chip('chip--wait', t2('kein Ergebnis: nichts anzunehmen', 'no result: nothing to accept')) : ''}</div>${ck === 'bad' ? `<div class="findings" data-id="chk" data-new><ul>${bad.map(f => `<li><b>${title(T, f.sectionId)}</b> ${inl(f.text)}</li>`).join('')}</ul></div>` : ''}${fin && !NONE && T === R.base && !R.byTable && !(ONE && on('L8')) ? `<div class="row"><button class="b" id="acceptbtn" type="button" tabindex="-1">${u('accept')}</button></div>` : ''}
     <div class="doc">${v.secs.map(s => { const c = v.changed.includes(s.id), so = obs.filter(o => o.sectionId === s.id), op = so.filter(o => !settled(T, o));
     return `<section class="doc__section${c ? ' is-changed' : ''}" data-id="${s.id}"${c && v.at === K ? ' data-new' : ''}><h3>${esc(s.title)} <span class="muted">${u('rev')} ${s.rev} · ${name(s.model)}${c ? ' · ' + u('changed') : ''}</span></h3>${op.map(o => `<div class="doc__objection">${chip('chip--wait', u('open'))}<b>${name(o.model)}</b> ${inl(o.defect)}</div>`).join('')}${so.length > op.length ? `<div class="muted doc__settled">${t2(`${so.length - op.length} erledigte${so.length - op.length > 1 ? ' Einwände' : 'r Einwand'}`, `${so.length - op.length} settled objection${so.length - op.length > 1 ? 's' : ''}`)}</div>` : ''}${s.rev === 1 ? `<p class="muted">${u('intent')} ${inl(D.texts[s.k])}</p>` : sec(s.k)}</section>`; }).join('')}</div>`) + '</div>');
   return h.join('');
@@ -273,10 +286,10 @@ function target(e) {
   if (e.click) return e.click;
   if (e.type === 'bal') return `[data-id="${e.o.vote === 'approve' && e.o.counts !== false ? 'bal' : 'why'}${e.i}"]`;
   if (e.type === 'cmp') return `[data-id="c${e.i}"]`;
-  if (e.type === 'ver') return `#planPane [data-id="${e.o.changed[0]}"]`;
+  if (e.type === 'ver') return `#planPane [data-id="${R.look[e.key] || e.o.changed[0]}"]`;
   if (id) return `[data-id="${id}"]`;
   if (R.look[e.key] || e.type === 'after') return `[data-id="${R.look[e.key] || e.key}"]`;
-  return { X1: '[data-id="run0"]', X4: '[data-id="run0"]', LA: '[data-id="bal"]', L0: '[data-id="brief"]', L1: '[data-id="r:M1"]', L2: `[data-id="${R.look.L2}"]`, L3: `[data-id="${R.look.L3}"]`, L4: '[data-id="cmp"]', L5: '[data-id="cmp"]', L6: `[data-id="${R.look.L6}"]`, L7: '[data-id="cmp"]', L8: '#acceptbtn' }[e.key];
+  return { X1: '[data-id="run0"]', X4: '[data-id="run0"]', LA: '[data-id="bal"]', L0: '[data-id="brief"]', L1: '[data-id="r:M1"]', L2: `[data-id="${R.look.L2}"]`, L3: `[data-id="${R.look.L3}"]`, L4: '[data-id="cmp"]', L5: '[data-id="cmp"]', L6: `[data-id="${R.look.L6}"]`, L7: NONE ? '#tablePane .runline' : '[data-id="cmp"]', L8: '#acceptbtn' }[e.key];
 }
 const PANES = ['#tablePane', '#planPane', '#filesPane'];
 let shot = null, cur = { x: innerWidth * .5, y: innerHeight * .55 };
@@ -292,7 +305,7 @@ function enter(k, snap) {
   // camera
   const sel = target(e); let el = sel && $(sel);
   const spot = R.spot[e.key]; // the passage the caption speaks of
-  if (el && spot) el = [...el.querySelectorAll('p,h4')].find(x => x.textContent.startsWith(spot)) || el;
+  if (el && spot) el = [...el.querySelectorAll('p,h4,li')].find(x => x.textContent.startsWith(spot)) || el;
   const pane = el && el.closest('.fp-pane');
   shot = { e, el, pane, from: pane ? pane.scrollTop : 0, to: 0, pan: 0, news: [...document.querySelectorAll('[data-new]')] };
   if (pane) {
