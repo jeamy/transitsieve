@@ -473,3 +473,9 @@ last page's columns balanced.
   - `reviews/2026-12-17-phase2/record/README.md` and `transcript.md` label the first run's models with the second
     run's aliases (the export of a room with two runs holds only the last run's roll call): in the first run M2
     was Gemini and M3 GPT. Not corrected in the record; noted here.
+
+- 2026-12-18, Zenodo: draft record 25394611 with the eleven files of `docs/zenodo-phase2-0.1.0/` (paper PDF and
+  LaTeX, the six figures, the example sheet, both JSON files; the description from `zenodo_description.txt`),
+  resource type preprint, CC BY 4.0, version 0.1.0, related works the repository and the website. DOI reserved:
+  10.5281/zenodo.25394611, now on the paper's title page and under Code and Data Availability (14 pages). Not yet
+  published: publishing fixes the files for good and is the owner's step.
