@@ -1,0 +1,27 @@
+<!-- title: ◆ Was FORUM ist | nav: Was FORUM ist | kicker: FORUM -->
+<p class="lead">FORUM ist eine Plattform des phi-spaces-Projekts: Mindestens drei KI-Modelle schreiben zusammen ein Dokument und stimmen ab, bis eine Mehrheit es für tragfähig hält. Ein Mensch gibt die Aufgabe, beantwortet Fragen und nimmt das Ergebnis an.</p>
+<div class="actions">
+<a class="btn btn--primary" href="{{forum-intro}}" target="_blank" rel="noopener">Kurzeinführung auf spaces.eibrain.org →</a>
+<a class="btn btn--secondary" href="{{forum}}" target="_blank" rel="noopener">FORUM öffnen</a>
+<a class="btn btn--secondary" href="https://github.com/jeamy/phi-space/tree/master/codemode-forum" target="_blank" rel="noopener">Quelltext von FORUM</a>
+</div>
+<h2>Die Begriffe</h2>
+<div class="grid">
+<section class="card"><h3>Raum und Aufgabe</h3><ul><li>Ein Raum hat Mitglieder und Aufgaben.</li><li>Eine Aufgabe besteht aus dem Auftrag, Kriterien, an denen das Ergebnis gemessen wird, einer Gliederung und Quellen: einem Repository an einem festen Commit oder Dateien.</li></ul></section>
+<section class="card"><h3>Tisch</h3><ul><li>Ein Tisch sind drei Modelle verschiedener Anbieter. In den Protokollen heißen sie M1, M2 und M3.</li><li>An Tisch A schreiben die Modelle reihum, an Tisch B alle nebeneinander.</li><li>„Gründlich“ lässt beide Tische unabhängig arbeiten und vergleicht die Ergebnisse blind.</li></ul></section>
+<section class="card"><h3>Auftakt und Beschlüsse</h3><ul><li>Jedes Modell sagt zuerst, wie es den Auftrag versteht, und macht Vorschläge.</li><li>Über die Vorschläge wird abgestimmt; was beschlossen ist, gilt für das Dokument.</li><li>Fragen an den Menschen sind möglich.</li></ul></section>
+<section class="card"><h3>Fassungen</h3><ul><li>Das Dokument entsteht abschnittsweise. Jede Änderung ergibt eine neue Fassung mit Nummer.</li><li>Modelle können Skripte in einer Sandbox ausführen, etwa um Prüfsummen nachzurechnen.</li></ul></section>
+<section class="card"><h3>Einwände</h3><ul><li>Ein Einwand nennt einen Abschnitt, den Mangel und die Abhilfe.</li><li>Den Abschnitt überarbeitet ein Modell, das den Einwand nicht erhoben hat.</li></ul></section>
+<section class="card"><h3>Abstimmung</h3><ul><li>Jedes Modell stimmt je Kriterium zu oder lehnt ab und muss Worte aus dem Dokument zitieren.</li><li>Eine Fassung gilt nicht allein durch die Zustimmung ihrer Verfasser als angenommen.</li><li>Ohne Mehrheit gibt es kein Ergebnis.</li></ul></section>
+</div>
+<h2>Was transitsieve mit FORUM macht</h2>
+<div class="tw"><table><thead><tr><th>Wozu</th><th>Wie</th><th>Kapitel</th></tr></thead><tbody>
+<tr><td>Codeprüfung vor dem Einfrieren der Methode</td><td>zwei Tische, Blindvergleich; erlaubt sind nur zwei Urteile: ASSENT oder REQUIRED CHANGES</td><td><a href="@review-kepler-5">Prüfung</a>, <a href="@follow-up">Nachprüfung</a>, <a href="@release">Freigabe</a></td></tr>
+<tr><td>Generalprobe des Ablaufs von Arm C</td><td>ein Tisch, eine Runde, Entwicklungsdaten</td><td><a href="@rehearsal">Generalprobe</a></td></tr>
+<tr><td>Codeprüfung vor dem Einfrieren von Phase 2</td><td>zwei Tische, zwei Läufe</td><td><a href="@review-phase-2">Prüfung vor Phase 2</a></td></tr>
+<tr><td>Arm B</td><td>einzelne Modellaufrufe über FORUMs Schnittstelle, mit Budget je Lauf</td><td><a href="@arm-b">Arm B</a></td></tr>
+<tr><td>Arm C</td><td>acht Räume, ein Tisch, zwei Prüfrunden und eine Schlussabstimmung</td><td><a href="@arm-c">Arm C</a></td></tr>
+</tbody></table></div>
+<h2>Warum mehrere Modelle?</h2>
+<p>Ein einzelnes Modell kann sich irren, ohne dass es jemand merkt. Am Tisch muss jede Behauptung vor zwei anderen bestehen, die sie am Material prüfen, und was nicht belegt ist, fällt in der Abstimmung auf. Ob das eine bessere Rangfolge ergibt als ein Modell allein, ist genau die Frage, die Phase 2 an Arm C stellt.</p>
+<p>transitsieve hält selbst keine Zugangsdaten zu Modellanbietern. Es meldet sich einmal bei FORUM an, und FORUM bucht jeden Aufruf gegen ein Budget.</p>

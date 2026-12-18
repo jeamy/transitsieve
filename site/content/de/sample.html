@@ -1,0 +1,22 @@
+<!-- title: Stichprobe, Versiegelung und Auswerter | nav: Stichprobe und Versiegelung | kicker: Die Suche -->
+<p class="lead">Ob ein Signal echt ist, weiß die Studie nur dort, wo sie es vorher wusste: bei Transiten, die absichtlich in echte Lichtkurven eingerechnet wurden, und bei Sternen mit bekannten Planeten. Wer diese Etiketten sehen darf, ist streng geregelt.</p>
+<h2>5.000 Sterne in festen Schichten</h2>
+<p>Die Stichprobe wurde aus der Sterntabelle von Keplers Datenfreigabe 25 gezogen, in Schichten, die feststanden, bevor Daten heruntergeladen wurden:</p>
+<ul>
+<li><b>INJ1 (25 %):</b> Lichtkurven, in die das Kepler-Projekt selbst einen simulierten Planetentransit am Zielstern eingerechnet hat. Periode, Zeitpunkt und Tiefe sind aus den Injektionstabellen bekannt. Kein Planetenkatalog führt diese Transite.</li>
+<li><b>Bestätigt (5 %):</b> Sterne, die ausgewählt wurden, weil sie einen bestätigten Planeten haben, mit allen ihren Einträgen im Katalog der Kepler Objects of Interest (KOI) und im Katalog der Bedeckungsveränderlichen.</li>
+<li><b>INJ2 und INJ3 (5 % und 10 %):</b> eingerechnete Ereignisse, die <em>kein</em> Planet am Zielstern sind: Ereignisse neben dem Ziel und Doppelsterne.</li>
+<li><b>Feld (30 %):</b> gewöhnliche Sterne ohne katalogisierten Planetenkandidaten oder Doppelstern.</li>
+<li><b>Kontrollen (15 %):</b> umgedrehte und verwürfelte Lichtkurven, nur in Phase 1 verwendet.</li>
+<li><b>Reserve (10 %, 502 Sterne):</b> aus denselben Schichten gezogen und nie heruntergeladen.</li>
+</ul>
+<h2>Drei getrennte Teile</h2>
+<p>Die 4.498 Sterne außerhalb der Reserve wurden innerhalb jeder Schicht auf drei Teile verteilt: <b>Schwelle</b> (20 %, nur zum Festlegen der SDE-Schwelle), <b>Entwicklung</b> (60 %, zum Bauen und Ausprobieren von allem anderen) und <b>versiegelt</b> (20 %).</p>
+<h2>Der Auswerter</h2>
+<p>Ein eigenes Programm, der Auswerter, hält die Etiketten. Ein Etikett ist ein <b>Ereigniszug</b>: die Folge der erwarteten Transitzeiten, die sich aus einer Periode und einem Zeitpunkt ergibt. Die Zuordnung der Sterne zu Schichten und Teilen, die Etiketten und jedes Ergebnis je Stern liegen in einem versiegelten Register, das weder die Suche noch die Arme noch die Modelle lesen können.</p>
+<p>Ein Signal trifft einen Zug <b>streng</b>, wenn zwei Bedingungen gelten: Die Perioden stimmen auf 2 % überein, und das Signal sagt jeden Transit des Zugs im beobachteten Zeitraum auf eine halbe Transitdauer genau vorher. Ein Zug kann nur von einem Signal getroffen werden. Ein Signal bei der halben oder doppelten Periode ist ein Alias und nie ein strenger Treffer.</p>
+<div class="grid">
+<section class="card"><h3>Was öffentlich ist</h3><p>Summen, Prüfsummen der Rangfolgen, die exportierten FORUM-Räume, das Protokoll des Laufs.</p></section>
+<section class="card"><h3>Was lokal bleibt</h3><p>Etiketten je Stern, die Zuordnung der Pseudonyme, die Dossiers der versiegelten Signale und die gespeicherten Lichtkurven.</p></section>
+</div>
+<p>Bevor der versiegelte Teil zum ersten Mal geöffnet wurde, musste die Methode eine Prüfung in FORUM bestehen. Davor: <a href="@forum">was FORUM ist</a>.</p>

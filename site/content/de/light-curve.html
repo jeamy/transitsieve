@@ -1,0 +1,13 @@
+<!-- title: Eine Lichtkurve lesen und glätten | nav: Lichtkurven lesen und glätten | kicker: Die Suche -->
+<p class="lead">Ein Planet, der vor seinem Stern vorbeizieht, verdunkelt ihn für ein paar Stunden um einen kleinen Bruchteil, einmal je Umlauf. Die Suche sucht solche wiederkehrenden Einbrüche in der Helligkeitsaufzeichnung eines Sterns, seiner Lichtkurve.</p>
+<p>transitsieve arbeitet mit einer <b>Methodenversion</b>: einer eingefrorenen Datei von Parametern. Wer einen Wert ändert, erzeugt eine neue Version. Diese Studie verwendet <code>kepler-5</code> (<code>config/method-kepler-5.toml</code>). Die Suche läuft in vier Schritten; die ersten beiden bereiten die Lichtkurve vor.</p>
+<h2>1. Lesen</h2>
+<p>Gelesen wird die Lichtkurve eines Sterns aus der Kepler-Mission: ein Helligkeitswert alle 29,4 Minuten, die Quartale 1 bis 17, also rund vier Jahre. Verwendet wird der Fluss, den die Mission selbst schon von Instrumenteneffekten bereinigt hat (PDCSAP). Messpunkte mit schlechten Qualitätsmerkmalen fallen weg, jedes Quartal wird auf seinen Median normiert, und Ausreißer nach oben werden gekappt. Ausreißer nach unten bleiben: Dort liegen die Transite.</p>
+<h2>2. Glätten</h2>
+<p>Sterne flackern, drehen sich und haben Flecken, und das Instrument driftet. Diese langsamen Schwankungen entfernt ein robuster gleitender Filter (der Biweight-Filter von Wōtan). Sein Fenster ist dreimal so lang wie der längste Transit, der für diesen Stern zu erwarten ist, und mindestens zwei Tage. So bleibt ein Transit stehen, während der Trend verschwindet.</p>
+<p>Schnelle periodische Schwankungen, denen der Filter nicht folgen kann, etwa die Rotation eines fleckigen Sterns, werden gesondert entfernt, wo eine je Quartal angepasste Sinuskurve sie besser beschreibt als ein kastenförmiger Einbruch.</p>
+<div class="grid">
+<section class="card"><h3>Warum eingefroren?</h3><p>Wer nach dem Blick auf die Ergebnisse an Parametern dreht, misst am Ende die eigene Nachbesserung. Deshalb steht jede Version als Datei mit Prüfsumme fest, bevor der versiegelte Teil der Stichprobe berührt wird.</p></section>
+<section class="card"><h3>Wie kepler-5 entstand</h3><p>Fünf Schritte in einer Woche, jeder im Kopf der Methodendatei begründet: Wiederholungen eines Signals zählen nicht als neues, das Spektrum wird normiert, das Suchraster wird billiger, und die Schwelle wird festgelegt.</p></section>
+</div>
+<p>Weiter mit dem dritten und vierten Schritt: <a href="@signals">Signale finden</a>.</p>

@@ -1,0 +1,25 @@
+<!-- title: Vier Abweichungen vom unterschriebenen Ablauf | nav: Vier Abweichungen | kicker: 18.12.2026 -->
+<p class="lead">Während des Laufs entschied der Eigentümer des Projekts vier Änderungen am unterschriebenen Ablauf. Alle betreffen, wie die Runde von Arm C zu einem Ergebnis kommt oder wie ihr Bericht geprüft wird. Keine berührt die Eingaben der Arme, die Prompts, die Anker, die Modelle, das Band, das Maß oder die Tests.</p>
+<p>Alle vier wurden entschieden, nachdem Ergebnisse von Arm C aus früheren Stapeln zu sehen waren, und bevor die Auswertung von Phase 2 ein Etikett las.</p>
+<h2>1. Zitate in Stimmen</h2>
+<p class="note">06:37 UTC, ab p2-2 · FORUM, phi-spaces-Commit <code>0090d48</code></p>
+<p>Eine Stimme muss für jedes Kriterium Worte des Berichts zitieren. FORUM las von einem Zitat über mehrere Zeilen nur die erste und verwarf die Zustimmung, wenn ein Zitat nicht genau im Bericht stand. Seit der Änderung wird ein Zitat ganz gelesen, und ein ungenaues Zitat macht eine Zustimmung nicht mehr ungültig, solange mindestens eines im Bericht steht.</p>
+<p><b>Anlass:</b> In <a href="@room-p2-1">p2-1</a> wurde die Zustimmung eines Modells verworfen, weil sein Zitat der Rangliste über mehrere Zeilen lief. Das ist ein Formfehler, kein Urteil über die Rangliste.</p>
+<h2>2. Die neueste Fassung ohne Mehrheit</h2>
+<p class="note">06:47 UTC, ab p2-1 (nachträglich) · transitsieve-Commit <code>d7477d1</code></p>
+<p>Wie unterschrieben, war eine Runde ohne Mehrheit ein Scheitern von Arm C. Seit der Änderung wird die neueste Fassung ihres Berichts geprüft wie eine angenommene, und besteht sie die Prüfung, ist sie der Bericht von Arm C.</p>
+<p><b>Anlass:</b> Die Regel gegen die Zustimmung allein durch Verfasser war in der Schlussabstimmung kaum zu erfüllen. Die unterschriebene Regel maß damit, ob drei Modelle sich einigen, und nicht, ob ihre Rangliste gegen die Dossiers besteht.</p>
+<h2>3. Zustimmung durch Verfasser</h2>
+<p class="note">08:24 UTC, ab p2-5 · FORUM, phi-spaces-Commit <code>7af53a7</code></p>
+<p>FORUM nimmt eine Fassung nicht allein auf die Zustimmung ihrer Verfasser an. Vor der Änderung musste ab der zweiten Runde mindestens ein zustimmendes Modell keinen der seit der letzten Runde geänderten Abschnitte geschrieben haben. Seit der Änderung braucht jeder geänderte Abschnitt ein zustimmendes Modell, das diesen Abschnitt nicht geschrieben hat.</p>
+<p><b>Anlass:</b> Der Bericht hat drei Abschnitte und die Runde drei Modelle, und einen beanstandeten Abschnitt überarbeitet ein Modell, das ihn nicht beanstandet hat. Wer einen Abschnitt beanstandet, bekommt also einen anderen zum Überarbeiten. In der Schlussabstimmung waren dadurch alle Zustimmenden Verfasser (<a href="@room-p2-4">p2-4</a>).</p>
+<p>Die Stapel p2-1 bis p2-4 liefen unter der alten Regel, p2-5 bis p2-8 unter der neuen. Die beiden Vierergruppen folgten zeitlich aufeinander und wurden nicht ausgelost; ein Unterschied zwischen ihnen lässt sich deshalb nicht der Regel zuschreiben.</p>
+<h2>4. Reichweite der Prüfung</h2>
+<p class="note">09:09 UTC, ab p2-5 (nachträglich) · transitsieve-Commit <code>fcaa1d8</code></p>
+<p>Die Prüfung hält einen zitierten Messwert gegen die Dossiers der Signale, auf die sich der Satz bezieht. Vor der Änderung waren das die im Satz genannten Signale und das Signal der Überschrift, wenn sie genau eines nannte. Seit der Änderung gehören alle Signale dazu, die in der Überschrift oder im Listenpunkt des Satzes genannt sind.</p>
+<p><b>Anlass:</b> Der Bericht von <a href="@room-p2-5">p2-5</a> fiel an einem richtigen Vergleich zweier Signale durch, weil die Prüfung den Satz nur gegen eines der beiden hielt.</p>
+<h2>Was das für das Ergebnis heißt</h2>
+<p>Wendet man die Regeln an, wie sie unterschrieben waren, auf die aufgezeichneten Berichte und Stimmen, wäre Arm C in allen acht Stapeln auf die Ordnung von Arm B zurückgefallen: p2-1 bis p2-4 und p2-7 endeten ohne Mehrheit, p2-6 und p2-8 erreichten eine Mehrheit erst mit Abweichung 3, und der Bericht von p2-5 fiel durch die Prüfung, wie sie vor Abweichung 4 war.</p>
+<p>Der Vergleich „C gegen B wie präregistriert“ ist in dieser Lesart: C gleich B, kein Unterschied. Was diese Seite und das Paper als Arm C auswerten, ist das geänderte Verfahren; Tabellen und Abbildungen nennen es „C, geändert“.</p>
+<p>Diese Aussage stützt sich auf die aufgezeichneten Ergebnisse. Die ursprüngliche Software wurde nicht noch einmal auf die acht Stapel angewandt, und Runden, die durchgehend unter den unterschriebenen Regeln gearbeitet hätten, hätten vielleicht andere Berichte geschrieben.</p>
+<p>Das Ergebnis von B gegen A ist von den Abweichungen nicht berührt.</p>

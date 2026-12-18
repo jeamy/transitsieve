@@ -1,0 +1,26 @@
+<!-- title: Paper, Daten und Code | nav: Paper, Daten, Code | kicker: Nachschlagen -->
+<p class="lead">Alles, worauf sich diese Seite stützt, und wo es liegt.</p>
+<div class="actions">
+<a class="btn btn--primary" href="@paper">Paper als PDF (englisch, 14 Seiten)</a>
+<a class="btn btn--secondary" href="{{repo}}" target="_blank" rel="noopener">Repository auf GitHub</a>
+</div>
+<h2>Das Paper</h2>
+<p>Jeamy Lee: <em>AI-Assisted Ranking of Kepler Transit Signals at a Fixed Review Budget. A preregistered comparison of three ranking strategies across eight batches.</em> 18. Dezember 2026. Das Paketverzeichnis mit Abbildungen und Zahlen: <code>docs/zenodo-phase2-0.1.0/</code>. Ein Zenodo-Eintrag mit DOI folgt und wird hier verlinkt.</p>
+<h2>Im Repository</h2>
+<div class="tw"><table><thead><tr><th>Was</th><th>Wo</th></tr></thead><tbody>
+<tr><td>Präregistrierungen von Phase 1 und Phase 2</td><td><code>preregistrations/</code></td></tr>
+<tr><td>Protokoll des Laufs: jeder Schritt, die Abweichungen, die 24 Prüfsummen</td><td><code>phase2/log.md</code></td></tr>
+<tr><td>Die exportierten Räume von Arm C</td><td><code>phase2/p2-&lt;n&gt;/record/</code></td></tr>
+<tr><td>Die Codeprüfungen und die Generalprobe</td><td><code>reviews/</code></td></tr>
+<tr><td>Das Ergebnis: Summen und Herkunft, ohne Etiketten je Stern</td><td><code>phase2/result/phase2-result.json</code></td></tr>
+<tr><td>Die Katalogtreffer nach Einstufung</td><td><code>phase2/result/phase2-catalogue-breakdown.json</code></td></tr>
+<tr><td>Das Ergebnis von Phase 1</td><td><code>results/phase1-sealed-kepler-5.md</code></td></tr>
+<tr><td>Diese Seite: Texte, Bauskript, Replay-Werkzeuge</td><td><code>site/</code></td></tr>
+</tbody></table></div>
+<p>Jeder Test der Ergebnistabelle lässt sich aus den Zählungen je Stapel in <code>phase2/result/phase2-result.json</code> nachrechnen. Die Grafiken dieser Seite entstehen beim Bauen aus <code>phase2_run_summary.json</code>.</p>
+<h2>Was nicht öffentlich ist</h2>
+<p>Die Etiketten je Stern, die Zuordnung der Pseudonyme, die Dossiers und Rangfolgen der versiegelten Signale und die gespeicherten Lichtkurven bleiben lokal, damit kein Ergebnis je Stern den Auswerter verlässt.</p>
+<h2>FORUM und phi-spaces</h2>
+<p>FORUM ist Teil des phi-spaces-Projekts: <a href="{{forum-intro}}" target="_blank" rel="noopener">Kurzeinführung</a>, <a href="{{forum}}" target="_blank" rel="noopener">FORUM</a>, <a href="https://github.com/jeamy/phi-space" target="_blank" rel="noopener">Quelltext</a>. Die Videos und Replays der drei Prüfungen von kepler-5 stammen von dort und sind aus den Protokollen der Räume nachgestellt.</p>
+<h2>Daten</h2>
+<p>Lichtkurven, Injektionstabellen und Kataloge stammen aus öffentlichen Archiven der Kepler-Mission (NASA Exoplanet Archive, MAST) und dem Kepler Eclipsing Binary Catalog. Die genauen Quellen stehen im Literaturverzeichnis des Papers.</p>

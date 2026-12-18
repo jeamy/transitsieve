@@ -1,0 +1,28 @@
+<!-- title: Signale finden, Plotblatt und Dossier | nav: Signale finden, Plotblatt | kicker: Die Suche -->
+<p class="lead">Aus jeder geglätteten Lichtkurve holt die Suche bis zu fünf periodische Signale. Für jedes schreibt sie ein Dossier: ein Bild und eine kurze Tabelle, unter einem Pseudonym.</p>
+<h2>3. Suchen</h2>
+<p>Eine Box-Least-Squares-Suche (BLS) passt für jede Probeperiode zwischen 0,5 und 100 Tagen einen wiederkehrenden kastenförmigen Einbruch an die Lichtkurve an. Das Ergebnis ist ein Spektrum: Wie gut passt ein Kasten bei welcher Periode? Die <b>Signal Detection Efficiency</b> (SDE) eines Gipfels sagt, wie weit er über seine Umgebung ragt. Ab einer SDE von 9,5 gilt ein Gipfel als Signal. Diese Schwelle wurde auf einem eigenen Teil der Stichprobe gesetzt, bevor der versiegelte Teil berührt wurde.</p>
+<p>Für den versiegelten Teil rechnete transitsieve das Spektrum mit einer eigenen Umsetzung auf einer Grafikkarte (CUDA). Die Umsetzung in Astropy diente als Referenz auf dem Prozessor: Auf zwei anderen Teilen der Stichprobe schrieben beide identische Ergebnisse.</p>
+<h2>4. Wiederholen</h2>
+<p>Die Transite eines gefundenen Signals werden ausgeblendet, dann wird neu gesucht, bis zu fünf Signale je Lichtkurve. Gipfel bei einem einfachen Vielfachen oder Bruchteil einer gefundenen Periode (ein Drittel, die Hälfte, das Doppelte, das Dreifache) gelten als Alias desselben Signals und nicht als neues.</p>
+<h2>Das Plotblatt</h2>
+<p>Das Plotblatt ist ein einziges Bild mit sieben Feldern. Arm B sieht nur dieses Bild; die Runde von Arm C liest die Tabelle und fordert die Bilder an, die sie sehen will.</p>
+<figure><img src="../img/plot-sheet.jpg" alt="Plotblatt eines Signals mit sieben Feldern" width="1568" height="780">
+<figcaption>Ein Plotblatt, wie die Modelle es erhielten. Das Beispiel ist ein Signal von 15,2 Tagen und etwa 310 ppm Tiefe an einem Stern der Entwicklungsstichprobe, außerhalb der Stichprobe von Phase 1 und der Stapel von Phase 2.</figcaption></figure>
+<ul>
+<li><b>Oben links:</b> die ganze Lichtkurve vor dem Glätten, mit dem angepassten Trend.</li>
+<li><b>Oben rechts:</b> die Tiefe jedes einzelnen Transits mit ihrem Fehler. Ein Signal, das von wenigen Ausreißern lebt, sieht hier anders aus als eines, das sich gleichmäßig wiederholt.</li>
+<li><b>Mitte links:</b> die geglättete Lichtkurve, die Transite dieses Signals in Rot.</li>
+<li><b>Mitte rechts:</b> die Lichtkurve eine halbe Periode später. Ein Doppelstern, bei dem sich zwei Sterne gegenseitig bedecken, zeigt dort einen zweiten Einbruch.</li>
+<li><b>Unten:</b> alle Transite übereinandergelegt mit dem angepassten Kasten, daneben die ungeraden und die geraden Transite getrennt. Sind sie verschieden tief, spricht das ebenfalls für einen Doppelstern.</li>
+</ul>
+<h2>Der Dossiertext</h2>
+<p>Die Tabelle nennt unter anderem Periode, Dauer, Tiefe mit Fehler, das Signal-Rausch-Verhältnis der Tiefe (SNR), die SDE, die Zahl der Transite mit Daten, die Tiefen der ungeraden und geraden Transite, die Tiefe eine halbe Periode später und die Verschiebung des Lichtschwerpunkts während des Transits. Für das Beispiel oben:</p>
+<div class="tw"><table><thead><tr><th>Messwert</th><th class="num">Wert</th></tr></thead><tbody>
+<tr><td>Periode</td><td class="num">15,194 d</td></tr><tr><td>Dauer</td><td class="num">2,80 h</td></tr><tr><td>Tiefe</td><td class="num">311 ± 15 ppm</td></tr>
+<tr><td>SNR der Tiefe</td><td class="num">20,8</td></tr><tr><td>SDE</td><td class="num">38,3</td></tr><tr><td>Transite mit Daten</td><td class="num">87</td></tr>
+<tr><td>Tiefe der ungeraden / geraden Transite</td><td class="num">286 ± 22 / 334 ± 21 ppm</td></tr><tr><td>Unterschied ungerade–gerade</td><td class="num">1,6 σ</td></tr>
+<tr><td>Tiefe eine halbe Periode später</td><td class="num">−7 ± 15 ppm</td></tr><tr><td>Verschiebung des Lichtschwerpunkts</td><td class="num">0,97 mas (4,4 σ)</td></tr>
+</tbody></table></div>
+<h2>Was im Dossier fehlt</h2>
+<p>Kein Sternname, keine Koordinate, keine Katalognummer, kein Missionsname, keine absolute Zeit. Die Pseudonyme (fünf Buchstaben und eine Zahl) werden für jeden Stapel neu gezogen. Das ist kein Beweis, dass ein Modell nichts wiedererkennt: Periode und Tiefe bekannter Planeten sind öffentlich. Deshalb werden die Ergebnisse auch für die injizierten Planeten allein berichtet (<a href="@result">Ergebnis</a>).</p>

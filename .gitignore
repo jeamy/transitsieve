@@ -10,3 +10,6 @@ sealed/
 secrets*
 !config/secrets.template.toml
 bridge/node_modules/
+# the website: build output and media (videos, posters, replays) are made or copied, not committed (site/README.md)
+site/out/
+site/media/

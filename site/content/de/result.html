@@ -1,0 +1,40 @@
+<!-- title: Einfrieren, Auswertung und Ergebnis | nav: Ergebnis | kicker: 18.12.2026 -->
+<p class="lead">Um 09:58 UTC hatte jeder Stapel seine drei Rangfolgen. Um 11:22 UTC las das Auswerteprogramm zum ersten Mal ein Etikett von Phase 2. Dazwischen liegt die Bindung der Auswertung an genau diese 24 Rangfolgen.</p>
+<h2>Erst binden, dann lesen</h2>
+<p>Jede Rangfolge ist ein Eintrag mit einer SHA-256-Prüfsumme; die 24 Prüfsummen stehen im öffentlichen Protokoll. Das Auswerteprogramm wurde geschrieben und ins Repository übernommen, bevor es lief, und verweigert die Arbeit, wenn der laufende Code nicht genau dem letzten Commit entspricht. Es lädt alle 24 Rangfolgen, verlangt, dass die drei Arme eines Stapels dieselben Signale ordnen, und baut die acht Rangfolgen von Arm C aus ihren eingefrorenen Eingaben nach.</p>
+<p>Dann schreibt es einen Eintrag mit den 24 Prüfsummen und liest erst danach die Etiketten. Mit denselben 24 Rangfolgen wertet es erneut aus, mit jeder anderen verweigert es.</p>
+<h2>Die Ausbeute</h2>
+<p>Die acht Stapel enthalten 1.129 Signale. 228 davon sind Referenztreffer (152 injizierte Planeten und 76 Katalog-Ereignisse), 296 sind unklassifiziert, 605 zählen nicht als Treffer. Jedes fünfte Signal ist ein Referenztreffer; eine Ordnung ohne jede Information brächte etwa vier in die Top 20 eines Stapels.</p>
+<div class="tiles">
+<div class="tile"><b>70</b><span><i class="sw" style="background:var(--arm-a)"></i>Arm A · 43,8 % der 160 Plätze</span></div>
+<div class="tile"><b>90</b><span><i class="sw" style="background:var(--arm-b)"></i>Arm B · 56,3 %</span></div>
+<div class="tile"><b>100</b><span><i class="sw" style="background:var(--arm-c)"></i>Arm C, geändert · 62,5 %</span></div>
+</div>
+<h3>Referenztreffer unter den ersten 20, je Stapel</h3>
+<p>Arm B liegt in jedem Stapel gleichauf mit Arm A oder darüber, Arm C (geändert) gleichauf mit Arm B oder darüber.</p>
+{{chart:top20}}
+<h2>Die vorab festgelegten Tests</h2>
+<div class="tw"><table><thead><tr><th>Vergleich</th><th class="num">nur Herausforderer (b)</th><th class="num">nur Bisheriger (c)</th><th class="num">Gewinn</th><th class="num">McNemar p</th><th class="num">Vorzeichen p</th><th>Ergebnis</th></tr></thead><tbody>
+<tr><td>B gegen A</td><td class="num">31</td><td class="num">11</td><td class="num">20</td><td class="num">0,0014</td><td class="num">0,0078</td><td><span class="pill pill--ok">besteht</span></td></tr>
+<tr><td>C (geändert) gegen B</td><td class="num">34</td><td class="num">24</td><td class="num">10</td><td class="num">0,1185</td><td class="num">0,0156</td><td><span class="pill">besteht nicht (McNemar)</span></td></tr>
+<tr><td>C (geändert) gegen A</td><td class="num">43</td><td class="num">13</td><td class="num">30</td><td class="num">&lt; 0,0001</td><td class="num">0,0039</td><td><span class="pill">nur zur Einordnung</span></td></tr>
+</tbody></table></div>
+<p><b>B gegen A</b> besteht alle vier Prüfungen. Arm B bringt 31 Treffer in eine Top 20, die Arm A dort nicht hat, und verliert 11, die Arm A hat: ein Gewinn von 20 bei einer Schwelle von 8. Kein Stapel ist negativ.</p>
+<p><b>C (geändert) gegen B</b> wird geprüft, weil B bestanden hat, und besteht nicht. Drei Prüfungen gelten: Der Gewinn ist 10, kein Stapel ist negativ, und der Vorzeichentest ergibt 0,0156. Der McNemar-Test nicht: p = 0,1185.</p>
+{{chart:diffs}}
+<p>Die beiden Tests widersprechen sich, weil sie dieselben Rangfolgen verschieden ansehen. Der Vorzeichentest sieht acht Stapel, von denen keiner negativ ist. Der McNemar-Test sieht 58 einzelne Treffer, die über die Grenze gewandert sind, 34 hinein und 24 hinaus; eine solche Aufteilung bringt der Zufall oft hervor. Die Runde von Arm C schiebt Referenztreffer nach oben, aber fast ebenso viele nach unten. Die Hälfte ihres Gewinns stammt aus einem Stapel (<a href="@room-p2-3">p2-3</a>).</p>
+<p><b>Ergebnis.</b> Nach der festgelegten Folge lautet die Entscheidung: <b>Arm B übernehmen.</b> Das geänderte Verfahren von Arm C brachte 10 Referenztreffer mehr, erfüllte aber das Kriterium für Überlegenheit über B nicht. Gleichwertigkeit wurde nicht geprüft.</p>
+<h2>Was die Top 20 füllt</h2>
+<p>Beide Modellarme gewinnen bei beiden Sorten von Referenztreffern. Und: Arm A gibt 13 Plätze an unklassifizierte Signale, die Modellarme keinen. Die Statistik der Suche ordnet manche Signale an gewöhnlichen Feldsternen hoch ein; die Modelle, die die Plotblätter derselben Signale sehen, tun das nicht.</p>
+{{chart:composition}}
+<h2>Andere Zählweisen</h2>
+<p>Die Präregistrierung nennt zwei weitere Zählweisen, die neben der Entscheidung berichtet werden. Sie ändern keine Entscheidung.</p>
+{{chart:sensitivity}}
+<p><b>Nur INJ1.</b> Beschränkt auf die injizierten Planeten, die kein Planetenkatalog führt, besteht B gegen A weiterhin alle Prüfungen (Gewinn 12). Das spricht dagegen, dass der Vorteil von Arm B nur auf dem Wiedererkennen katalogisierter Planeten beruht. Es beweist nicht, dass Wiedererkennen ausgeschlossen ist.</p>
+<p><b>Unklassifizierte als Treffer.</b> Wäre jedes unklassifizierte Signal ein echter Transit, stiege Arm A von 70 auf 83, B und C blieben bei 90 und 100. B gegen A bestünde dann nicht (Gewinn 7). Das ist die obere Grenze für Arm A, die Hauptauswertung die untere.</p>
+<p><b>Dazwischen</b> (nachträglich, nicht präregistriert): Die 13 unklassifizierten Signale in den Top 20 von Arm A liegen in fünf Stapeln. Wären bis zu sechs davon echte Transite, bestünde B gegen A in jedem Fall; bei sieben in 63 von 66 Fällen; ab acht in keinem.</p>
+<h2 id="cost">Kosten</h2>
+<p>Die Modellaufrufe des Vergleichs kosteten 32,91 $, etwa die Hälfte der Obergrenze: 13,48 $ für Arm B und weitere 19,43 $ für die Runden von Arm C. Arm B kostete in jedem Stapel fast dasselbe, im Mittel 1,68 $. Eine Runde kostete im Mittel 2,43 $ und schwankte um mehr als das Doppelte.</p>
+{{chart:costs}}
+<p>Bezogen auf die beobachteten Unterschiede kostete Arm B 0,67 $ für jeden zusätzlichen Referenztreffer gegenüber Arm A, die Runde 1,94 $ für jeden weiteren gegenüber Arm B. Das sind Verhältnisse dieses einen Laufs, keine Preise, zu denen sich ein Gewinn kaufen lässt; das zweite beruht auf einem Unterschied, der seinen Test nicht bestanden hat.</p>
+<p class="note">Die Beträge sind die von transitsieve und FORUM aufgezeichneten. Der Abgleich mit der Abrechnung des Anbieters steht noch aus.</p>

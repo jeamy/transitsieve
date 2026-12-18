@@ -1,0 +1,27 @@
+<!-- title: Die Frage, drei Arme und die Entscheidungsregel | nav: Frage, drei Arme, Regel | kicker: Phase 2 -->
+<p class="lead">Die billigste Rangfolge liefert die Suche ohnehin: ihre eigene Statistik. Ein Sprachmodell, das Plots lesen kann, bietet eine zweite, zu einem Preis je Signal. Mehrere Modelle, die eine Rangfolge miteinander aushandeln, bieten eine dritte, zu einem höheren Preis. Bringt die teurere Rangfolge mehr Treffer unter die ersten 20?</p>
+<h2>Drei Arme ordnen dieselben Stapel</h2>
+<div class="grid">
+<section class="card"><h3><i class="sw" style="background:var(--arm-a)"></i>Arm A</h3><p>Die Zahlenordnung der Suche, ohne Modell: nach SDE, bei Gleichstand nach dem SNR der Tiefe. Kostet nichts über die Suche hinaus.</p></section>
+<section class="card"><h3><i class="sw" style="background:var(--arm-b)"></i>Arm B</h3><p>Ein Modell, Claude Opus 5.5, sieht das Plotblatt jedes Signals und vergibt Punkte, in wenigen voneinander unabhängigen Aufrufen. <a href="@arm-b">Mehr</a></p></section>
+<section class="card"><h3><i class="sw" style="background:var(--arm-c)"></i>Arm C</h3><p>Die Rangfolge von Arm B, in der nur die Ränge 11 bis 30 von einer Runde aus drei Modellen in FORUM neu geordnet werden. <a href="@arm-c">Mehr</a></p></section>
+</div>
+<p>Arm C ändert also nur das Band um die Grenze: Zehn Signale über Platz 20 und zehn darunter können die Seite wechseln. Die Ränge 1 bis 10 und alles ab 31 bleiben, wie Arm B sie gesetzt hat.</p>
+<h2>Was ein Referenztreffer ist</h2>
+<p>Ein Referenztreffer ist ein Signal, das streng zu einem injizierten INJ1-Zug passt oder zu einem Katalog-Ereignis an einem Stern der Schicht „bestätigt“. Das zweite Kriterium gilt dem Stern: Gezählt wird jedes katalogisierte Ereignis an einem Stern mit bestätigtem Planeten, unabhängig von seiner Einstufung. Eine Zählung nach der Auswertung ergab: Von den 76 Katalogtreffern sind 71 bestätigte Planeten und 5 Kandidaten.</p>
+<p>Das Maß ist die <b>Ausbeute bei 20</b>: die Zahl der Referenztreffer unter den ersten 20 Signalen der Rangfolge eines Stapels, summiert über acht Stapel.</p>
+<p>Jedes andere etikettierte Signal zählt nicht als Treffer. Eine Sorte hat gar kein Etikett: Signale an Feldsternen ohne Katalogeintrag, die kein Zug erklärt. Diese <b>unklassifizierten</b> Signale können Artefakte sein, Schwankungen des Sterns oder im Prinzip echte Transite, die kein Katalog führt. Sie behalten ihren Rang und belegen Plätze wie jedes andere Signal.</p>
+<h2>Die Entscheidungsregel</h2>
+<p>Verglichen werden zwei Arme, der billigere als Bisheriger, der teurere als Herausforderer. Jeder Referenztreffer steht in den Top 20 von beiden, von keinem oder von genau einem. Nur die letzte Sorte unterscheidet die Arme. Der Herausforderer besteht, wenn vier Prüfungen gelten:</p>
+<ol>
+<li><b>McNemar-Test</b> (exakt, einseitig): Fallen die Treffer, die nur einer der beiden hat, deutlich häufiger auf die Seite des Herausforderers, als der Zufall es erwarten lässt? Verlangt ist p &lt; 0,05.</li>
+<li><b>Vorzeichentest über die Stapel:</b> Innerhalb eines Stapels konkurrieren die Signale um dieselben 20 Plätze und sind nicht unabhängig. Der zweite Test nimmt deshalb den Stapel als Einheit und zählt, wie viele der 256 möglichen Vorzeichenmuster der acht Stapeldifferenzen mindestens die beobachtete Summe erreichen. Verlangt ist p &lt; 0,05.</li>
+<li><b>Mindestgewinn:</b> mindestens 8 Referenztreffer mehr, einer je Stapel im Mittel.</li>
+<li><b>Kein schlechter Stapel:</b> In keinem Stapel darf der Herausforderer um 3 oder mehr zurückliegen.</li>
+</ol>
+<p>Die Tests laufen als feste Folge: Erst B gegen A. Nur wenn B besteht, wird C gegen B geprüft. So wird ein teurerer Arm nur übernommen, wenn der billigere darunter sich schon bewährt hat. Das Ergebnis ist genau eines von dreien: A behalten, B übernehmen oder C übernehmen.</p>
+<p>Besteht ein Herausforderer nicht, heißt das: Das Kriterium für Überlegenheit ist nicht erfüllt. Es heißt nicht, dass die Arme gleich gut sind; Gleichwertigkeit wird nicht geprüft.</p>
+<h2>Wie groß muss ein Vorteil sein?</h2>
+<p>Eine Simulation auf den offenen Teilen der Stichprobe hat vorab geprüft, welchen wahren Vorteil diese Regel findet. Ein Vorteil nahe der Schwelle von 8 besteht in weniger als der Hälfte der Fälle; erst ab einem mittleren Gewinn von etwa 15 bestehen vier von fünf Läufen.</p>
+{{chart:power}}
+<p class="note">Die Simulation bildet einen Herausforderer ab, der die ganzen Top 20 ändern darf. Für Arm C, der nur ein Band ändert, sagt sie nichts aus. Das Dreieck zeigt den später beobachteten Gewinn von B gegen A zur Einordnung; es war nicht Teil der Analyse.</p>

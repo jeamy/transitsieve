@@ -1,0 +1,23 @@
+<!-- title: Präregistrierung, Ziehung und Budget | nav: Präregistrierung, Ziehung, Budget | kicker: Phase 2 -->
+<p class="lead">Alles, was das Ergebnis beeinflussen kann, wurde aufgeschrieben und festgehalten, bevor ein Stapel gezogen war: das Maß, die Tests, die Schwellen, die Arme und das Geld.</p>
+<h2>Die Präregistrierung</h2>
+<p>Der Text (<code>preregistrations/phase2/2026-12-17.md</code>) wurde am 17.12.2026 um 21:07 UTC unterschrieben. Dabei wurde seine SHA-256-Prüfsumme in einen eigenen Eintrag geschrieben. Das Programm, das die Stapel zieht, verweigert die Arbeit ohne diesen Eintrag.</p>
+<p>Eine Unsauberkeit gehört dazu: Der unterschriebene Text wurde erst um 22:50 UTC ins Repository übernommen, nach der Ziehung um 21:15. Seine Prüfsumme stimmte mit dem Eintrag von der Unterschrift überein. Dieser Eintrag ist lokal: Er zeigt, dass sich der Text nicht geändert hat, er ist aber kein unabhängiger öffentlicher Zeitstempel.</p>
+<h2>Acht Stapel</h2>
+<p>Die Stapel stammen aus dem versiegelten Teil: 1.171 Signale an 554 Sternen. Gezogen wurde sternweise und ohne Zurücklegen, aus einem benannten Zufallsstrom des Startwerts der Stichprobe. Ein Stapel wurde geschlossen, sobald er mindestens 140 Signale hatte. Alle Signale eines Sterns bleiben in einem Stapel, kein Stern kommt in zweien vor. Die übrigen 42 Signale an 20 Sternen wurden nicht verwendet.</p>
+<div class="tw"><table><thead><tr><th>Stapel</th><th class="num">Sterne</th><th class="num">Signale</th><th class="num">Referenztreffer</th><th class="num">davon INJ1</th><th class="num">unklassifiziert</th></tr></thead><tbody>
+<tr><td>p2-1</td><td class="num">66</td><td class="num">142</td><td class="num">33</td><td class="num">19</td><td class="num">37</td></tr>
+<tr><td>p2-2</td><td class="num">68</td><td class="num">140</td><td class="num">38</td><td class="num">24</td><td class="num">25</td></tr>
+<tr><td>p2-3</td><td class="num">76</td><td class="num">141</td><td class="num">24</td><td class="num">18</td><td class="num">37</td></tr>
+<tr><td>p2-4</td><td class="num">59</td><td class="num">140</td><td class="num">25</td><td class="num">15</td><td class="num">21</td></tr>
+<tr><td>p2-5</td><td class="num">61</td><td class="num">142</td><td class="num">24</td><td class="num">14</td><td class="num">45</td></tr>
+<tr><td>p2-6</td><td class="num">70</td><td class="num">140</td><td class="num">26</td><td class="num">20</td><td class="num">44</td></tr>
+<tr><td>p2-7</td><td class="num">60</td><td class="num">143</td><td class="num">23</td><td class="num">19</td><td class="num">55</td></tr>
+<tr><td>p2-8</td><td class="num">74</td><td class="num">141</td><td class="num">35</td><td class="num">23</td><td class="num">32</td></tr>
+<tr><td><b>Summe</b></td><td class="num">534</td><td class="num">1.129</td><td class="num">228</td><td class="num">152</td><td class="num">296</td></tr>
+</tbody></table></div>
+<p class="note">Die drei rechten Spalten kannte beim Lauf nur der Auswerter; sie wurden erst mit der Auswertung bekannt.</p>
+<h2>Das Budget</h2>
+<p>Die Obergrenze für die Modellaufrufe des ganzen Vergleichs war 60 €, angehoben von den 40 € des Pilotplans, weil die gemessenen Kosten der beiden Modellarme nicht hineingepasst hätten. Der Kurs wurde zum Referenzkurs der Europäischen Zentralbank vom Tag des ersten Stapels eingefroren (1,0711 $ je €); die Grenze ist damit 64,27 $.</p>
+<p>Vor jedem bezahlten Lauf rechnet ein Programm zusammen, was ausgegeben ist, was laufende Aufträge noch kosten können und was der neue Lauf höchstens kostet, und verweigert ihn, wenn die Summe über der Grenze läge. Ein Lauf von Arm B durfte höchstens 4 $ kosten, eine Runde von Arm C höchstens 5 $.</p>
+<p>Dieses Geldbudget ist etwas anderes als das Prüfbudget von 20 Signalen je Stapel, das das Maß bestimmt.</p>

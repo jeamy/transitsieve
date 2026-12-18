@@ -1,0 +1,21 @@
+<!-- title: Prüfung vor dem Einfrieren von Phase 2 | nav: Prüfung vor dem Einfrieren | kicker: 17.12.2026 -->
+<p class="lead">Wie die Methode vor Phase 1 wird auch der Vergleich geprüft, bevor er feststeht: der Text der Präregistrierung und der Code, der sie ausführt. Erst mit einem ASSENT darf unterschrieben und gezogen werden.</p>
+<h2>Was hier entschieden wird</h2>
+<p>Zwei Tische prüfen am festgehaltenen Commit, ob die Präregistrierung unterschrieben und die acht Stapel gezogen werden dürfen. Zu prüfen sind der Text mit seinen fünf Entscheidungen, das Programm für die Tests und Schwellen, die Ziehung der Stapel, Arm A, das Neuordnen und Prüfen in Arm C und das Budget. Außerdem ist zu zeigen, dass sich an der eingefrorenen Methode kepler-5 seit ihrer Freigabe nichts geändert hat.</p>
+<h2>Erster Lauf: am Budget, ohne Urteil</h2>
+<p>Der erste Lauf endete an seinem Token-Budget (925.000 von 1.000.000 Tokens, 4,91 $). Tisch B hatte zehn von elf Abschnitten geschrieben, Tisch A sieben. Geschrieben waren die Prüfabschnitte, nicht das Urteil. Der Lauf ergab also kein ASSENT, aber eine Liste:</p>
+<ul>
+<li>Die Datei mit den Einstellungen von Arm B für Phase 2 fehlte im Repository; die Präregistrierung soll ihre Prüfsumme nennen.</li>
+<li>Vor jedem bezahlten Lauf soll geprüft werden, ob die Ausgaben beider Modellarme zusammen unter der Obergrenze bleiben.</li>
+<li>Der Raum konnte die Versionsgeschichte nicht selbst lesen; der Eigentümer bestätigte, dass die eingefrorenen Pfade unverändert sind.</li>
+</ul>
+<p>Keinen blockierenden Mangel fand der Lauf in den Tests und Schwellen, in der Ziehung, in Arm A und im Neuordnen und Prüfen von Arm C.</p>
+<h2>Zweiter Lauf: ein Urteil mit Bedingung</h2>
+<p>Der zweite Lauf prüfte nur, was offen geblieben war (954.000 Tokens, 4,81 $). Tisch B fand die drei Punkte erledigt und urteilte dennoch REQUIRED CHANGES, mit einem einzigen Punkt: Der Raum konnte nicht sehen, in welchen Abschnitten der Präregistrierung die geänderten Zeilen liegen. Das Urteil legte den Ausgang selbst fest: Liegen alle Änderungen in den Abschnitten zu den Armen und zum Budget, wird es ohne weitere Prüfung zum ASSENT; eine Änderung an der Entscheidungsregel oder an der Power-Analyse würde gegen den Code gehalten.</p>
+<p>Der Vergleich zeigte zwei geänderte Stellen, beide in den erlaubten Abschnitten. Damit endete die Prüfung um 20:42 UTC mit <b>ASSENT</b> für den geprüften Commit.</p>
+<div class="grid">
+<section class="card"><h3>Der Raum in Zahlen</h3><ul><li>Ein Raum, zwei Läufe, je zwei Tische mit drei Modellen.</li><li>Zusammen rund 1,88 Millionen Tokens und 9,72 $.</li><li>Beginn 19:13 UTC, ASSENT 20:42 UTC, Unterschrift 21:07 UTC.</li></ul></section>
+<section class="card"><h3>Was danach geschah</h3><p>25 Minuten nach dem ASSENT wurde die <a href="@preregistration">Präregistrierung unterschrieben</a>, acht Minuten später wurden die Stapel gezogen.</p></section>
+</div>
+<div class="actions"><a class="btn btn--secondary" href="{{repo}}/tree/master/reviews/2026-12-17-phase2" target="_blank" rel="noopener">Protokoll des Raums im Repository</a></div>
+<p class="note">Die Kosten dieser Prüfung gehören nicht zum Budget des Vergleichs; es gilt für die Modellaufrufe der Arme B und C. Ein Replay dieses Raums ist in Arbeit.</p>
