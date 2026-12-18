@@ -27,8 +27,9 @@ against FORUM or FILES before anything is done again:
   of the views, the check of `verify.py`. The version is the one the table accepted, else the run's result, else
   (the table reached no majority) its newest version (Phase 2, deviation 2 of 2026-12-18: a table's failure to agree
   is no failure of arm C when its newest version passes the check).
-- `accept`: `forum_accept` of the pinned table and version when the report passed and the table agreed on it; a newest
-  version is used without acceptance; nothing otherwise.
+- `accept`: `forum_accept` of the pinned table and version when the report passed; a newest version the table did not
+  agree on is accepted in the owner's name, which closes the room's run (the owner's decision of 2026-12-18); nothing
+  otherwise.
 - `export`: the verified report, or the fallback record, written to the project folder (`expectedVersion` 0).
 - `close`: arm C's ranking (the base's ranks 1 to 10, the band in the report's order or the base's on a fallback, the
   rest as the base), the `Ranking` record `C/<batch>`.
@@ -419,11 +420,11 @@ class Batch:
     def _accept(self, task: str, report: dict) -> dict:
         if not report["verdict"]["ok"]:
             return {"accepted": None, "reason": "the report failed the check"}
-        if report.get("which") == "newest":  # the table did not agree on it: used, never accepted in its name
-            return {"accepted": None, "reason": "no majority at the table: its newest version passed the check and is "
-                                                "used without acceptance"}
         got = self.forum.call("forum_accept", {"room": self.cfg.room, "task": task, "table": report["table"],
                                                "version": report["version"]})
+        if report.get("which") == "newest":  # the table did not agree on it: accepted in the owner's name (2026-12-18)
+            return {"accepted": got.get("accepted"), "by": "owner",
+                    "reason": "no majority at the table: its newest version passed the check"}
         return {"accepted": got.get("accepted")}
 
     def _export(self, frozen: dict, report: dict) -> dict:

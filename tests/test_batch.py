@@ -230,15 +230,15 @@ def _newest(world):
 
 def test_the_newest_version_is_checked_when_the_table_reached_no_majority(world):
     """Deviation 2 of Phase 2: no majority at the table, and its newest version passes the check: it is arm C's
-    report, used without acceptance in the table's name."""
+    report, accepted in the owner's name."""
     _newest(world)
     assert world["batch"]().run() == {"ranking": "C/b1", "fallback": False}
-    assert world["forum"].tasks["t1"]["accepted"] is None
+    assert world["forum"].tasks["t1"]["accepted"] is not None
     rep = world["store"].get("JournalStep", "b1/report/outcome").payload
     assert rep["which"] == "newest" and rep["sha256"] and rep["verdict"]["ok"]
     assert sum(v["runId"] == rep["run"]["runId"] for v in rep["views"]) == 2
     acc = world["store"].get("JournalStep", "b1/accept/outcome").payload
-    assert acc["accepted"] is None and "no majority" in acc["reason"]
+    assert acc["accepted"] is not None and acc["by"] == "owner" and "no majority" in acc["reason"]
     assert world["store"].get("Ranking", "C/b1").payload["which"] == "newest"
     from transitsieve.batch.run import replay
     assert replay(world["cache"], "b1")["fallback"] is False
