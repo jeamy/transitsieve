@@ -73,3 +73,32 @@ for a table to fail ("Formfehler sind kein Abbruchsgrund"). p2-1 stands as recor
 still not have been accepted (`phase2/p2-1/record/notes.md`). Applies to p2-2 to p2-8; each batch's log names the
 FORUM commit its run ran on. The deploy also carried phi-spaces `513ae42` (the core's unique writes), which has no
 effect in FORUM's processes on big: they are clients of the Space on nano.
+
+## Deviation 2: a table without a majority is checked on its newest version (from p2-1 on, p2-1 revised)
+
+Decided by the owner on 2026-12-18 ("ja"), implemented in transitsieve `d7477d1`. Before: a run that ended without a
+result (no majority within its rounds) was arm C's failure, and the batch fell back to arm B's order. Now: the table's
+newest version is checked by `batch/verify.py` like a result; when it passes, it is arm C's report and its order arm C's
+ranking, used without acceptance in the table's name (`forum_accept` is called only for a version the table agreed
+on); when it fails, or the run left no document, the batch falls back as before. Why: the "not the authors' alone" rule
+of FORUM's tally is rarely met in the closing round of table B, where every model that objected revised a section
+(p2-1, `phase2/p2-1/record/notes.md`), so the earlier rule measured whether three models agree, not whether their
+ranking holds up against the data. The brief, the criteria, the check and the two rounds are unchanged.
+
+p2-1, closed on the earlier rule, keeps its journal and `Ranking C/p2-1` (fallback). 2026-12-18 06:47 UTC:
+`transitsieve batch revise --config config/batch-p2-1.toml` read version 10 of table B (the newest version the report
+step had recorded) again from FORUM, checked it on the frozen inputs and the recorded views: ok, no problem. Written:
+`BatchRevision` `p2-1/dev2`, `Ranking` `C/p2-1/dev2` (arm C's ranking of p2-1 from now on, `"revises": "C/p2-1"`),
+`cache/batches/p2-1/report-dev2.md`, and `transit-ranking-report.md` in the batch's project folder beside the earlier
+fallback file. `transitsieve batch replay --config config/batch-p2-1.toml` rebuilds both. No model call, no cost. For
+p2-2 on, the batch itself writes `Ranking C/<batch>` under the new rule (`"which"` names the version used).
+
+## Batch p2-2
+
+FORUM at phi-spaces `0090d48` (deviation 1), transitsieve at `d7477d1` (deviation 2).
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 06:37–06:42 | Dossiers: `transitsieve dossiers --method config/method-kepler-5.toml --phase2 p2-2 --batch p2-2 --sample phase1 --config config/sample-phase1.toml`; 140 dossiers, none failed, 276 s | sealed `Pseudonym` `p2-2/*`; public `Dossier`, `PoolScore` `kepler-5/p2-2/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-2.log` |
+| 2026-12-18 06:42 | Arm A: `transitsieve rank-a --method kepler-5 --batch p2-2 --template 0f5b80c54dd3`; 140 candidates | `Ranking` `A/kepler-5/p2-2/0f5b80c54dd3`; `cache/logs/rank-a-p2-2.log` |
+| 2026-12-18 06:42–06:44 | Arm B: `transitsieve rank-b --config config/arm-b-p2.toml --batch p2-2`; Claude Opus 5.5, 7 groups and the merge, 8 calls, no unusable answer, 1.6627 USD | `ArmBPlan` `B/b-p2-2`, `ArmBGroup`, `ArmBMerge`, `ArmBCall` `B/b-p2-2/*`, `Ranking` `B/kepler-5/p2-2/0f5b80c54dd3`; `cache/logs/rank-b-p2-2.log` |
