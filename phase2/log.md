@@ -450,3 +450,7 @@ last page's columns balanced.
   not object to it, unless all three did), so that between two ballots several models revise a section each. The
   consequence stated (all approvers in the closing ballot were authors, p2-1 and p2-4) is unchanged; no number
   changed; 14 pages. The GitHub addresses named in the paper answer publicly (checked the same day).
+
+- 2026-12-18, paper, a paragraph "Website" under Code and Data Availability: transitsieve.eibrain.org explains every
+  step in detail and shows the FORUM rooms as replays (the owner's request). The same link in the README and in
+  the Zenodo description. 14 pages, nothing else changed.

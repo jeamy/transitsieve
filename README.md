@@ -9,6 +9,8 @@ them for periodic dips, writes a pseudonymous dossier with plot sheets for every
 language model, alone or at a FORUM table, improves the shortlist a person inspects. A separate evaluator holds the
 answers (planets, eclipsing binaries, injected signals) and scores the rankings against them.
 
+**Every step explained in detail, with the FORUM rooms as replays: [transitsieve.eibrain.org](https://transitsieve.eibrain.org)** (English and German).
+
 The plans are in the [phi-spaces repository](https://github.com/jeamy/phi-space):
 
 - the pilot: what is measured and why, [docs/exoplanet-transit-search-plan-2026-12-05.en.md](https://github.com/jeamy/phi-space/blob/master/docs/exoplanet-transit-search-plan-2026-12-05.en.md);
