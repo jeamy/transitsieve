@@ -440,3 +440,13 @@ last page's columns balanced.
   605 other signals "count as" not positive (not all of them carry a label); a panel's cost varied "by more than
   a factor of two (1.45 to 3.28 USD)"; two cross-references point to their subsections (3.6 power analysis, 3.1
   preregistration) instead of section 3. Not checked: whether the GitHub addresses are publicly reachable.
+
+- 2026-12-18, paper, the reason given for deviation 3 made exact (found while the room replays for the website were
+  written against the exports). The paper said a model that objects to a section "is thus given another to revise".
+  FORUM gives a section with objections to a model that did not object to it unless every model at the table did,
+  and in the eight rooms 22 of 44 revisions were written by a model that had itself objected to that section, each
+  time because all three had (counted from `talkB.objections` and `planB.versions` of the eight exports; one
+  further case mixes two rounds). New wording: each section with objections is revised by one model (one that did
+  not object to it, unless all three did), so that between two ballots several models revise a section each. The
+  consequence stated (all approvers in the closing ballot were authors, p2-1 and p2-4) is unchanged; no number
+  changed; 14 pages. The GitHub addresses named in the paper answer publicly (checked the same day).
