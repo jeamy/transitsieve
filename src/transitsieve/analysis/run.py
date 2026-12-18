@@ -76,17 +76,30 @@ def prepare_series(s: Series, method: dict[str, Any], star: dict[str, Any] | Non
 
 
 def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None, control: str | None = None,
-                   *, backend: str = "cpu") -> dict[str, Any]:
+                   *, backend: str = "cpu", trace_root: Path | None = None,
+                   trace_id: str | None = None) -> dict[str, Any]:
     """Everything after reading: the golden test runs this on its fixture. `control` names a T3 control: `scr1`-`scr3`
     move the quarters after the normalization, `inv` inverts the detrended series right after detrending
     (KSCI-19114-002, sections 2.3, 2.4)."""
     s, flat, _, det, p, clipped = prepare_series(s, method, star, control)
     span = float(s.time.max() - s.time.min())
     t0 = time.process_time()
-    found, passes = search.sieve(s.time, flat, s.flux_err, p, method, backend=backend)
+    replayed = False
+    if trace_root is not None and trace_id is not None:
+        from . import trace as trace_mod
+
+        found, passes, replayed = trace_mod.run(
+            trace_root, trace_id, method,
+            lambda tr: search.sieve(s.time, flat, s.flux_err, p, method, backend=backend, trace=tr),
+        )
+    else:
+        found, passes = search.sieve(s.time, flat, s.flux_err, p, method, backend=backend)
     signals = [measure(s, flat, c, [o for o in found if o is not c], method) for c in found]
-    return {"signals": signals, "passes": passes, "clipped": clipped, "detrend": det, "grid": p.describe(),
-            "points": int(np.isfinite(flat).sum()), "span_days": span, "search_cpu_s": time.process_time() - t0}
+    out = {"signals": signals, "passes": passes, "clipped": clipped, "detrend": det, "grid": p.describe(),
+           "points": int(np.isfinite(flat).sum()), "span_days": span, "search_cpu_s": time.process_time() - t0}
+    if trace_root is not None and trace_id is not None:
+        out["trace_replayed"] = replayed
+    return out
 
 
 def _round(x: Any) -> Any:
@@ -101,7 +114,7 @@ def _round(x: Any) -> Any:
 
 
 def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_key: str = "sample-40",
-                 *, backend: str = "cpu") -> dict[str, Any]:
+                 *, backend: str = "cpu", traces: bool = False) -> dict[str, Any]:
     method, sha = load_method(method_path)
     name = method["name"]
     store = RecordStore(cache / "records")
@@ -123,7 +136,13 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
         raise ValueError(f"no {variant} files of {kic} in the manifest")
     s, cuts = read_star(cache, files, method)
     star = stellar_row(cache, kic)
-    out = analyse_series(s, method, star, control, backend=backend)
+    trace_root = trace_id = None
+    if traces:
+        from . import trace as trace_mod
+
+        trace_root = cache / "traces"
+        trace_id = trace_mod.identity(files, control, star, method, backend)
+    out = analyse_series(s, method, star, control, backend=backend, trace_root=trace_root, trace_id=trace_id)
     key = f"{name}/{kic}/{variant}"
     cuts |= {"clipped_upward": out["clipped"], "detrend": out["detrend"]}
     states = [store.put("QualityCut", key, _round(cuts))]
@@ -135,9 +154,11 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
                "star": {k: (star or {}).get(k) for k in ("radius", "mass")}}
     if control:
         summary["control"] = control
-    states.append(store.put("StarAnalysis", key, _round(summary),
-                            provenance={"backend": backend, "cpu_s": round(cpu, 2), "search_cpu_s": round(out["search_cpu_s"], 2),
-                                        "wall_s": round(time.time() - wall0, 2), "host": platform.node()}))
+    prov = {"backend": backend, "cpu_s": round(cpu, 2), "search_cpu_s": round(out["search_cpu_s"], 2),
+            "wall_s": round(time.time() - wall0, 2), "host": platform.node()}
+    if "trace_replayed" in out:
+        prov["trace_replayed"] = out["trace_replayed"]
+    states.append(store.put("StarAnalysis", key, _round(summary), provenance=prov))
     return {"key": key, "signals": len(out["signals"]), "passes": out["passes"], "cpu_s": round(cpu, 1),
             "periods": out["grid"]["periods"], "new": "written" in states}
 
@@ -182,7 +203,10 @@ def done_of(store: RecordStore, method_name: str, sha: str) -> set[tuple[int, st
 
 
 def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[int] | None, *, replay: bool = False,
-                controls: bool = False, sample_key: str = "sample-40", backend: str = "cpu") -> int:
+                controls: bool = False, sample_key: str = "sample-40", backend: str = "cpu",
+                traces: bool = False) -> int:
+    if replay and traces:
+        raise SystemExit("--replay runs the full search from scratch and cannot be combined with --traces")
     method, sha = load_method(method_path)
     store = RecordStore(cache / "records")
     store.put("MethodVersion", method["name"], {"name": method["name"], "sha256": sha, "config": method},
@@ -209,7 +233,7 @@ def cmd_analyse(cache: Path, method_path: Path, workers: int | None, only: set[i
             except RuntimeError as exc:
                 print(json.dumps({"backend": backend, "error": str(exc)}), flush=True)
                 return 1
-        futs = {pool.submit(analyse_star, cache, method_path, kic, v, sample_key, backend=backend): (kic, v) for kic, v in todo}
+        futs = {pool.submit(analyse_star, cache, method_path, kic, v, sample_key, backend=backend, traces=traces): (kic, v) for kic, v in todo}
         with limits.Throttle(lambda: list(getattr(pool, "_processes", {}) or {})):
             for f in as_completed(futs):
                 try:

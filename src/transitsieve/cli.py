@@ -50,17 +50,11 @@ def _analyse(a: argparse.Namespace) -> int:
     from .analysis import run
 
     only = {int(k) for k in a.stars.split(",")} if a.stars else None
-    if a.phase2:  # a drawn Phase 2 batch: its stars from the sealed ledger, its pseudonyms keyed by its name
-        from .phase2.draw import batch_stars
-        if a.stars or a.split:
-            raise SystemExit("--phase2 takes the batch's own stars: no --stars, no --split")
-        return run.cmd_dossiers(a.cache, a.method, a.config, a.workers, batch_stars(a.cache, a.phase2),
-                                batch=a.phase2, sample_key=a.sample)
     if a.split:
         members = _split_members(a.cache, a.sample, a.split)
         only = members if only is None else only & members
     return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls,
-                           sample_key=a.sample, backend=a.backend)
+                           sample_key=a.sample, backend=a.backend, traces=a.traces)
 
 
 def _controls(a: argparse.Namespace) -> int:
@@ -249,6 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--backend", choices=("cpu", "cuda"), default="cpu", help="BLS backend (CUDA uses one worker)")
     an.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
     an.add_argument("--replay", action="store_true", help="analyse finished tasks again (the replay check)")
+    an.add_argument("--traces", action="store_true", help="save or replay compact sieve traces across thresholds")
     an.add_argument("--controls", action="store_true", help="the T3 controls (inverted, scrambled) instead of the stars")
     an.add_argument("--stars", help="comma-separated KIC numbers (default: the whole sample)")
     an.add_argument("--sample", default="sample-40", help="the sample key (default sample-40)")

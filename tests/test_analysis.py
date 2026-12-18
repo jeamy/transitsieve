@@ -236,3 +236,89 @@ def test_variability_is_removed_and_a_transit_stays():
     depth = np.median(out[~inside]) - np.median(out[inside])
     assert abs(depth / 1e-3 - 1) < 0.1  # the transit kept its depth
     assert np.std(out[~inside]) < 2e-4  # and the sinusoid is gone (it was 2e-4 rms)
+
+
+def test_threshold_trace_replay_handles_monotone_nonmonotone_repeats_and_equality(monkeypatch, tmp_path):
+    """G2 threshold replay: one low-threshold trace reconstructs higher-threshold outcomes identically."""
+    from copy import deepcopy
+    from transitsieve.analysis import trace as trace_mod
+
+    method_base, _ = load_method(ROOT / "config" / "method-kepler-1.toml")
+    p = search.plan(method_base, 360.0, SUN)
+    t = np.linspace(0, 360, 2000)
+    y = np.ones_like(t)
+
+    def make_method(th: float) -> dict:
+        m = deepcopy(method_base)
+        m["search"]["sde_threshold"] = th
+        m["search"]["max_passes"] = 10
+        return m
+
+    for seq in (
+        [(3.1, 17.3), (5.7, 11.2), (8.9, 9.7), (13.4, 9.2), (21.1, 8.8)],
+        [(3.1, 17.3), (3.1005, 11.2), (8.9, 9.2), (13.4, 15.0)],  # repeat + non-monotone late peak
+    ):
+        def run_with(th: float, tr: dict | None = None):
+            it = iter(seq)
+
+            def fake(ta, ya, dya, plan, objective, oversample=10, *, backend="cpu"):
+                n = len(plan.periods)
+                try:
+                    per, target_sde = next(it)
+                except StopIteration:
+                    return search.Spectrum(np.ones(n), np.full(n, 0.05), np.full(n, 1.0), np.full(n, 1e-4))
+                # For array [0, ..., 0, x] of size n, sde at argmax is sqrt(n - 1); blend noise to hit target_sde.
+                rng = np.random.default_rng(int(per * 1000))
+                power = rng.normal(0.0, 1.0, n)
+                idx = int(np.argmin(np.abs(plan.periods - per)))
+                power[idx] = 0.0
+                mean, std = power.mean(), power.std()
+                # Solve (x - ((n-1)*mean + x)/n) / sqrt(((n-1)*std^2 + (n-1)/n*(x - mean)^2)/n) == target_sde
+                u = target_sde * np.sqrt(n / (n - 1 - target_sde ** 2))
+                power[idx] = mean + u * std * np.sqrt(n / (n - 1))
+                return search.Spectrum(power, np.full(n, 0.05), np.full(n, 1.0), np.full(n, 1e-4))
+
+            monkeypatch.setattr(search, "spectrum", fake)
+            return search.sieve(t, y, None, p, make_method(th), trace=tr)
+
+        root = tmp_path / f"tr-{len(seq)}"
+        low = make_method(8.5)
+        tid = trace_mod.identity([{"key": "k", "sha256": "h"}], None, SUN, low)
+        got_low, passes_low, rep_low = trace_mod.run(root, tid, low, lambda tr: run_with(8.5, tr))
+        assert not rep_low
+        for th in (8.8, 9.0, 9.2, 9.5, 9.7, 10.0, 11.2, 18.0):  # includes exact equality on 8.8, 9.2, 9.7, 11.2
+            hi = make_method(th)
+            assert trace_mod.identity([{"key": "k", "sha256": "h"}], None, SUN, hi) == tid
+            got, passes, replayed = trace_mod.run(root, tid, hi, lambda tr: pytest.fail("should replay from trace"))
+            ref, ref_passes = run_with(th)
+            assert replayed and passes == ref_passes and got == ref
+
+    # Any non-threshold parameter difference produces a distinct identity and forbids reuse.
+    altered = make_method(9.5)
+    altered["search"]["mask_buffer"] = 0.75
+    assert trace_mod.identity([{"key": "k", "sha256": "h"}], None, SUN, altered) != tid
+
+
+def test_threshold_trace_replays_kepler_4_and_5_from_kepler_6_on_golden_fixture(tmp_path):
+    from transitsieve.analysis import trace as trace_mod
+
+    m6, _ = load_method(ROOT / "config" / "method-kepler-6.toml")
+    m5, _ = load_method(ROOT / "config" / "method-kepler-5.toml")
+    m4, _ = load_method(ROOT / "config" / "method-kepler-4.toml")
+    files = [{"key": "golden", "sha256": "0" * 64}]
+    tid6 = trace_mod.identity(files, None, SUN, m6)
+    assert trace_mod.identity(files, None, SUN, m5) == tid6
+    assert trace_mod.identity(files, None, SUN, m4) == tid6
+
+    s6, _ = golden_series()
+    out6 = analyse_series(s6, m6, SUN, trace_root=tmp_path, trace_id=tid6)
+    assert out6["trace_replayed"] is False
+
+    for m in (m5, m4):
+        s_rep, _ = golden_series()
+        s_ref, _ = golden_series()
+        rep = analyse_series(s_rep, m, SUN, trace_root=tmp_path, trace_id=tid6)
+        ref = analyse_series(s_ref, m, SUN)
+        assert rep["trace_replayed"] is True
+        for k in ("signals", "passes", "clipped", "detrend", "grid", "points", "span_days"):
+            assert rep[k] == ref[k]
