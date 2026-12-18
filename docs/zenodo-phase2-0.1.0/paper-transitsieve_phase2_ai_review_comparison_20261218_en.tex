@@ -12,6 +12,7 @@
 \usepackage{amsmath}
 \usepackage{caption}
 \usepackage{flafter}
+\usepackage{flushend}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \definecolor{link}{HTML}{1F4E8C}
@@ -164,8 +165,10 @@ biweight filter of W\={o}tan \cite{hippke2019}, whose window is three times the 
 the star, and at least two days). Periodic stellar variability faster than half that window, which the filter cannot
 follow, is removed where a sinusoid fitted per quarter describes it better than a box-shaped dip.
 
-\emph{Searching.} A box least-squares (BLS) search \cite{kovacs2002}, in the implementation of Astropy
-\cite{astropy2022}, fits a periodic box-shaped dip at every trial period between 0.5 and 100 days. Its result is a
+\emph{Searching.} A box least-squares (BLS) search \cite{kovacs2002} fits a periodic box-shaped dip at every trial
+period between 0.5 and 100 days. For the sealed subset, transitsieve computed the BLS spectrum with its own CUDA
+implementation on a graphics card. The \texttt{BoxLeastSquares} of Astropy \cite{astropy2022} was the CPU reference:
+on the threshold subset and on a development panel both wrote identical records. Its result is a
 spectrum of fit quality against period. The \emph{signal detection efficiency} (SDE) of a peak says how far it
 stands above its surroundings: the spectrum's running median is subtracted and the remainder is divided by its
 running scatter (the median absolute deviation, scaled to a standard deviation). A peak with SDE of at least 9.5 is
@@ -186,11 +189,13 @@ Phase~1 of the pilot drew 5,000 Kepler stars in strata fixed before any data wer
 are:
 \begin{itemize}
 \item \textbf{INJ1} (25\,\%): light curves into which the Kepler project injected a simulated planet transit on the
-target star \cite{christiansen2017}. Period, epoch and depth of the injection are known exactly. Only physically
+target star \cite{christiansen2017}. The injection tables give the period, the epoch and the depth of the injected model; a depth measured in the light
+curve still carries its measurement error. Only physically
 plausible injections were drawn. No planet catalogue lists these transits.
 \item \textbf{Confirmed} (5\,\%): stars selected because they host a confirmed Kepler planet, with all their entries
-in the catalogue of Kepler objects of interest (KOI) of Data Release~25 \cite{thompson2018} and in the Kepler
-eclipsing binary catalogue \cite{kirk2016}.
+in the catalogue of Kepler objects of interest (KOI) of Data Release~25 \cite{thompson2018} (the archive's table
+\texttt{Q1\_Q17\_DR25\_KOI}, whose field \texttt{koi\_disposition} gives the disposition) and in the Kepler eclipsing
+binary catalogue \cite{kirk2016} (its revision of 8~August 2019).
 \item \textbf{INJ2} and \textbf{INJ3} (5\,\% and 10\,\%): injected events that are \emph{not} planets on the target,
 namely off-target events and eclipsing binaries.
 \item \textbf{Field} (30\,\%): ordinary stars without a catalogued planet candidate or eclipsing binary.
@@ -409,7 +414,7 @@ the arms apart. Let $b$ be the number of positives that only the challenger plac
 only the incumbent places there, and $d_i = b_i - c_i$ the difference in batch $i$. The challenger passes when all
 four \emph{gates} hold.
 \begin{enumerate}
-\item \emph{McNemar test} \cite{mcnemar1947}. Under the null hypothesis each discordant positive falls to either
+\item \emph{McNemar test} \cite{mcnemar1947}, in its exact conditional form, which is conservative \cite{fagerland2013}. Under the null hypothesis each discordant positive falls to either
 side with probability $\tfrac12$, independently of the others. The one-sided test, exact for this binomial model,
 gives
 \[
@@ -417,8 +422,7 @@ p = \sum_{k=b}^{b+c} \binom{b+c}{k}\, 2^{-(b+c)} ,
 \]
 and the gate requires $p < 0.05$.
 \item \emph{Sign-flip (permutation) test.} Within a batch the signals compete for the same 20 places, so the independence that
-the McNemar test assumes is in doubt. The second test therefore treats the batch as the unit, in the manner of a
-randomisation test \cite{fisher1935}. Its null hypothesis is that the distribution of the $d_i$ does not change
+the McNemar test assumes is in doubt. The second test therefore treats the batch as the unit, in the manner of a randomisation test \cite{fisher1935,hemerik2018}. Its null hypothesis is that the distribution of the $d_i$ does not change
 when the sign of any $d_i$ is flipped, independently for each batch, as it would be if the labels ``challenger'' and
 ``incumbent'' were arbitrary within a batch. The $p$-value is the share of the $2^8 = 256$ sign patterns whose sum is
 at least the observed $\sum_i d_i$. The gate again requires $p < 0.05$.
@@ -986,10 +990,16 @@ catalog of eclipsing binaries found in the entire Kepler data set, AJ, 151, 68. 
 \bibitem{clopper1934} Clopper, C. J., \& Pearson, E. S. 1934, The use of confidence or fiducial limits illustrated
 in the case of the binomial, Biometrika, 26, 404. \href{https://doi.org/10.2307/2331986}{doi:\nolinkurl{10.2307/2331986}}.
 \bibitem{keplerproducts} NASA Exoplanet Archive, Kepler data products overview,
-\url{https://exoplanetarchive.ipac.caltech.edu/docs/Kepler_Data_Products_Overview.html}.
+\url{https://exoplanetarchive.ipac.caltech.edu/docs/Kepler_Data_Products_Overview.html}, and Kepler simulated data
+products, \url{https://exoplanetarchive.ipac.caltech.edu/docs/KeplerSimulated.html} (accessed 18 December 2026).
 \bibitem{mcnemar1947} McNemar, Q. 1947, Note on the sampling error of the difference between correlated proportions
 or percentages, Psychometrika, 12, 153. \href{https://doi.org/10.1007/BF02295996}{doi:\nolinkurl{10.1007/BF02295996}}.
+\bibitem{fagerland2013} Fagerland, M. W., Lydersen, S., \& Laake, P. 2013, The McNemar test for binary matched-pairs
+data: mid-p and asymptotic are better than exact conditional, BMC Medical Research Methodology, 13, 91.
+\href{https://doi.org/10.1186/1471-2288-13-91}{doi:\nolinkurl{10.1186/1471-2288-13-91}}.
 \bibitem{fisher1935} Fisher, R. A. 1935, The Design of Experiments (Edinburgh: Oliver and Boyd).
+\bibitem{hemerik2018} Hemerik, J., \& Goeman, J. 2018, Exact testing with random permutations, TEST, 27, 811.
+\href{https://doi.org/10.1007/s11749-017-0571-1}{doi:\nolinkurl{10.1007/s11749-017-0571-1}}.
 \bibitem{maurer1995} Maurer, W., Hothorn, L. A., \& Lehmacher, W. 1995, Multiple comparisons in drug clinical
 trials and preclinical assays: a-priori ordered hypotheses, in Biometrie in der chemisch-pharmazeutischen
 Industrie, vol.~6, ed. J. Vollmar (Stuttgart: Fischer), 3--18.

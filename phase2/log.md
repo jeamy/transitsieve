@@ -410,3 +410,12 @@ the Kepler document itself): all 13 entries agree in authors, year, title, journ
 the DOIs of the nine journal articles, the address of KSCI-19110-001, the page range 3–18 of Maurer et al. KSCI-19110-001
 names the injections Group 1 (on-target planets), Group 2 (off-target) and Group 3 (eclipsing binaries); INJ1 to
 INJ3 are the archive's names for them.
+
+2026-12-18, a correction of method in the paper: the BLS spectra of the sealed split were computed by transitsieve's
+own CUDA backend (`analyse --backend cuda`, Phase 1 preregistration, "The analysis of the sealed split"), not by
+Astropy's `BoxLeastSquares`, which was the CPU reference (identical records on the threshold split and the
+development panel). The paper's section on the search said Astropy; it now says both. Also: the eclipsing-binary
+catalogue's revision (8 August 2019, the header of the downloaded file), the KOI table and its disposition field,
+the injection depth as the model's depth, two further references (Fagerland et al. 2013 for the exact conditional
+McNemar test, Hemerik and Goeman 2018 for sign-flip tests; both checked against the publishers' records), and the
+last page's columns balanced.
