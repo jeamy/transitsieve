@@ -1,0 +1,616 @@
+{
+ "study": "transitsieve Phase 2: arms A, B and C on kepler-5",
+ "records": {
+  "result": "Phase2Result phase2/e63ca52e2cf6",
+  "result_sha256": "dfa04d9f035cc76a64dbd918f6af337cc50aeea25ce2581b5aa03a66778b65fe",
+  "rankings": {
+   "A/kepler-5/p2-1/0f5b80c54dd3": "b68da02482f2582db0cdea7a6629d8ddadca24077d014a0f14363f3d8097c6af",
+   "A/kepler-5/p2-2/0f5b80c54dd3": "dfcb253a720421d75a1a8bf13280b54d88f0f8337b3634e889bdf5a68ed025f4",
+   "A/kepler-5/p2-3/0f5b80c54dd3": "fdf06e4efdbe2f41485e8ebe31863ae95a73ab7c8a1b6137683a4e30f11845f7",
+   "A/kepler-5/p2-4/0f5b80c54dd3": "6c8fc76ec97053af4f71373e0eecc37c46cea5562cae6db86d39d747b3f4cefa",
+   "A/kepler-5/p2-5/0f5b80c54dd3": "22cb5040fd657693dd4048a761ac707f5559af1744596b2aee65db51ef6c0b1e",
+   "A/kepler-5/p2-6/0f5b80c54dd3": "c2deba80e5d2d8f8efed4e7eef52ea5f729edfa414ed681f7658a0ddb5ae1538",
+   "A/kepler-5/p2-7/0f5b80c54dd3": "e793e87dcccc66369afa24af77f21954a44edf795b2719f2a9c8c1e526327a64",
+   "A/kepler-5/p2-8/0f5b80c54dd3": "f55a5b22a8b7407065549a9e18108f0d116465fcf515d7401c6c1e7b65c194b8",
+   "B/kepler-5/p2-1/0f5b80c54dd3": "09999eefb42afd3aca6e3710afa2410a7f80fd089b27b7df4cc52ff4a8358fba",
+   "B/kepler-5/p2-2/0f5b80c54dd3": "00c98e8f382affe610bb0652134b717a79e3f7d576ae203856a1ad74d83118c2",
+   "B/kepler-5/p2-3/0f5b80c54dd3": "aca9e09b407c4a825ef964331efe67f32d3d32908e4696818304e2031a00563e",
+   "B/kepler-5/p2-4/0f5b80c54dd3": "7ec5d79a0c8ebc0f5e805c9cc572a551957796be2b43a74fdcfc74cff0ffea4a",
+   "B/kepler-5/p2-5/0f5b80c54dd3": "b230d6d7dfec8094bc8102c34312109ad7133e532b754f59e3c40c9e8dcb39aa",
+   "B/kepler-5/p2-6/0f5b80c54dd3": "3590a2e48aafae30ffde8d18c16c4e598fadf9d9cb17d6cfe1de7a487b324153",
+   "B/kepler-5/p2-7/0f5b80c54dd3": "4167c405e192c0ec8ded049f9866d4441e89dd63c57f25dc8e6cc2fc0bd733ed",
+   "B/kepler-5/p2-8/0f5b80c54dd3": "28712153ae0a865511754a515b4a4c01a4aa31f85ee1f254cc05d2f8a756d6ca",
+   "C/p2-1/dev2": "2c100df135e005b518a6310ed8d16d92f8db5904fa42e8ab369a5b76c2bea6e9",
+   "C/p2-2": "1e72300cc97994c174541357d41723e939a890a6684fbd4df5e6ec55e2dfbcf2",
+   "C/p2-3": "f63fb01755b921e125623cb66f38d7595363ce2c095fab06f7d1be2f11cc6bf4",
+   "C/p2-4": "8d6f530ca360bace00873ef0e1ba5f413cd4a6931b2114684ab4dbfc92c4edf3",
+   "C/p2-5/dev4": "861d6eaa86e71b9c8c217cc908df20b64e2cac1edf05cb8a3554be5580c9d63c",
+   "C/p2-6": "9883a942d3df61511c5c1366935ac47e2e9b47cb261643197c21e06d1809bd81",
+   "C/p2-7": "14398718166cf211666d96e2cfd66fdabb5351de06cacafef67cda819ace481d",
+   "C/p2-8": "1bf9f82a9c04ea486744a3069e0094282213c0e900fcf4be0e786b784bd85160"
+  }
+ },
+ "preregistration": {
+  "file": "preregistrations/phase2/2026-12-17.md",
+  "sha256": "f30956c30a9b1509efee40e9f3a3195c366e0f399cef97212f1a856ddfb6f5aa",
+  "signing_commit": "59a6e2bf70ea22806ef22820e8b2a78ce1ad05bd",
+  "review_assent": "617a5d352f5b17220b382246e51d94bccd977712"
+ },
+ "method": "kepler-5",
+ "evaluator": "3b2e054370fe",
+ "sample": "phase1",
+ "split": "sealed",
+ "evaluation_commit": "e63ca52e2cf6a24c7e89b3e9922ee611c7be2f17",
+ "opening_utc": 1797592934.950107,
+ "totals": {
+  "batches": 8,
+  "signals": 1129,
+  "positives": 228,
+  "inj1": 152,
+  "unclassified": 296
+ },
+ "outcome": "adopt B",
+ "decisions": {
+  "B_vs_A": {
+   "top20_challenger": 90,
+   "top20_incumbent": 70,
+   "b": 31,
+   "c": 11,
+   "net_gain": 20,
+   "d": [
+    2,
+    5,
+    0,
+    2,
+    3,
+    1,
+    3,
+    4
+   ],
+   "p_mcnemar": 0.001443623987142928,
+   "p_permutation": 0.0078125,
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "passed": true
+  },
+  "C_vs_A": {
+   "top20_challenger": 100,
+   "top20_incumbent": 70,
+   "b": 43,
+   "c": 13,
+   "net_gain": 30,
+   "d": [
+    3,
+    5,
+    5,
+    3,
+    3,
+    2,
+    4,
+    5
+   ],
+   "p_mcnemar": 3.666609198474391e-05,
+   "p_permutation": 0.00390625,
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "passed": true
+  },
+  "C_vs_B": {
+   "top20_challenger": 100,
+   "top20_incumbent": 90,
+   "b": 34,
+   "c": 24,
+   "net_gain": 10,
+   "d": [
+    1,
+    0,
+    5,
+    1,
+    0,
+    1,
+    1,
+    1
+   ],
+   "p_mcnemar": 0.11852355738135975,
+   "p_permutation": 0.015625,
+   "gates": {
+    "mcnemar": false,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "passed": false
+  }
+ },
+ "inj1_only": {
+  "B_vs_A": {
+   "top20_challenger": 46,
+   "top20_incumbent": 34,
+   "b": 18,
+   "c": 6,
+   "net_gain": 12,
+   "d": [
+    2,
+    2,
+    0,
+    1,
+    2,
+    0,
+    3,
+    2
+   ],
+   "p_mcnemar": 0.011327922344207764,
+   "p_permutation": 0.015625,
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "passed": true
+  },
+  "C_vs_A": {
+   "top20_challenger": 49,
+   "top20_incumbent": 34,
+   "b": 24,
+   "c": 9,
+   "net_gain": 15,
+   "d": [
+    1,
+    1,
+    4,
+    3,
+    2,
+    0,
+    3,
+    1
+   ],
+   "p_mcnemar": 0.0067654934246093035,
+   "p_permutation": 0.0078125,
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "passed": true
+  },
+  "C_vs_B": {
+   "top20_challenger": 49,
+   "top20_incumbent": 46,
+   "b": 21,
+   "c": 18,
+   "net_gain": 3,
+   "d": [
+    -1,
+    -1,
+    4,
+    2,
+    0,
+    0,
+    0,
+    -1
+   ],
+   "p_mcnemar": 0.37462931238042074,
+   "p_permutation": 0.375,
+   "gates": {
+    "mcnemar": false,
+    "net_gain": false,
+    "no_batch_loss": true,
+    "permutation": false
+   },
+   "passed": false
+  }
+ },
+ "unclassified_as_positives": {
+  "B_vs_A": {
+   "top20_challenger": 90,
+   "top20_incumbent": 83,
+   "b": 31,
+   "c": 24,
+   "net_gain": 7,
+   "d": [
+    0,
+    2,
+    0,
+    2,
+    1,
+    1,
+    -2,
+    3
+   ],
+   "p_mcnemar": 0.20937709413450778,
+   "p_permutation": 0.109375,
+   "gates": {
+    "mcnemar": false,
+    "net_gain": false,
+    "no_batch_loss": true,
+    "permutation": false
+   },
+   "passed": false
+  },
+  "C_vs_A": {
+   "top20_challenger": 100,
+   "top20_incumbent": 83,
+   "b": 43,
+   "c": 26,
+   "net_gain": 17,
+   "d": [
+    1,
+    2,
+    5,
+    3,
+    1,
+    2,
+    -1,
+    4
+   ],
+   "p_mcnemar": 0.026644681908256817,
+   "p_permutation": 0.015625,
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "passed": true
+  },
+  "C_vs_B": {
+   "top20_challenger": 100,
+   "top20_incumbent": 90,
+   "b": 34,
+   "c": 24,
+   "net_gain": 10,
+   "d": [
+    1,
+    0,
+    5,
+    1,
+    0,
+    1,
+    1,
+    1
+   ],
+   "p_mcnemar": 0.11852355738135975,
+   "p_permutation": 0.015625,
+   "gates": {
+    "mcnemar": false,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "passed": false
+  }
+ },
+ "costs_usd": {
+  "arm_b": 13.4796,
+  "arm_c": 19.4334,
+  "cap_eur": 60.0,
+  "usd_per_eur": {
+   "date": "2026-12-17",
+   "source": "ECB euro foreign exchange reference rate, USD",
+   "usd_per_eur": 1.0711
+  }
+ },
+ "deviations": [
+  {
+   "n": 1,
+   "what": "FORUM ballots: words quoted over several lines read whole; a slip of form no longer voids an approval",
+   "from": "p2-2",
+   "code": "phi-spaces 0090d48",
+   "utc": "2026-12-18 06:37"
+  },
+  {
+   "n": 2,
+   "what": "a table without a majority: its newest version is checked and used when it passes",
+   "from": "p2-1 (revised)",
+   "code": "transitsieve d7477d1",
+   "utc": "2026-12-18 06:47"
+  },
+  {
+   "n": 3,
+   "what": "FORUM's rule against approval by authors alone per section in every round",
+   "from": "p2-5",
+   "code": "phi-spaces 7af53a7",
+   "utc": "2026-12-18 08:24"
+  },
+  {
+   "n": 4,
+   "what": "the check holds a sentence to the members of its heading or list item",
+   "from": "p2-5 (revised)",
+   "code": "transitsieve fcaa1d8",
+   "utc": "2026-12-18 09:09"
+  }
+ ],
+ "batches": [
+  {
+   "batch": "p2-1",
+   "signals": 142,
+   "positives": 33,
+   "inj1": 19,
+   "unclassified": 37,
+   "top20": {
+    "A": 11,
+    "B": 13,
+    "C": 14
+   },
+   "d": {
+    "B_vs_A": 2,
+    "C_vs_B": 1,
+    "C_vs_A": 3
+   },
+   "authors_rule": "old",
+   "arm_c": {
+    "version_used": 10,
+    "which": "newest",
+    "table_majority": false,
+    "accepted_by": null,
+    "check_passed_in_run": false,
+    "revision": "p2-1/dev2",
+    "ranking": "C/p2-1/dev2",
+    "tokens": 499625,
+    "usd": 2.3467
+   },
+   "arm_b": {
+    "calls": 9,
+    "usd": 1.7004,
+    "tokens_in": 321030,
+    "tokens_out": 4764
+   }
+  },
+  {
+   "batch": "p2-2",
+   "signals": 140,
+   "positives": 38,
+   "inj1": 24,
+   "unclassified": 25,
+   "top20": {
+    "A": 9,
+    "B": 14,
+    "C": 14
+   },
+   "d": {
+    "B_vs_A": 5,
+    "C_vs_B": 0,
+    "C_vs_A": 5
+   },
+   "authors_rule": "old",
+   "arm_c": {
+    "version_used": 10,
+    "which": "newest",
+    "table_majority": false,
+    "accepted_by": null,
+    "check_passed_in_run": true,
+    "revision": null,
+    "ranking": "C/p2-2",
+    "tokens": 541093,
+    "usd": 2.547
+   },
+   "arm_b": {
+    "calls": 8,
+    "usd": 1.6627,
+    "tokens_in": 314291,
+    "tokens_out": 4562
+   }
+  },
+  {
+   "batch": "p2-3",
+   "signals": 141,
+   "positives": 24,
+   "inj1": 18,
+   "unclassified": 37,
+   "top20": {
+    "A": 6,
+    "B": 6,
+    "C": 11
+   },
+   "d": {
+    "B_vs_A": 0,
+    "C_vs_B": 5,
+    "C_vs_A": 5
+   },
+   "authors_rule": "old",
+   "arm_c": {
+    "version_used": 9,
+    "which": "newest",
+    "table_majority": false,
+    "accepted_by": "owner",
+    "check_passed_in_run": true,
+    "revision": null,
+    "ranking": "C/p2-3",
+    "tokens": 433674,
+    "usd": 2.1803
+   },
+   "arm_b": {
+    "calls": 9,
+    "usd": 1.6923,
+    "tokens_in": 319452,
+    "tokens_out": 4754
+   }
+  },
+  {
+   "batch": "p2-4",
+   "signals": 140,
+   "positives": 25,
+   "inj1": 15,
+   "unclassified": 21,
+   "top20": {
+    "A": 7,
+    "B": 9,
+    "C": 10
+   },
+   "d": {
+    "B_vs_A": 2,
+    "C_vs_B": 1,
+    "C_vs_A": 3
+   },
+   "authors_rule": "old",
+   "arm_c": {
+    "version_used": 8,
+    "which": "newest",
+    "table_majority": false,
+    "accepted_by": "owner",
+    "check_passed_in_run": true,
+    "revision": null,
+    "ranking": "C/p2-4",
+    "tokens": 623890,
+    "usd": 2.891
+   },
+   "arm_b": {
+    "calls": 8,
+    "usd": 1.6639,
+    "tokens_in": 314257,
+    "tokens_out": 4632
+   }
+  },
+  {
+   "batch": "p2-5",
+   "signals": 142,
+   "positives": 24,
+   "inj1": 14,
+   "unclassified": 45,
+   "top20": {
+    "A": 8,
+    "B": 11,
+    "C": 11
+   },
+   "d": {
+    "B_vs_A": 3,
+    "C_vs_B": 0,
+    "C_vs_A": 3
+   },
+   "authors_rule": "new",
+   "arm_c": {
+    "version_used": 4,
+    "which": "accepted",
+    "table_majority": true,
+    "accepted_by": "table",
+    "check_passed_in_run": false,
+    "revision": "p2-5/dev4",
+    "ranking": "C/p2-5/dev4",
+    "tokens": 368078,
+    "usd": 1.4516
+   },
+   "arm_b": {
+    "calls": 9,
+    "usd": 1.6988,
+    "tokens_in": 321030,
+    "tokens_out": 4685
+   }
+  },
+  {
+   "batch": "p2-6",
+   "signals": 140,
+   "positives": 26,
+   "inj1": 20,
+   "unclassified": 44,
+   "top20": {
+    "A": 11,
+    "B": 12,
+    "C": 13
+   },
+   "d": {
+    "B_vs_A": 1,
+    "C_vs_B": 1,
+    "C_vs_A": 2
+   },
+   "authors_rule": "new",
+   "arm_c": {
+    "version_used": 9,
+    "which": "accepted",
+    "table_majority": true,
+    "accepted_by": "table",
+    "check_passed_in_run": true,
+    "revision": null,
+    "ranking": "C/p2-6",
+    "tokens": 470962,
+    "usd": 2.1781
+   },
+   "arm_b": {
+    "calls": 8,
+    "usd": 1.6628,
+    "tokens_in": 314297,
+    "tokens_out": 4565
+   }
+  },
+  {
+   "batch": "p2-7",
+   "signals": 143,
+   "positives": 23,
+   "inj1": 19,
+   "unclassified": 55,
+   "top20": {
+    "A": 8,
+    "B": 11,
+    "C": 12
+   },
+   "d": {
+    "B_vs_A": 3,
+    "C_vs_B": 1,
+    "C_vs_A": 4
+   },
+   "authors_rule": "new",
+   "arm_c": {
+    "version_used": 10,
+    "which": "newest",
+    "table_majority": false,
+    "accepted_by": "owner",
+    "check_passed_in_run": true,
+    "revision": null,
+    "ranking": "C/p2-7",
+    "tokens": 551980,
+    "usd": 2.5568
+   },
+   "arm_b": {
+    "calls": 9,
+    "usd": 1.7084,
+    "tokens_in": 322700,
+    "tokens_out": 4745
+   }
+  },
+  {
+   "batch": "p2-8",
+   "signals": 141,
+   "positives": 35,
+   "inj1": 23,
+   "unclassified": 32,
+   "top20": {
+    "A": 10,
+    "B": 14,
+    "C": 15
+   },
+   "d": {
+    "B_vs_A": 4,
+    "C_vs_B": 1,
+    "C_vs_A": 5
+   },
+   "authors_rule": "new",
+   "arm_c": {
+    "version_used": 10,
+    "which": "accepted",
+    "table_majority": true,
+    "accepted_by": "table",
+    "check_passed_in_run": true,
+    "revision": null,
+    "ranking": "C/p2-8",
+    "tokens": 769648,
+    "usd": 3.2819
+   },
+   "arm_b": {
+    "calls": 9,
+    "usd": 1.6903,
+    "tokens_in": 319432,
+    "tokens_out": 4661
+   }
+  }
+ ],
+ "script_sha256": "c8fee60b7b24990e25697bb408a75e9ecc6ef1a52141d164f70a02e48d8f7e56"
+}

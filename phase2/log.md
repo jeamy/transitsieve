@@ -308,3 +308,11 @@ Beside the decision:
   0.21): arm A places 13 of them in its top 20, B and C none. C against A passes (net 17); C against B as above.
 - As preregistered, without deviations 1 to 4, arm C is arm B's order in every batch: C against B is no difference by
   construction.
+
+## The Zenodo bundle (2026-12-18)
+
+`docs/zenodo-phase2-0.1.0/`: the paper (LaTeX and PDF), three figures, `phase2_run_summary.json` (every value of the
+paper's tables and figures, with the SHA-256 of the script that wrote it) and `zenodo_description.txt`. Written by
+`scripts/zenodo-phase2.py` from the record store `cache/records` (aggregates and costs only, no sealed record, no
+pseudonym). Before the commit the paper was checked line by line against this log, the preregistration, the result
+record and the code; its corrections are in the committed text.
