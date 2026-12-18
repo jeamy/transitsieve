@@ -259,3 +259,22 @@ Spent, `transitsieve phase2 budget`: 32.913 of 64.266 USD (arm B 13.4796, arm C 
 over the eight batches: no majority and the newest version used under deviation 2 in p2-1 to p2-4 and p2-7; accepted
 by the table in p2-5 (round 1), p2-6 and p2-8 (round 3, under deviation 3); every report used passed the check
 (p2-5 after deviation 4); no batch fell back to arm B's order.
+
+## The evaluation (labels opened)
+
+Before the opening: the evaluation code `src/transitsieve/phase2/evaluate.py` (`transitsieve phase2 evaluate`) was
+written and committed (baf0709, then `a56a9e8`: every check that needs no label before the opening), with its tests on
+made-up data. Its preflight (no label read) ran on the real records at 11:21 UTC: all 24 rankings present,
+each batch's arm C ranking rebuilt by replay, every signal of every batch resolves through its batch's pseudonyms to a
+`Signal` record of kepler-5, every star of the sealed split, the sealed evaluation (evaluator `3b2e054370fe`) present.
+Signals per batch: 142, 140, 141, 140, 142, 140, 143, 141.
+
+Policy: the labels are opened once (`Phase2Opening` `phase2` in the sealed ledger, with the 24 ranking digests and
+the commit, written before any label is read). A run again with the same rankings at a later commit is allowed for
+reproducibility and writes `Phase2Result phase2/<commit>`; with other rankings it is refused.
+
+Reading for the paper: under the rules as preregistered, before deviations 1 to 4, every batch's arm C would have
+fallen back to arm B's order (p2-1 to p2-4 and p2-7 without a majority; p2-6 and p2-8 with a majority only under
+deviation 3; p2-5 failing the earlier check), so "C against B as preregistered" is C = B, a null by construction. The
+four deviations were decided after arm C's outcomes were seen, never a label; the result with them is reported beside
+that.
