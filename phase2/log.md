@@ -107,7 +107,7 @@ FORUM at phi-spaces `0090d48` (deviation 1), transitsieve at `d7477d1` (deviatio
 ## Acceptance of the version used (2026-12-18)
 
 The owner asked to take version 10 over in the room of p2-1 so that its run is closed ("plan übernehmen, damit der lauf
-abgeschlossen ist"). 2026-12-18 07:09 UTC, over the owner's Claude connector: `forum_accept` of table B version 10 in
+abgeschlossen ist"). 2026-12-18 about 07:10 UTC (between the commit 03a3d67 and 07:14), over the owner's Claude connector: `forum_accept` of table B version 10 in
 `transitsieve-p2-1` (task `bmxs56wzfa948d6fd`) and in `transitsieve-p2-2` (task `bmxsmmtjfc279ebb8`), each the version
 arm C's ranking of the batch rests on; FORUM answered `{"accepted": 10}` for both. The journals keep what the batches
 did (p2-1: nothing accepted; p2-2: `accept` outcome "used without acceptance"); the room records exported before
