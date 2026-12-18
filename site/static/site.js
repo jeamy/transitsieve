@@ -17,6 +17,13 @@
       st.querySelectorAll('[data-step-set]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.stepSet === k));
       st.querySelectorAll('[data-step-text]').forEach(p => p.hidden = +p.dataset.stepText !== k); };
     st.querySelectorAll('[data-step-set]').forEach(b => b.onclick = () => { clearInterval(timer); timer = null; show(+b.dataset.stepSet); });
-    const play = st.querySelector('[data-step-play]'); play.onclick = () => { if (timer) { clearInterval(timer); timer = null; return; }
-      show(0); timer = setInterval(() => { if (n === 4) { clearInterval(timer); timer = null; } else show(n + 1); }, 3500); }; });
+    // the play button walks through the steps; it shows pause while it plays and starts again from 1 at the end
+    const play = st.querySelector('[data-step-play]'), de = document.documentElement.lang === 'de';
+    const label = on => { play.textContent = on ? '❚❚' : '▶'; play.title = on ? (de ? 'Anhalten' : 'Pause') : (de ? 'Schritte abspielen' : 'Play the steps');
+      play.setAttribute('aria-label', play.title); play.setAttribute('aria-pressed', on); };
+    const stop = () => { clearInterval(timer); timer = null; label(false); };
+    label(false);
+    st.querySelectorAll('[data-step-set]').forEach(b => b.addEventListener('click', stop));
+    play.onclick = () => { if (timer) return stop();
+      show(n === 4 ? 0 : n + 1); label(true); timer = setInterval(() => { if (n === 4) stop(); else show(n + 1); }, 3000); }; });
 })();
