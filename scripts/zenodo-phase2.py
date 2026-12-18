@@ -230,9 +230,9 @@ def fig_differences(s: dict, out: Path) -> None:
         per = [x[key] for x in s["discordant"]]
         xs = range(len(per))
         ax.bar(xs, [x["b"] for x in per], 0.62, color=ARM[arm], edgecolor="white", linewidth=0.8,
-               label=f"only in {arm}'s top 20 (b = {d['b']})")
+               label=f"only in {arm}'s top 20 ($b$ = {d['b']})")
         ax.bar(xs, [-x["c"] for x in per], 0.62, color=ARM[inc], edgecolor="white", linewidth=0.8, alpha=0.55,
-               label=f"only in {inc}'s top 20 (c = {d['c']})")
+               label=f"only in {inc}'s top 20 ($c$ = {d['c']})")
         for x, v in zip(xs, per):
             net = v["b"] - v["c"]
             ax.text(x, v["b"] + 0.25, f"{net:+d}" if net else "0", ha="center", va="bottom", fontsize=9,
@@ -282,7 +282,7 @@ def fig_composition(s: dict, out: Path) -> None:
         left = 0
         for key, _, alpha in parts:
             v = c[arm][key]
-            color = ARM[arm] if alpha else ("#b5b5b5" if key == "unclassified" else "#dddddd")
+            color = ARM[arm] if alpha else ("#c4c4c4" if key == "unclassified" else "#e6e6e6")
             ax.barh(row, v, 0.62, left=left, color=color, alpha=alpha or 1.0, edgecolor="white", linewidth=0.8,
                     hatch="////" if key == "unclassified" else None)
             if v >= 6:
@@ -299,9 +299,9 @@ def fig_composition(s: dict, out: Path) -> None:
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0, colors=TEXT)
     from matplotlib.patches import Patch
-    handles = [Patch(facecolor="#555555", label=parts[0][1]), Patch(facecolor="#555555", alpha=0.6, label=parts[1][1]),
-               Patch(facecolor="#b5b5b5", hatch="////", edgecolor="white", label=parts[2][1]),
-               Patch(facecolor="#dddddd", label=parts[3][1])]
+    handles = [Patch(facecolor="#333333", label=parts[0][1]), Patch(facecolor="#333333", alpha=0.6, label=parts[1][1]),
+               Patch(facecolor="#c4c4c4", hatch="////", edgecolor="white", label=parts[2][1]),
+               Patch(facecolor="#e6e6e6", label=parts[3][1])]
     ax.legend(handles=handles, frameon=False, ncol=4, loc="lower left", bbox_to_anchor=(0.0, 1.0), labelcolor=TEXT,
               handlelength=1.2, columnspacing=1.6)
     save(fig, out)
@@ -349,7 +349,7 @@ def fig_power(s: dict, out: Path) -> None:
     ax.text(39.5, 0.815, "80 %", ha="right", va="bottom", fontsize=8.5, color=TEXT2)
     ax.axvline(pw["min_gain"], color=TEXT2, linewidth=0.7, linestyle=(0, (4, 3)))
     ax.text(pw["min_gain"] + 0.5, 0.03, "gate: 8", fontsize=8.5, color=TEXT2)
-    for key, arm, dy in (("B_vs_A", "B", 0.0), ("C_vs_B", "C", 0.0)):
+    for key, arm, dy in (("B_vs_A", "B", 0.0),):  # the simulation models no challenger like arm C
         g = s["decisions"][key]["net_gain"]
         ax.plot(g, 1.06, "v", ms=5, color=ARM[arm], clip_on=False)
         left = arm == "C"

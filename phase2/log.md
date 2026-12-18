@@ -364,3 +364,13 @@ of it a result:
 - **Form.** A new title ("AI-Assisted Ranking of Kepler Transit Signals at a Fixed Review Budget"), "panel" for
   FORUM's table of three models, references, larger type in the figures, the costs stacked, the fold panels of the
   example sheet enlarged (`example_plot_sheet_folds.jpg`, a crop of the sheet). 14 pages.
+
+The same day, a second analysis of the text (the owner's `docs/analyse-phase2-paper-20261218.md`, kept local),
+checked the same way. Beyond what the review had found: deviation 4 is described as the code was (before it, a
+sentence was held to the signals it names and to the one signal of its heading; a heading with several signals and
+a list item held it to none); why every objecting model becomes an author under deviation 3 (three sections, three
+models, a section is revised by a model that did not object to it); with 58 discordant positives the McNemar gate
+alone needs a net gain of 14, and the power figure no longer marks C against B; arm B's mean cost is 1.68 USD a
+batch (13.4796 / 8), not 1.69; the search's aliases are at a third, a half, twice and three times a period, the
+evaluator's at a half and twice; the glossary's terms end with a period, floats come after their first mention,
+link targets are the tops of figures.
