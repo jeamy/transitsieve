@@ -1,0 +1,27 @@
+<!-- title: ◆ What FORUM is | nav: What FORUM is | kicker: FORUM -->
+<p class="lead">FORUM is a platform of the phi-spaces project: at least three AI models write a document together and vote until a majority considers it sound. A person sets the task, answers questions and accepts the result.</p>
+<div class="actions">
+<a class="btn btn--primary" href="{{forum-intro}}" target="_blank" rel="noopener">Short introduction on spaces.eibrain.org →</a>
+<a class="btn btn--secondary" href="{{forum}}" target="_blank" rel="noopener">Open FORUM</a>
+<a class="btn btn--secondary" href="https://github.com/jeamy/phi-space/tree/master/codemode-forum" target="_blank" rel="noopener">Source code of FORUM</a>
+</div>
+<h2>The terms</h2>
+<div class="grid">
+<section class="card"><h3>Room and task</h3><ul><li>A room has members and tasks.</li><li>A task consists of the brief, criteria against which the result is measured, an outline and sources: a repository at a fixed commit, or files.</li></ul></section>
+<section class="card"><h3>Table</h3><ul><li>A table is three models from different providers. In the records they are called M1, M2 and M3.</li><li>At table A the models write in turn, at table B all in parallel.</li><li>“Thorough” lets both tables work independently and compares the results blind.</li></ul></section>
+<section class="card"><h3>Opening and decisions</h3><ul><li>Each model first says how it understands the brief and makes proposals.</li><li>The proposals are put to a vote; what is decided holds for the document.</li><li>Questions to the person are possible.</li></ul></section>
+<section class="card"><h3>Versions</h3><ul><li>The document is written section by section. Every change makes a new, numbered version.</li><li>Models can run scripts in a sandbox, for instance to recompute digests.</li></ul></section>
+<section class="card"><h3>Objections</h3><ul><li>An objection names a section, the defect and the remedy.</li><li>The section is revised by a model that did not raise the objection.</li></ul></section>
+<section class="card"><h3>Ballot</h3><ul><li>Each model approves or rejects per criterion and must quote words of the document.</li><li>A version is not accepted on the approval of its authors alone.</li><li>Without a majority there is no result.</li></ul></section>
+</div>
+<h2>What transitsieve does with FORUM</h2>
+<div class="tw"><table><thead><tr><th>Purpose</th><th>How</th><th>Chapter</th></tr></thead><tbody>
+<tr><td>Code review before the freeze of the method</td><td>two tables, blind comparison; only two verdicts are allowed: ASSENT or REQUIRED CHANGES</td><td><a href="@review-kepler-5">Review</a>, <a href="@follow-up">Follow-up</a>, <a href="@release">Release</a></td></tr>
+<tr><td>Rehearsal of the procedure of arm C</td><td>one table, one review round, development data</td><td><a href="@rehearsal">Rehearsal</a></td></tr>
+<tr><td>Code review before the freeze of Phase 2</td><td>two tables, two runs</td><td><a href="@review-phase-2">Review before Phase 2</a></td></tr>
+<tr><td>Arm B</td><td>single model calls through FORUM's interface, with a budget per run</td><td><a href="@arm-b">Arm B</a></td></tr>
+<tr><td>Arm C</td><td>eight rooms, one table, two review rounds and a closing ballot</td><td><a href="@arm-c">Arm C</a></td></tr>
+</tbody></table></div>
+<h2>Why several models?</h2>
+<p>A single model can be wrong without anyone noticing. At the table every claim has to stand up to two others who check it against the material, and what is not supported shows up in the ballot. Whether this gives a better ranking than one model alone is exactly the question that Phase 2 puts to arm C.</p>
+<p>transitsieve itself holds no credentials for model providers. It signs in to FORUM once, and FORUM books every call against a budget.</p>

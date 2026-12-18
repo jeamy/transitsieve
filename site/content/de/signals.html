@@ -2,13 +2,13 @@
 <p class="lead">Aus jeder geglätteten Lichtkurve holt die Suche bis zu fünf periodische Signale. Für jedes schreibt sie ein Dossier: ein Bild und eine kurze Tabelle, unter einem Pseudonym.</p>
 <h2>3. Suchen</h2>
 <p>Eine Box-Least-Squares-Suche (BLS) passt für jede Probeperiode zwischen 0,5 und 100 Tagen einen wiederkehrenden kastenförmigen Einbruch an die Lichtkurve an. Das Ergebnis ist ein Spektrum: Wie gut passt ein Kasten bei welcher Periode? Die <b>Signal Detection Efficiency</b> (SDE) eines Gipfels sagt, wie weit er über seine Umgebung ragt. Ab einer SDE von 9,5 gilt ein Gipfel als Signal. Diese Schwelle wurde auf einem eigenen Teil der Stichprobe gesetzt, bevor der versiegelte Teil berührt wurde.</p>
-<p>Für den versiegelten Teil rechnete transitsieve das Spektrum mit einer eigenen Umsetzung auf einer Grafikkarte (CUDA). Die Umsetzung in Astropy diente als Referenz auf dem Prozessor: Auf zwei anderen Teilen der Stichprobe schrieben beide identische Ergebnisse.</p>
+<p>Für den versiegelten Teil rechnete transitsieve das Spektrum mit einer eigenen Umsetzung auf einer Grafikkarte (CUDA). Die Umsetzung in Astropy diente als Referenz auf dem Prozessor: Auf dem Teil „Schwelle“ und auf einer Auswahl von Entwicklungssternen schrieben beide identische Ergebnisse.</p>
 <h2>4. Wiederholen</h2>
 <p>Die Transite eines gefundenen Signals werden ausgeblendet, dann wird neu gesucht, bis zu fünf Signale je Lichtkurve. Gipfel bei einem einfachen Vielfachen oder Bruchteil einer gefundenen Periode (ein Drittel, die Hälfte, das Doppelte, das Dreifache) gelten als Alias desselben Signals und nicht als neues.</p>
 <h2>Das Plotblatt</h2>
 <p>Das Plotblatt ist ein einziges Bild mit sieben Feldern. Arm B sieht nur dieses Bild; die Runde von Arm C liest die Tabelle und fordert die Bilder an, die sie sehen will.</p>
 <figure><img src="../img/plot-sheet.jpg" alt="Plotblatt eines Signals mit sieben Feldern" width="1568" height="780">
-<figcaption>Ein Plotblatt, wie die Modelle es erhielten. Das Beispiel ist ein Signal von 15,2 Tagen und etwa 310 ppm Tiefe an einem Stern der Entwicklungsstichprobe, außerhalb der Stichprobe von Phase 1 und der Stapel von Phase 2.</figcaption></figure>
+<figcaption>Ein Plotblatt, wie die Modelle es erhielten. Das Beispiel ist ein Signal von 15,2 Tagen und etwa 310 ppm Tiefe an einem der 40 Entwicklungssterne, außerhalb der Stichprobe von Phase 1 und der Stapel von Phase 2.</figcaption></figure>
 <ul>
 <li><b>Oben links:</b> die ganze Lichtkurve vor dem Glätten, mit dem angepassten Trend.</li>
 <li><b>Oben rechts:</b> die Tiefe jedes einzelnen Transits mit ihrem Fehler. Ein Signal, das von wenigen Ausreißern lebt, sieht hier anders aus als eines, das sich gleichmäßig wiederholt.</li>

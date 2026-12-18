@@ -1,0 +1,23 @@
+<!-- title: Arm B: one model views every plot sheet | nav: Arm B: one model | kicker: 17–18 December 2026 -->
+<p class="lead">Arm B is not a room and not a discussion. One model, Claude Opus 5.5, receives the plot sheets of a batch in a small number of calls and gives scores. No call knows of another.</p>
+<h2>Three steps</h2>
+<ol>
+<li><b>Groups.</b> The batch is shuffled with a seeded stream and cut into groups of at most 20 signals. Each group is sent to the model in one call, together with two fixed <b>anchors</b>: one clear planet transit and one clear false positive, both from stars outside the Phase 1 sample and named as such in the prompt. The model gives every signal a priority from 0 to 100.</li>
+<li><b>Calibration.</b> Different calls use the scale differently. What counts for a signal is therefore not its score but where that score lies between the two anchors of its own group. This makes the groups comparable.</li>
+<li><b>Merge.</b> The 40 signals with the highest calibrated scores are sent once more to the model in a single call, and the model sets their order. Ranks 1 to 40 come from this one ordering; the remaining signals follow by calibrated score.</li>
+</ol>
+<h3>The procedure in five pictures</h3>
+{{chart:armb}}
+<p>The model sees the pictures only, not the tables of the dossiers.</p>
+<h2>The route through FORUM</h2>
+<p>transitsieve does not call the model at the provider directly but through FORUM's single-call interface. FORUM holds the access, books every call against a daily limit of the connection and reports the cost. A first start of batch p2-1 was refused in this way before any call went out: the daily limit had been used up by the review runs. After the limit was raised, the arm ran through without a repeat.</p>
+<h2>In numbers</h2>
+<div class="tiles">
+<div class="tile"><b>8 or 9</b><span>calls per batch: seven or eight groups and one merge</span></div>
+<div class="tile"><b>≈ 320,000</b><span>input tokens per batch, almost all of them pictures; fewer than 5,000 output tokens</span></div>
+<div class="tile"><b>$1.66–1.71</b><span>per batch; $13.48 in total</span></div>
+<div class="tile"><b>0</b><span>answers that had to be asked for a second time</span></div>
+</div>
+<h2>How the model was chosen</h2>
+<p>Three models were compared on 198 signals of the development subset. Opus was the only one that gave no unusable answer, and it placed the most reference positives in ranks 21 to 40. In the top 20, however, none of the three models beat arm A there. The preregistration recorded this: if the sealed batches behave like this one development pool, B does not pass. They behaved differently (<a href="@result">Result</a>).</p>
+<p class="note">The two anchors are not shown on this site, neither as a picture nor with their measurements: they will be reused in a later phase.</p>

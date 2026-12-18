@@ -2,10 +2,12 @@
 <p class="lead">Arm B ist kein Raum und keine Diskussion. Ein Modell, Claude Opus 5.5, bekommt die Plotblätter eines Stapels in wenigen Aufrufen und vergibt Punkte. Kein Aufruf kennt einen anderen.</p>
 <h2>Drei Schritte</h2>
 <ol>
-<li><b>Gruppen.</b> Der Stapel wird mit einem festen Zufallsstrom gemischt und in Gruppen von höchstens 20 Signalen geteilt. Jede Gruppe geht in einem Aufruf an das Modell, zusammen mit zwei festen <b>Ankern</b>: einem klaren Planetentransit und einem klaren Fehlalarm, beide von Sternen außerhalb der Stichprobe und im Prompt als solche benannt. Das Modell gibt jedem Signal eine Priorität von 0 bis 100.</li>
+<li><b>Gruppen.</b> Der Stapel wird mit einem festen Zufallsstrom gemischt und in Gruppen von höchstens 20 Signalen geteilt. Jede Gruppe geht in einem Aufruf an das Modell, zusammen mit zwei festen <b>Ankern</b>: einem klaren Planetentransit und einem klaren Fehlalarm, beide von Sternen außerhalb der Stichprobe von Phase 1 und im Prompt als solche benannt. Das Modell gibt jedem Signal eine Priorität von 0 bis 100.</li>
 <li><b>Kalibrierung.</b> Verschiedene Aufrufe nutzen die Skala verschieden. Deshalb zählt für ein Signal nicht seine Punktzahl, sondern ihre Lage zwischen den beiden Ankern derselben Gruppe. Das macht die Gruppen vergleichbar.</li>
 <li><b>Zusammenführen.</b> Die 40 Signale mit den höchsten kalibrierten Werten gehen noch einmal in einem einzigen Aufruf an das Modell, das ihre Reihenfolge festlegt. Die Ränge 1 bis 40 stammen aus dieser einen Ordnung, die übrigen folgen nach kalibriertem Wert.</li>
 </ol>
+<h3>Der Ablauf in fünf Bildern</h3>
+{{chart:armb}}
 <p>Das Modell sieht nur die Bilder, nicht die Tabellen der Dossiers.</p>
 <h2>Der Weg über FORUM</h2>
 <p>transitsieve ruft das Modell nicht direkt beim Anbieter auf, sondern über FORUMs Schnittstelle für einzelne Aufrufe. FORUM hält den Zugang, bucht jeden Aufruf gegen ein Tageslimit der Verbindung und nennt die Kosten. Ein erster Start von Stapel p2-1 wurde so abgewiesen, bevor ein Aufruf hinausging: Das Tageslimit war durch die Prüfläufe verbraucht. Nach dem Anheben des Limits lief der Arm ohne Wiederholung durch.</p>
@@ -17,5 +19,5 @@
 <div class="tile"><b>0</b><span>Antworten, die ein zweites Mal angefordert werden mussten</span></div>
 </div>
 <h2>Wie das Modell gewählt wurde</h2>
-<p>Auf 198 Signalen der Entwicklungsstichprobe wurden drei Modelle verglichen. Opus gab als einziges keine unbrauchbare Antwort und brachte die meisten Referenztreffer in die Ränge 21 bis 40. In den Top 20 schlug dort allerdings keines der drei Modelle Arm A. Die Präregistrierung hielt das fest: Verhalten sich die versiegelten Stapel wie dieser eine Entwicklungsstapel, besteht B nicht. Sie verhielten sich anders (<a href="@result">Ergebnis</a>).</p>
+<p>Auf 198 Signalen des Entwicklungsteils wurden drei Modelle verglichen. Opus gab als einziges keine unbrauchbare Antwort und brachte die meisten Referenztreffer in die Ränge 21 bis 40. In den Top 20 schlug dort allerdings keines der drei Modelle Arm A. Die Präregistrierung hielt das fest: Verhalten sich die versiegelten Stapel wie diese eine Menge von Entwicklungssignalen, besteht B nicht. Sie verhielten sich anders (<a href="@result">Ergebnis</a>).</p>
 <p class="note">Die beiden Anker werden auf dieser Seite nicht gezeigt, weder als Bild noch mit Messwerten: Sie werden in einer späteren Phase wiederverwendet.</p>

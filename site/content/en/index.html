@@ -1,0 +1,27 @@
+<!-- title: transitsieve | nav: What is transitsieve? -->
+<div class="intro">
+<p class="kicker">Pilot study · Kepler · method kepler-5</p>
+<h1>◈ transitsieve: which ranking puts the most positives into the first 20?</h1>
+<p class="lead">A transit search returns far more periodic signals than a person can inspect. What gets reviewed is what stands at the top of the list. transitsieve measures whether a language model, alone or followed by a panel of three models in FORUM, places more reference positives among the first 20 signals of a batch than the statistic of the search itself does.</p>
+<div class="tiles">
+<div class="tile"><b>70</b><span><i class="sw" style="background:var(--arm-a)"></i>Arm A: the statistic of the search</span></div>
+<div class="tile"><b>90</b><span><i class="sw" style="background:var(--arm-b)"></i>Arm B: one model views the plot sheets</span></div>
+<div class="tile"><b>100</b><span><i class="sw" style="background:var(--arm-c)"></i>Arm C: plus three models in FORUM</span></div>
+<div class="tile"><b>$32.91</b><span>all model calls, under a cap of $64.27</span></div>
+</div>
+<p>The counts are reference positives in 160 review slots (eight batches with 20 slots each), out of 228 possible. Arm B passes all four preregistered gates against arm A. Arm C is ahead but does not meet the criterion against arm B, and its rules were amended during the run. <b>Decision: arm B.</b></p>
+<div class="actions">
+<a class="btn btn--primary" href="@path">Read the path from the start →</a>
+<a class="btn btn--secondary" href="@paper">Paper as PDF (14 pages, English)</a>
+<a class="btn btn--secondary" href="@forum">What FORUM is</a>
+</div>
+</div>
+<div class="grid">
+<section class="card"><h3>What it is about</h3><ul><li>Light curves of the Kepler space telescope, a search for periodic dips, a frozen method.</li><li>A sealed subset of the sample whose labels only an evaluation program reads.</li><li>Three rankings of the same eight batches, and tests that were fixed before the run.</li></ul></section>
+<section class="card"><h3>Where FORUM comes in</h3><ul><li>Before every freeze a panel of models reviews the code: five runs in four rooms, plus a rehearsal.</li><li>Arm B calls its model through FORUM.</li><li>Arm C is FORUM: eight rooms, three models each, a report with a ballot.</li></ul></section>
+<section class="card"><h3>What the study does not show</h3><ul><li>No new planet.</li><li>No optimal price for model calls.</li><li>It holds for one method, one mission and one sample.</li></ul></section>
+</div>
+<h2>Why 20?</h2>
+<p>Nobody reviewed signals in this study. The 20 slots stand for what a person could inspect in a batch of about 141 signals: the ranking determines which signals get into these slots. What is measured is therefore the composition of a list, not a person's judgement of it.</p>
+<h2>How this site is organised</h2>
+<p>The chapters on the left follow the course of events from the search to the result. What took place in FORUM is marked with FORUM there: for these steps there is the record of the room, where available as a video and as a replay to click through. All numbers come from the records of the run and agree with the <a href="@paper">paper</a>. The code is public at <a href="{{repo}}">github.com/jeamy/transitsieve</a>.</p>

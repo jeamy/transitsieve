@@ -1,0 +1,22 @@
+<!-- title: Sample, sealing and evaluator | nav: Sample and sealing | kicker: The search -->
+<p class="lead">The study knows whether a signal is real only where it knew beforehand: for transits that were deliberately injected into real light curves, and for stars with known planets. Who may see these labels is strictly regulated.</p>
+<h2>5,000 stars in fixed strata</h2>
+<p>The sample was drawn from the stellar table of Kepler's Data Release 25, in strata that were fixed before any data were downloaded:</p>
+<ul>
+<li><b>INJ1 (25%):</b> light curves into which the Kepler project itself injected a simulated planet transit on the target star. Period, epoch and depth are known from the injection tables. No planet catalogue lists these transits.</li>
+<li><b>Confirmed (5%):</b> stars selected because they host a confirmed planet, with all their entries in the catalogue of Kepler objects of interest (KOI) and in the eclipsing binary catalogue.</li>
+<li><b>INJ2 and INJ3 (5% and 10%):</b> injected events that are <em>not</em> a planet on the target star: off-target events and eclipsing binaries.</li>
+<li><b>Field (30%):</b> ordinary stars without a catalogued planet candidate or eclipsing binary.</li>
+<li><b>Controls (15%):</b> inverted and scrambled light curves, used in Phase 1 only.</li>
+<li><b>Reserve (10%, 502 stars):</b> drawn from the same strata and never downloaded.</li>
+</ul>
+<h2>Three disjoint subsets</h2>
+<p>The 4,498 stars outside the reserve were assigned, inside each stratum, to three subsets: <b>threshold</b> (20%, used only to set the SDE threshold), <b>development</b> (60%, used to build and try everything else) and <b>sealed</b> (20%).</p>
+<h2>The evaluator</h2>
+<p>A separate program, the evaluator, holds the labels. A label is an <b>event train</b>: the sequence of expected transit times that a period and an epoch define. The assignment of stars to strata and subsets, the labels and every per-star result are kept in a sealed ledger that neither the search nor the arms nor the models can read.</p>
+<p>A signal matches a train <b>strictly</b> when two conditions hold: the periods agree to within 2%, and the signal predicts every transit of the train within the observed span to within half a transit duration. A train can be matched by only one signal. A signal at half or twice the period is an alias and never a strict match.</p>
+<div class="grid">
+<section class="card"><h3>What is public</h3><p>Sums, the digests of the rankings, the exported FORUM rooms, the run log.</p></section>
+<section class="card"><h3>What stays local</h3><p>Per-star labels, the pseudonym mappings, the dossiers of the sealed signals and the cached light curves.</p></section>
+</div>
+<p>Before the sealed subset was opened for the first time, the method had to pass a review in FORUM. Before that: <a href="@forum">what FORUM is</a>.</p>

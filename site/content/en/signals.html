@@ -1,0 +1,28 @@
+<!-- title: Finding signals, plot sheet and dossier | nav: Finding signals, plot sheet | kicker: The search -->
+<p class="lead">From every detrended light curve the search takes up to five periodic signals. For each it writes a dossier: a picture and a short table, under a pseudonym.</p>
+<h2>3. Searching</h2>
+<p>A box least-squares (BLS) search fits a periodic box-shaped dip to the light curve at every trial period between 0.5 and 100 days. The result is a spectrum: how well does a box fit at which period? The <b>signal detection efficiency</b> (SDE) of a peak says how far it stands above its surroundings. A peak with an SDE of at least 9.5 is a signal. This threshold was set on a separate part of the sample before the sealed subset was touched.</p>
+<p>For the sealed subset, transitsieve computed the spectrum with its own implementation on a graphics card (CUDA). The implementation in Astropy was the CPU reference: on the threshold subset and on a set of development stars both wrote identical results.</p>
+<h2>4. Repeating</h2>
+<p>The transits of a found signal are masked and the search is repeated, up to five signals per light curve. Peaks at a simple multiple or fraction of a found period (a third, a half, twice, three times) count as aliases of the same signal and not as new ones.</p>
+<h2>The plot sheet</h2>
+<p>The plot sheet is one picture with seven panels. Arm B sees only this picture; the panel of arm C reads the table and asks for the pictures it wants to see.</p>
+<figure><img src="../img/plot-sheet.jpg" alt="Plot sheet of a signal with seven panels" width="1568" height="780">
+<figcaption>A plot sheet, as the models received it. The example is a signal of 15.2 days and about 310 ppm depth on a star of the 40-star development sample, outside the Phase 1 sample and the Phase 2 batches.</figcaption></figure>
+<ul>
+<li><b>Top left:</b> the whole light curve before detrending, with the fitted trend.</li>
+<li><b>Top right:</b> the depth of every single transit with its error. A signal carried by a few outliers looks different here from one that repeats evenly.</li>
+<li><b>Middle left:</b> the detrended light curve, with the transits of this signal in red.</li>
+<li><b>Middle right:</b> the light curve half a period later. An eclipsing binary, in which two stars eclipse each other, shows a second dip there.</li>
+<li><b>Bottom:</b> all transits folded together with the fitted box, and beside it the odd and the even transits separately. If their depths differ, that also points to an eclipsing binary.</li>
+</ul>
+<h2>The dossier text</h2>
+<p>The table gives, among other quantities, the period, the duration, the depth with its error, the signal-to-noise ratio of the depth (SNR), the SDE, the number of transits with data, the depths of odd and even transits, the depth half a period later and the shift of the centroid during transit. For the example above:</p>
+<div class="tw"><table><thead><tr><th>Measurement</th><th class="num">Value</th></tr></thead><tbody>
+<tr><td>Period</td><td class="num">15.194 d</td></tr><tr><td>Duration</td><td class="num">2.80 h</td></tr><tr><td>Depth</td><td class="num">311 ± 15 ppm</td></tr>
+<tr><td>SNR of the depth</td><td class="num">20.8</td></tr><tr><td>SDE</td><td class="num">38.3</td></tr><tr><td>Transits with data</td><td class="num">87</td></tr>
+<tr><td>Depth of the odd / even transits</td><td class="num">286 ± 22 / 334 ± 21 ppm</td></tr><tr><td>Odd–even difference</td><td class="num">1.6 σ</td></tr>
+<tr><td>Depth half a period later</td><td class="num">−7 ± 15 ppm</td></tr><tr><td>Centroid shift</td><td class="num">0.97 mas (4.4 σ)</td></tr>
+</tbody></table></div>
+<h2>What the dossier leaves out</h2>
+<p>No star name, no coordinate, no catalogue number, no mission name, no absolute time. The pseudonyms (five letters and a number) are drawn anew for every batch. This is no proof that a model recognises nothing: the periods and depths of known planets are public. The results are therefore also reported for the injected planets alone (<a href="@result">Result</a>).</p>

@@ -1,0 +1,40 @@
+<!-- title: Freeze, evaluation and result | nav: Result | kicker: 18 December 2026 -->
+<p class="lead">At 09:58 UTC every batch had its three rankings. At 11:22 UTC the evaluation program read a Phase 2 label for the first time. In between lies the binding of the evaluation to exactly these 24 rankings.</p>
+<h2>Bind first, then read</h2>
+<p>Each ranking is a record with a SHA-256 digest; the 24 digests are listed in the public run log. The evaluation program was written and committed before it ran, and it refuses to run unless the code it runs is exactly the last commit. It loads all 24 rankings, requires that the three arms of a batch rank the same signals, and rebuilds the eight rankings of arm C from their frozen inputs.</p>
+<p>Then it writes a record with the 24 digests, and only then reads the labels. Run again with the same 24 rankings it evaluates them again; with any other ranking it refuses.</p>
+<h2>The review yield</h2>
+<p>The eight batches hold 1,129 signals. Of these, 228 are reference positives (152 injected planets and 76 catalogue events), 296 are unclassified, and 605 count as not positive. One signal in five is a reference positive; an order with no information would place about four of them in the top 20 of a batch.</p>
+<div class="tiles">
+<div class="tile"><b>70</b><span><i class="sw" style="background:var(--arm-a)"></i>Arm A · 43.8% of the 160 places</span></div>
+<div class="tile"><b>90</b><span><i class="sw" style="background:var(--arm-b)"></i>Arm B · 56.3%</span></div>
+<div class="tile"><b>100</b><span><i class="sw" style="background:var(--arm-c)"></i>Arm C, amended · 62.5%</span></div>
+</div>
+<h3>Reference positives among the first 20, per batch</h3>
+<p>Arm B is at or above arm A in every batch, and arm C (amended) at or above arm B.</p>
+{{chart:top20}}
+<h2>The preregistered tests</h2>
+<div class="tw"><table><thead><tr><th>Comparison</th><th class="num">challenger only (b)</th><th class="num">incumbent only (c)</th><th class="num">Net gain</th><th class="num">McNemar p</th><th class="num">Sign-flip p</th><th>Result</th></tr></thead><tbody>
+<tr><td>B against A</td><td class="num">31</td><td class="num">11</td><td class="num">20</td><td class="num">0.0014</td><td class="num">0.0078</td><td><span class="pill pill--ok">passes</span></td></tr>
+<tr><td>C (amended) against B</td><td class="num">34</td><td class="num">24</td><td class="num">10</td><td class="num">0.1185</td><td class="num">0.0156</td><td><span class="pill">fails (McNemar)</span></td></tr>
+<tr><td>C (amended) against A</td><td class="num">43</td><td class="num">13</td><td class="num">30</td><td class="num">&lt; 0.0001</td><td class="num">0.0039</td><td><span class="pill">diagnostic only</span></td></tr>
+</tbody></table></div>
+<p><b>B against A</b> passes all four gates. Arm B places 31 positives in a top 20 that arm A does not have there, and loses 11 that arm A has: a net gain of 20 against a gate of 8. No batch is negative.</p>
+<p><b>C (amended) against B</b> is tested because B passed, and does not pass. Three gates hold: the net gain is 10, no batch is negative, and the sign-flip test gives 0.0156. The McNemar test does not: p = 0.1185.</p>
+{{chart:diffs}}
+<p>The two tests disagree because they look at the same rankings in different ways. The sign-flip test sees eight batches of which none is negative. The McNemar test sees 58 individual positives that moved across the cutoff, 34 into the top 20 and 24 out of it; chance produces such a split often. The panel of arm C moves reference positives up, but it moves nearly as many down. Half of its net gain comes from one batch (<a href="@room-p2-3">p2-3</a>).</p>
+<p><b>Outcome.</b> By the fixed sequence the decision is: <b>adopt arm B.</b> The amended procedure of arm C yielded 10 additional reference positives, but did not meet the criterion for superiority over B. Equivalence was not tested.</p>
+<h2>What fills the top 20</h2>
+<p>Both model arms gain in both kinds of reference positive. And: arm A gives 13 places to unclassified signals, the model arms none. The statistic of the search ranks some signals on plain field stars highly; the models, looking at the plot sheets of the same signals, do not.</p>
+{{chart:composition}}
+<h2>Other ways of counting</h2>
+<p>The preregistration names two further ways of counting, reported beside the decision. They change no decision.</p>
+{{chart:sensitivity}}
+<p><b>INJ1 only.</b> Restricted to the injected planets, which no planet catalogue lists, B against A still passes every gate (net gain 12). This speaks against arm B's advantage resting only on the recognition of catalogued planets. It does not prove that recognition is impossible.</p>
+<p><b>Unclassified signals counted as positives.</b> If every unclassified signal were a real transit, arm A would rise from 70 to 83, while B and C would stay at 90 and 100. B against A would then fail (net gain 7). This is the upper bound for arm A; the primary analysis is the lower bound.</p>
+<p><b>Between the bounds</b> (exploratory, not preregistered): the 13 unclassified signals in arm A's top-20 lists lie in five batches. If up to six of them were real transits, B against A would pass in every case; with seven, in 63 of the 66 cases; with eight or more, in none.</p>
+<h2 id="cost">Cost</h2>
+<p>The model calls of the comparison cost $32.91, about half of the cap: $13.48 for arm B and a further $19.43 for the panels of arm C. Arm B cost nearly the same in every batch, on average $1.68. A panel cost $2.43 on average and varied by more than a factor of two.</p>
+{{chart:costs}}
+<p>Relative to the observed differences, arm B cost $0.67 for each additional reference positive beyond arm A, and the panel $1.94 for each further one beyond arm B. These are ratios of this one run, not prices at which a gain can be bought; the second rests on a difference that did not pass its test.</p>
+<p class="note">The amounts are those recorded by transitsieve and FORUM. Their reconciliation with the provider's billing has not been done yet.</p>

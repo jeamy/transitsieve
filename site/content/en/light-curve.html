@@ -1,0 +1,13 @@
+<!-- title: Reading and detrending a light curve | nav: Reading and detrending light curves | kicker: The search -->
+<p class="lead">A planet that crosses the disc of its star dims the star by a small fraction for a few hours, once per orbit. The search looks for such recurring dips in the brightness record of a star, its light curve.</p>
+<p>transitsieve works with a <b>method version</b>: a frozen file of parameters. Changing any value makes a new version. This study uses <code>kepler-5</code> (<code>config/method-kepler-5.toml</code>). The search proceeds in four steps; the first two prepare the light curve.</p>
+<h2>1. Reading</h2>
+<p>The search reads the light curve of a star from the Kepler mission: one brightness value every 29.4 minutes, quarters 1 to 17, that is about four years. It uses the flux that the mission itself has already corrected for instrumental effects (PDCSAP). Cadences with bad quality flags are dropped, each quarter is normalised by its median, and upward outliers are clipped. Downward outliers stay: that is where the transits are.</p>
+<h2>2. Detrending</h2>
+<p>Stars flicker, rotate and have spots, and the instrument drifts. These slow variations are removed with a robust sliding filter (the biweight filter of Wōtan). Its window is three times the longest transit duration expected for the star, and at least two days. A transit thus remains while the trend disappears.</p>
+<p>Fast periodic variations that the filter cannot follow, such as the rotation of a spotted star, are removed separately where a sinusoid fitted per quarter describes them better than a box-shaped dip.</p>
+<div class="grid">
+<section class="card"><h3>Why frozen?</h3><p>Whoever adjusts parameters after looking at the results ends up measuring their own adjustment. Every version is therefore fixed as a file with a SHA-256 digest before the sealed subset of the sample is touched.</p></section>
+<section class="card"><h3>How kepler-5 came about</h3><p>Five steps in one week, each justified in the header of the method file: repetitions of a signal do not count as a new one, the spectrum is normalised, the search grid becomes cheaper, and the threshold is set.</p></section>
+</div>
+<p>Continue with the third and fourth step: <a href="@signals">finding signals</a>.</p>

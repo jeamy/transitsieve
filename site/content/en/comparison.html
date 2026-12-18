@@ -1,0 +1,27 @@
+<!-- title: The question, three arms and the decision rule | nav: Question, three arms, rule | kicker: Phase 2 -->
+<p class="lead">The cheapest ranking is the one the search provides anyway: its own statistic. A language model that can read plots offers a second, at a price per signal. Several models that discuss a ranking among themselves offer a third, at a higher price. Does the more expensive ranking put more positives into the first 20?</p>
+<h2>Three arms rank the same batches</h2>
+<div class="grid">
+<section class="card"><h3><i class="sw" style="background:var(--arm-a)"></i>Arm A</h3><p>The numerical order of the search, with no model involved: by SDE, with ties broken by the SNR of the depth. It costs nothing beyond the search.</p></section>
+<section class="card"><h3><i class="sw" style="background:var(--arm-b)"></i>Arm B</h3><p>One model, Claude Opus 5.5, views the plot sheet of every signal and gives scores, in a small number of independent calls. <a href="@arm-b">More</a></p></section>
+<section class="card"><h3><i class="sw" style="background:var(--arm-c)"></i>Arm C</h3><p>Arm B's ranking in which only ranks 11 to 30 are reranked by a panel of three models in FORUM. <a href="@arm-c">More</a></p></section>
+</div>
+<p>Arm C thus changes only the band around the cutoff: ten signals above place 20 and ten below it can change sides. Ranks 1 to 10 and everything from 31 onward stay as arm B set them.</p>
+<h2>What a reference positive is</h2>
+<p>A reference positive is a signal that strictly matches an injected INJ1 train or a catalogue event on a star of the confirmed stratum. The second criterion applies to the star: every catalogued event on a star with a confirmed planet is counted, whatever its disposition. A count made after the evaluation showed: of the 76 catalogue positives, 71 are confirmed planets and 5 are candidates.</p>
+<p>The measure is the <b>review yield at 20</b>: the number of reference positives among the first 20 signals of the ranking of a batch, summed over eight batches.</p>
+<p>Every other labelled signal counts as not positive. One class has no label at all: signals on field stars without a catalogue entry that no train explains. These <b>unclassified</b> signals may be artefacts, variability of the star or, in principle, real transits that no catalogue lists. They keep their ranks and occupy slots like any other signal.</p>
+<h2>The decision rule</h2>
+<p>Two arms are compared, the cheaper one as the incumbent, the more expensive one as the challenger. Each reference positive is in the top 20 of both, of neither, or of exactly one of them. Only the last kind tells the arms apart. The challenger passes when four gates hold:</p>
+<ol>
+<li><b>McNemar test</b> (exact, one-sided): do the positives that only one of the two has fall clearly more often to the challenger's side than chance would lead one to expect? Required is p &lt; 0.05.</li>
+<li><b>Sign-flip test over the batches:</b> within a batch the signals compete for the same 20 places and are not independent. The second test therefore takes the batch as the unit and counts how many of the 256 possible sign patterns of the eight batch differences reach at least the observed sum. Required is p &lt; 0.05.</li>
+<li><b>Minimum gain:</b> at least 8 more reference positives, one per batch on average.</li>
+<li><b>No bad batch:</b> in no batch may the challenger be behind by 3 or more.</li>
+</ol>
+<p>The tests run as a fixed sequence: first B against A. Only if B passes is C tested against B. In this way a more expensive arm is adopted only if the cheaper one below it has already earned its place. The outcome is exactly one of three: keep A, adopt B or adopt C.</p>
+<p>If a challenger does not pass, this means that the criterion for superiority is not met. It does not mean that the arms are equally good; equivalence is not tested.</p>
+<h2>How large does an advantage have to be?</h2>
+<p>A simulation on the open subsets of the sample tested in advance what true advantage this rule detects. An advantage close to the gate of 8 passes in fewer than half of the cases; only from a mean net gain of about 15 do four out of five runs pass.</p>
+{{chart:power}}
+<p class="note">The simulation models a challenger that may change the whole top 20. For arm C, which changes only a band, it says nothing. The triangle shows the net gain later observed for B against A, for orientation; it was not part of the analysis.</p>
