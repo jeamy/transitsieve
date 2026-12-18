@@ -1,7 +1,7 @@
 """`transitsieve <command>`: one command per stage of the pipeline.
 
 So far `env`, `fetch` (T1), `analyse` (T2), `controls` (T3), `dossiers` (T5), `evaluate` (T6), `report` (the operator's
-page), `rank-a` and `rank-b` (T7), `forum sign-in` and `batch run|status|replay` (T8), `phase2 rate|budget` (T9); `replay` comes with its milestone
+page), `rank-a` and `rank-b` (T7), `forum sign-in` and `batch run|status|replay` (T8), `phase2 rate|budget|evaluate` (T9); `replay` comes with its milestone
 (implementation plan T1 to T8).
 """
 
@@ -127,6 +127,9 @@ def _phase2(a: argparse.Namespace) -> int:
     from .phase2 import budget
     from .records import RecordStore
 
+    if a.action == "evaluate":  # the eight batches against the sealed labels (phase2/evaluate.py); aggregates only
+        from .phase2.evaluate import cmd_evaluate
+        return cmd_evaluate(a.cache)
     store = RecordStore(a.cache / "records")
     if a.action == "rate":
         if a.usd_per_eur is None or not a.date:
@@ -327,10 +330,11 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--cache", type=Path, default=Path("cache"))
     ba.add_argument("--secrets", type=Path, default=Path("config/secrets.toml"))
     ba.set_defaults(run=_batch)
-    p2 = commands.add_parser("phase2", help="the comparison's cap over arms B and C (T9)")
-    p2.add_argument("action", choices=("rate", "budget"),
-                    help="freeze the EUR-USD rate once (the ECB reference rate of the day batch 1 starts), or show "
-                         "what the comparison has spent and committed")
+    p2 = commands.add_parser("phase2", help="the comparison's cap over arms B and C, and its evaluation (T9)")
+    p2.add_argument("action", choices=("rate", "budget", "evaluate"),
+                    help="freeze the EUR-USD rate once (the ECB reference rate of the day batch 1 starts), show "
+                         "what the comparison has spent and committed, or evaluate the eight frozen batches against "
+                         "the sealed labels (once; aggregates only)")
     p2.add_argument("--usd-per-eur", type=float, help="the ECB reference rate, USD per EUR")
     p2.add_argument("--date", help="the rate's date, YYYY-MM-DD")
     p2.add_argument("--cache", type=Path, default=Path("cache"))

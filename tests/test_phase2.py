@@ -137,3 +137,81 @@ def test_the_stars_of_a_drawn_batch_for_its_dossiers(tmp_path):
         batch_stars(tmp_path, "p2-1")
     SealedLedger(tmp_path / "sealed").put("Phase2Batch", "phase2/p2-1", {"stars": [11, 7], "signals": 3})
     assert batch_stars(tmp_path, "p2-1") == {7, 11}
+
+
+def _evaluation_world(tmp_path, gain=3):
+    """Eight made-up batches of 30 signals on 30 stars each: in each, 6 INJ1 positives, 1 confirmed planet, 2 signals
+    on KOI-free field stars (one taken by a binary, one not), the rest nothing. Arm A puts the positives low, arm B
+    lifts `gain` of them into its top 20, arm C keeps B's order."""
+    from transitsieve.phase2.draw import BATCHES
+    store, sealed = RecordStore(tmp_path / "records"), SealedLedger(tmp_path / "sealed")
+    sealed.put("EvaluationIndex", "kepler-5/phase1/sealed/3b2e054370fe", {"rows": []})
+    letters = "BCDFGHJKLMNPRSTVWXZ"
+    kic = 1000
+    for j, batch in enumerate(BATCHES):
+        order, pos = [], []
+        for i in range(30):
+            kic += 1
+            pid = letters[j] + letters[i % 19] + letters[i // 19] + "BB"
+            variant = "dr25" if i in (7, 8, 9) else "inj1"
+            stratum = {7: "confirmed", 8: "field", 9: "field"}.get(i, "inj1")
+            sealed.put("Pseudonym", f"{batch}/{pid}", {"kic": kic, "variant": variant, "batch": batch})
+            sealed.put("SampleLabel", f"phase1/{kic}", {"stratum": stratum, "row": {}})
+            sealed.put("SplitAssignment", f"phase1/{kic}", {"split": "sealed"})
+            sealed.put("HostRows", f"phase1/{kic}", {"koi": [{"x": 1}] if i == 7 else []})
+            row = None
+            if i < 6:
+                row = {"kind": "injected", "match": "strict", "train": "inj1 1"}
+            elif i == 6:
+                row = {"kind": "injected", "match": "alias-half", "train": "inj1 1"}  # not strict: no positive
+            elif i == 7:
+                row = {"kind": "catalogue", "match": "strict", "train": "koi"}
+            elif i == 8:
+                row = {"kind": "catalogue", "match": "alias-double", "train": "eb 1"}  # taken by a binary
+            if row:
+                sealed.put("EvaluationRow", f"kepler-5/phase1/sealed/3b2e054370fe/{kic}/{variant}/{row['train']}",
+                           row | {"kic": kic, "variant": variant, "signal": 1})
+            order.append(f"{pid}-1")
+            if i < 6 or i == 7:
+                pos.append(f"{pid}-1")
+        a = [s for s in order if s not in pos] + pos  # positives last
+        lifted = pos[:gain]
+        b = lifted + [s for s in a if s not in lifted]
+        for arm, key, o in (("A", f"A/kepler-5/{batch}/0f5b80c54dd3", a), ("B", f"B/kepler-5/{batch}/0f5b80c54dd3", b),
+                            ("C", f"C/{batch}", b)):
+            store.put("Ranking", key, {"order": o})
+    return store, sealed
+
+
+def test_the_phase2_evaluation_counts_and_decides_without_naming_a_star(tmp_path):
+    import json as _json
+    from transitsieve.phase2 import evaluate as ev
+    store, sealed = _evaluation_world(tmp_path, gain=3)
+    res = ev.evaluate(tmp_path, build_check=lambda c: None, replay=lambda c, b: None)
+    assert [x["positives"] for x in res["batches"]] == [7] * 8
+    assert [x["inj1"] for x in res["batches"]] == [6] * 8 and [x["unclassified"] for x in res["batches"]] == [1] * 8
+    bva = res["decisions"]["B_vs_A"]
+    assert bva["b"] == 24 and bva["c"] == 0 and bva["passed"] and res["outcome"] == "adopt B"
+    assert not res["decisions"]["C_vs_B"]["passed"] and res["decisions"]["C_vs_B"]["net_gain"] == 0
+    # the bounds: the unclassified signal of each batch counted as a positive (A puts it in its top 20)
+    assert res["unclassified_as_positives"]["B_vs_A"]["batches"][0]["positives"] == 8
+    text = _json.dumps(store.get("Phase2Result", "phase2").payload)
+    assert "BB-1" not in text and '"1001"' not in text and "1001" not in text.replace('"', " ").split()
+    # again with the same rankings: the same result; with another ranking: refused, the labels are opened once
+    assert ev.evaluate(tmp_path, build_check=lambda c: None, replay=lambda c, b: None) == res
+    rec = store.get("Ranking", "A/kepler-5/p2-1/0f5b80c54dd3").payload["order"]
+    store.put("Ranking", "C/p2-1/dev4", {"order": rec})
+    with pytest.raises(ev.Refused, match="opened once"):
+        ev.evaluate(tmp_path, build_check=lambda c: None, replay=lambda c, b: None)
+
+
+def test_the_phase2_evaluation_refuses_an_unfrozen_batch_or_a_changed_build(tmp_path):
+    from transitsieve.phase2 import evaluate as ev
+    store, sealed = _evaluation_world(tmp_path)
+    with pytest.raises(ev.Refused, match="not the last commit"):
+        ev.evaluate(tmp_path, build_check=lambda c: "changed: x", replay=lambda c, b: None)
+    (tmp_path / "records" / "Ranking.jsonl").write_text(
+        "".join(l for l in (tmp_path / "records" / "Ranking.jsonl").read_text().splitlines(True) if "p2-8" not in l))
+    with pytest.raises(ev.Refused, match="not all frozen"):
+        ev.evaluate(tmp_path, build_check=lambda c: None, replay=lambda c, b: None)
+    assert sealed.get("Phase2Opening", "phase2") is None  # refused before the opening
