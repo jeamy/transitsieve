@@ -124,3 +124,22 @@ FORUM at phi-spaces `0090d48`, transitsieve at `5a1a3b9`. Steps run by one chain
 | 2026-12-18 07:24 | Arm A; 141 candidates | `Ranking` `A/kepler-5/p2-3/0f5b80c54dd3` |
 | 2026-12-18 07:24–07:26 | Arm B; 9 calls, 1.6923 USD | `ArmBPlan` `B/b-p2-3` …, `Ranking` `B/kepler-5/p2-3/0f5b80c54dd3`; `cache/logs/rank-b-p2-3.log` |
 | 2026-12-18 07:26–07:32 | Arm C; no majority (versions 4, 7, 9 rejected by all three); version 9 checked under deviation 2: **passed**, accepted in the owner's name; 433,674 tokens, 2.1803 USD | `JournalStep` `p2-3/*`, `Ranking` `C/p2-3`; `cache/logs/batch-p2-3.log`; room record `phase2/p2-3/record/` |
+
+## Batch p2-4
+
+FORUM at phi-spaces `0090d48`, transitsieve at `5a1a3b9`; same chain as p2-3.
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 07:32–07:37 | Dossiers; 140 dossiers, none failed, 304 s | sealed `Pseudonym` `p2-4/*`; `Dossier`, `PoolScore` `kepler-5/p2-4/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-4.log` |
+| 2026-12-18 07:37 | Arm A; 140 candidates | `Ranking` `A/kepler-5/p2-4/0f5b80c54dd3` |
+| 2026-12-18 07:37–07:39 | Arm B; 8 calls, 1.6639 USD | `ArmBPlan` `B/b-p2-4` …, `Ranking` `B/kepler-5/p2-4/0f5b80c54dd3`; `cache/logs/rank-b-p2-4.log` |
+| 2026-12-18 07:39–07:45 | Arm C; no majority; version 8 checked under deviation 2: **passed**, accepted in the owner's name; 623,890 tokens, 2.8910 USD. Budget after the batch: 16.6842 of 64.266 USD | `JournalStep` `p2-4/*`, `Ranking` `C/p2-4`; `cache/logs/batch-p2-4.log`; room record: not exported yet (the browser's FORUM session had ended) |
+
+## Batch p2-5
+
+| UTC | Step | Record |
+|---|---|---|
+| 2026-12-18 07:45–07:51 | Dossiers; 142 dossiers, none failed, 336 s | sealed `Pseudonym` `p2-5/*`; `Dossier`, `PoolScore` `kepler-5/p2-5/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-5.log` |
+| 2026-12-18 07:51 | Arm A; 142 candidates | `Ranking` `A/kepler-5/p2-5/0f5b80c54dd3` |
+| 2026-12-18 07:51–07:53 | Arm B, first part: groups 1 and 2 answered (3 `ArmBCall` records), group 3 refused by FORUM: the transitsieve connection's daily cap (30 USD a UTC day, run budgets counted at their start) had 0.21 USD left. Nothing booked for the refused call; arm B resumes from its plan on the next UTC day | `ArmBPlan` `B/b-p2-5`, `ArmBCall` `B/b-p2-5/*`; `cache/logs/rank-b-p2-5.log` |
