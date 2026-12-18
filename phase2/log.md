@@ -143,3 +143,29 @@ FORUM at phi-spaces `0090d48`, transitsieve at `5a1a3b9`; same chain as p2-3.
 | 2026-12-18 07:45–07:51 | Dossiers; 142 dossiers, none failed, 336 s | sealed `Pseudonym` `p2-5/*`; `Dossier`, `PoolScore` `kepler-5/p2-5/0f5b80c54dd3/*`; `cache/logs/dossiers-p2-5.log` |
 | 2026-12-18 07:51 | Arm A; 142 candidates | `Ranking` `A/kepler-5/p2-5/0f5b80c54dd3` |
 | 2026-12-18 07:51–07:53 | Arm B, first part: three groups answered (`ArmBGroup` `B/b-p2-5/group/0000` to `0002`, 3 `ArmBCall` records), the next group refused by FORUM: the transitsieve connection's daily cap (30 USD a UTC day, run budgets counted at their start) had 0.21 USD left. Nothing booked for the refused call; arm B resumes from its plan on the next UTC day | `ArmBPlan` `B/b-p2-5`, `ArmBCall` `B/b-p2-5/*`; `cache/logs/rank-b-p2-5.log` |
+
+## Deviation 3: FORUM's rule against approval by authors alone (from p2-5 on; p2-1 to p2-4 old, p2-5 to p2-8 new)
+
+Decided by the owner on 2026-12-18 ("jetzt. 4 alt, 4 neu als vergleich"): the rule is changed now, so that four
+batches run under the old rule and four under the new one, as a comparison. 2026-12-18 08:24 UTC, FORUM on big
+redeployed at phi-spaces `7af53a7` (web, agents, model, sources; the Space on nano unchanged). Before: from the second
+round of ballots on, a version was accepted only if at least one approving model had written none of the sections
+changed since the last round. Now, in every round as before only in the first: each changed section needs an
+approving model that did not write it. With two or more counted approvals this is always met, so the table's majority
+of counted approvals decides. Why: in table B every model that objects revises its section, so in the closing round
+all approvers were authors and the old rule could not be met (p2-1 and p2-4: two counted approvals, no majority).
+
+The old rule against the new on p2-1 to p2-4 (rounds 1 and 2 had no approval in any batch, so only the closing
+ballot matters; p2-1 with deviation 1's counting):
+
+| Batch | Closing ballot | Old rule | New rule |
+|---|---|---|---|
+| p2-1 | version 10: Claude, Gemini approve; GPT rejects | no majority | accepted |
+| p2-2 | version 10: Gemini approves; Claude, GPT reject | no majority | no majority |
+| p2-3 | version 9: all three reject | no majority | no majority |
+| p2-4 | version 8: Claude, Gemini approve; GPT rejects | no majority | accepted |
+
+What arm C's ranking rests on is the same under both rules for these four batches (the closing version, checked by
+`verify.py` under deviation 2); the rule changes whether the table or the owner accepts it, and could end a run a
+round earlier when a majority forms in round 1 or 2. p2-5 has arms A and B partly done and arm C not started: it is
+the first batch under the new rule.
