@@ -167,7 +167,7 @@ follow, is removed where a sinusoid fitted per quarter describes it better than 
 \emph{Searching.} A box least-squares (BLS) search \cite{kovacs2002} fits a periodic box-shaped dip at every trial
 period between 0.5 and 100 days. For the sealed subset, transitsieve computed the BLS spectrum with its own CUDA
 implementation on a graphics card. The \texttt{BoxLeastSquares} of Astropy \cite{astropy2022} was the CPU reference:
-on the threshold subset and on a development panel both wrote identical records. Its result is a
+on the threshold subset and on a set of development stars both wrote identical records. The result of the search is a
 spectrum of fit quality against period. The \emph{signal detection efficiency} (SDE) of a peak says how far it
 stands above its surroundings: the spectrum's running median is subtracted and the remainder is divided by its
 running scatter (the median absolute deviation, scaled to a standard deviation). A peak with SDE of at least 9.5 is
@@ -298,6 +298,7 @@ lists them and a dossier gives no key to look them up. The results are therefore
 \label{sec:design}
 
 \subsection{Preregistration}
+\label{sec:prereg}
 
 Everything in this section was fixed in a preregistration (\file{preregistrations/phase2/2026-12-17.md}) before
 any batch was drawn. The text and the code were reviewed by a panel of models in FORUM before the freeze
@@ -444,6 +445,7 @@ arm~C, for which this paper claims no confirmatory error control. The outcome is
 not mean that the arms were found equal; equivalence is not tested.
 
 \subsection{Power analysis}
+\label{sec:power}
 
 How large a true advantage would this rule detect? The preregistered simulation
 (\file{scripts/power_phase2.py}; 2,000 runs) used only the open subsets of the sample (4,723 signals with 869
@@ -653,7 +655,7 @@ without per-star labels.
 
 The eight batches hold 1,129 signals. Of these, 228 are reference positives (152 strict matches to injected INJ1
 trains and 76 to catalogue trains on stars of the confirmed stratum), 296 are unclassified, and the remaining 605
-are labelled as not positive. The 152 here count every strict INJ1 match in the drawn batches, without the
+count as not positive. The 152 here count every strict INJ1 match in the drawn batches, without the
 eligibility filter of Phase~1; that they equal the 152 eligible trains recovered in Phase~1 is a coincidence of two
 different counts. One signal in five is a reference positive, and an order with no information would place about
 four of them in a top 20.
@@ -810,8 +812,7 @@ in arm~A's lists, not the status of any other signal.
 
 The model calls of the comparison cost 32.91~USD, about half of the cap: 13.48~USD for arm~B and a further
 19.43~USD for the panels of arm~C (Figure~\ref{fig:costs}). Arm~B cost nearly the same in every batch, on average
-1.68~USD, since its number of calls is fixed by the size of the batch. A panel cost 2.43~USD on average and varied
-by a factor of two, depending on how long it worked on its report. Arm~C, which needs both, cost 4.11~USD per batch.
+1.68~USD, since its number of calls is fixed by the size of the batch. A panel cost 2.43~USD on average and varied by more than a factor of two (1.45 to 3.28~USD), depending on how long it worked on its report. Arm~C, which needs both, cost 4.11~USD per batch.
 
 Relative to the observed differences, arm~B cost 0.67~USD for each additional reference positive in a top 20 beyond
 arm~A, and the panel 1.94~USD for each additional positive beyond arm~B. These are ratios of this one run. They are
@@ -850,7 +851,7 @@ Under the amended procedure, a panel of three models reworking the band around t
 reference positives, for about 2.43~USD per batch. The fixed sequence does not accept this as superiority, and the
 pattern in Figure~\ref{fig:diffs} gives a reason to be cautious: the panel reshuffles the band strongly and ends
 only modestly ahead. Whether a real but smaller advantage exists cannot be decided with eight batches. The power
-analysis does not help here: it was built for a challenger of another kind (Section~\ref{sec:design}), and an
+analysis does not help here: it was built for a challenger of another kind (Section~\ref{sec:power}), and an
 observed difference cannot be turned into a power after the fact.
 
 \subsection{Limitations}
@@ -897,8 +898,7 @@ provider's billing.
 measure what a person concludes from that list, nor the value of the written reports that arm~C produces beside its
 ranking.
 
-\item \textbf{The record of the preregistration.} The signed text was committed after the draw
-(Section~\ref{sec:design}). Its hash was recorded at the signing and matches the committed text, but the record is
+\item \textbf{The record of the preregistration.} The signed text was committed after the draw (Section~\ref{sec:prereg}). Its hash was recorded at the signing and matches the committed text, but the record is
 local, and the commit history alone does not show the order of signing and drawing.
 \end{itemize}
 

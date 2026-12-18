@@ -431,3 +431,12 @@ last page's columns balanced.
   Coughlin 2017, KSCI-19114-002 (the off-target and EB injection groups, inversion and scrambling; title and
   sections 2.2 to 2.4 read in the PDF). Order of first citation checked by script; the column break of the last
   page moved to before "Dossier".
+
+- 2026-12-18, paper, a complete check against the records (method and sample configuration, run log, both
+  preregistrations, `phase2_run_summary.json`, the catalogue breakdown, the Phase 1 result, the commits and
+  digests it names; every table, sum, share, p-value and figure label recomputed; all 14 pages read as rendered;
+  spelling). No wrong number or statement found. Five wordings made exact: the CPU reference ran on "a set of
+  development stars" (the paper keeps "panel" for FORUM's table); "The result of the search is a spectrum"; the
+  605 other signals "count as" not positive (not all of them carry a label); a panel's cost varied "by more than
+  a factor of two (1.45 to 3.28 USD)"; two cross-references point to their subsections (3.6 power analysis, 3.1
+  preregistration) instead of section 3. Not checked: whether the GitHub addresses are publicly reachable.
