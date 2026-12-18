@@ -10,7 +10,7 @@ introduction on spaces.eibrain.org), `site/rooms.json` (the eight rooms of arm C
 `site/media/` (videos, posters, replays; copied or built, not in git, see site/README.md).
 In a fragment: `href="@slug"` links a chapter, `{{chart:name}}`, `{{example:n}}`, `{{rooms}}`, `{{room:p2-n}}` and `{{replay:name|German label|English label}}` (a button, if `media/name-replay.html` exists)
 are filled in here. The script reads counts and costs only, no sealed record."""
-import html, json, pathlib, re, shutil, sys
+import hashlib, html, json, pathlib, re, shutil, sys
 
 HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent
@@ -336,6 +336,11 @@ def rooms(lang):
     return f'<div class="tw"><table><thead><tr>{th}</tr></thead><tbody>{rows.replace("(+0)", "(0)")}</tbody></table></div>'
 
 
+def ver(name):
+    """A short hash of a static file, so that a changed file gets a new address (Cloudflare keeps the old one for hours)."""
+    return hashlib.sha256((HERE / "static" / name).read_bytes()).hexdigest()[:10]
+
+
 def room_facts(batch, lang):
     """The card "the room in numbers" and the media of one room of arm C (replay; a video where one exists)."""
     bt, de, t = next(b for b in S["batches"] if b["batch"] == batch), lang == "de", T[lang]
@@ -403,7 +408,7 @@ def page(lang, slug, pages):
     return f"""<!doctype html>
 <html lang="{lang}" data-mode="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(meta["title"])} · transitsieve</title><meta name="description" content="{esc(meta.get("desc", t["desc"]))}">
-<link rel="alternate" hreflang="{other}" href="../{other}/{slug}.html"><link rel="stylesheet" href="../site.css">
+<link rel="alternate" hreflang="{other}" href="../{other}/{slug}.html"><link rel="stylesheet" href="../site.css?v={ver("site.css")}">
 <script>try{{document.documentElement.dataset.mode=localStorage.getItem('mode')||'dark'}}catch(e){{}}</script></head>
 <body><header class="bar"><a class="bar__brand" href="index.html">transit<span>sieve</span></a>
 <nav><a href="path.html">{esc(pages["path"][0].get("nav", "")) if "path" in pages else ""}</a><a href="forum.html">FORUM</a><a href="result.html">{esc(pages["result"][0].get("nav", "")) if "result" in pages else ""}</a><a href="../paper.pdf">{t["paper"]}</a><a href="{REPO}">GitHub</a></nav>
@@ -412,7 +417,7 @@ def page(lang, slug, pages):
 <div class="seg" role="group" aria-label="{t["mode"]}"><button type="button" data-mode-set="dark">{t["dark"]}</button><button type="button" data-mode-set="light">{t["light"]}</button></div></header>
 <div class="shell"><aside class="side" id="side">{"".join(side)}</aside>
 <main><article class="page">{head}{fill(body, lang)}<div class="pn">{pn}</div><footer>{t["foot"]}</footer></article></main></div>
-<div id="tip"></div><script src="../site.js"></script></body></html>
+<div id="tip"></div><script src="../site.js?v={ver("site.js")}"></script></body></html>
 """
 
 
