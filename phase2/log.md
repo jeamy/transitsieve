@@ -211,3 +211,7 @@ FORUM at phi-spaces `7af53a7` (deviations 1 and 3), transitsieve at `fcaa1d8` (d
 | 2026-12-18 09:10 | Arm A; 140 candidates | `Ranking` `A/kepler-5/p2-6/0f5b80c54dd3` |
 | 2026-12-18 09:10–09:12 | Arm B; 8 calls, 1.6628 USD | `ArmBPlan` `B/b-p2-6` …, `Ranking` `B/kepler-5/p2-6/0f5b80c54dd3`; `cache/logs/rank-b-p2-6.log` |
 | 2026-12-18 09:12–09:18 | Arm C; **the table accepted version 9 in round 3** (Claude and Gemini approve, GPT rejects; a majority under deviation 3, none under the old rule); the check passed; 470,962 tokens, 2.1781 USD. Budget after the batch: 23.6756 of 64.266 USD | `JournalStep` `p2-6/*`, `Ranking` `C/p2-6` (`"which": "accepted"`); `cache/logs/batch-p2-6.log`; room record `phase2/p2-6/record/` |
+
+2026-12-18 09:30 UTC: at the owner's request ("erhöhe das auf 100 und mache die batches fertig") the transitsieve
+connection to FORUM was made anew with a daily cap of 100 USD, as at 09:00 (the 50 USD connection disconnected,
+`transitsieve forum sign-in forum`, the owner set 100 USD on the consent page and approved it).
