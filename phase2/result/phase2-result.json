@@ -1,0 +1,880 @@
+{
+ "record": "Phase2Result phase2/e63ca52e2cf6",
+ "sha256": "dfa04d9f035cc76a64dbd918f6af337cc50aeea25ce2581b5aa03a66778b65fe",
+ "batches": [
+  {
+   "batch": "p2-1",
+   "inj1": 19,
+   "positives": 33,
+   "signals": 142,
+   "unclassified": 37
+  },
+  {
+   "batch": "p2-2",
+   "inj1": 24,
+   "positives": 38,
+   "signals": 140,
+   "unclassified": 25
+  },
+  {
+   "batch": "p2-3",
+   "inj1": 18,
+   "positives": 24,
+   "signals": 141,
+   "unclassified": 37
+  },
+  {
+   "batch": "p2-4",
+   "inj1": 15,
+   "positives": 25,
+   "signals": 140,
+   "unclassified": 21
+  },
+  {
+   "batch": "p2-5",
+   "inj1": 14,
+   "positives": 24,
+   "signals": 142,
+   "unclassified": 45
+  },
+  {
+   "batch": "p2-6",
+   "inj1": 20,
+   "positives": 26,
+   "signals": 140,
+   "unclassified": 44
+  },
+  {
+   "batch": "p2-7",
+   "inj1": 19,
+   "positives": 23,
+   "signals": 143,
+   "unclassified": 55
+  },
+  {
+   "batch": "p2-8",
+   "inj1": 23,
+   "positives": 35,
+   "signals": 141,
+   "unclassified": 32
+  }
+ ],
+ "commit": "e63ca52e2cf6a24c7e89b3e9922ee611c7be2f17",
+ "decisions": {
+  "B_vs_A": {
+   "alpha": 0.05,
+   "b": 31,
+   "batches": [
+    {
+     "b": 5,
+     "c": 3,
+     "challenger": 13,
+     "incumbent": 11,
+     "positives": 33
+    },
+    {
+     "b": 7,
+     "c": 2,
+     "challenger": 14,
+     "incumbent": 9,
+     "positives": 38
+    },
+    {
+     "b": 1,
+     "c": 1,
+     "challenger": 6,
+     "incumbent": 6,
+     "positives": 24
+    },
+    {
+     "b": 4,
+     "c": 2,
+     "challenger": 9,
+     "incumbent": 7,
+     "positives": 25
+    },
+    {
+     "b": 3,
+     "c": 0,
+     "challenger": 11,
+     "incumbent": 8,
+     "positives": 24
+    },
+    {
+     "b": 2,
+     "c": 1,
+     "challenger": 12,
+     "incumbent": 11,
+     "positives": 26
+    },
+    {
+     "b": 4,
+     "c": 1,
+     "challenger": 11,
+     "incumbent": 8,
+     "positives": 23
+    },
+    {
+     "b": 5,
+     "c": 1,
+     "challenger": 14,
+     "incumbent": 10,
+     "positives": 35
+    }
+   ],
+   "c": 11,
+   "d": [
+    2,
+    5,
+    0,
+    2,
+    3,
+    1,
+    3,
+    4
+   ],
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 20,
+   "p_mcnemar": 0.001443623987142928,
+   "p_permutation": 0.0078125,
+   "passed": true,
+   "top": 20
+  },
+  "C_vs_A": {
+   "alpha": 0.05,
+   "b": 43,
+   "batches": [
+    {
+     "b": 4,
+     "c": 1,
+     "challenger": 14,
+     "incumbent": 11,
+     "positives": 33
+    },
+    {
+     "b": 6,
+     "c": 1,
+     "challenger": 14,
+     "incumbent": 9,
+     "positives": 38
+    },
+    {
+     "b": 6,
+     "c": 1,
+     "challenger": 11,
+     "incumbent": 6,
+     "positives": 24
+    },
+    {
+     "b": 4,
+     "c": 1,
+     "challenger": 10,
+     "incumbent": 7,
+     "positives": 25
+    },
+    {
+     "b": 4,
+     "c": 1,
+     "challenger": 11,
+     "incumbent": 8,
+     "positives": 24
+    },
+    {
+     "b": 5,
+     "c": 3,
+     "challenger": 13,
+     "incumbent": 11,
+     "positives": 26
+    },
+    {
+     "b": 6,
+     "c": 2,
+     "challenger": 12,
+     "incumbent": 8,
+     "positives": 23
+    },
+    {
+     "b": 8,
+     "c": 3,
+     "challenger": 15,
+     "incumbent": 10,
+     "positives": 35
+    }
+   ],
+   "c": 13,
+   "d": [
+    3,
+    5,
+    5,
+    3,
+    3,
+    2,
+    4,
+    5
+   ],
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 30,
+   "p_mcnemar": 3.666609198474391e-05,
+   "p_permutation": 0.00390625,
+   "passed": true,
+   "top": 20
+  },
+  "C_vs_B": {
+   "alpha": 0.05,
+   "b": 34,
+   "batches": [
+    {
+     "b": 3,
+     "c": 2,
+     "challenger": 14,
+     "incumbent": 13,
+     "positives": 33
+    },
+    {
+     "b": 4,
+     "c": 4,
+     "challenger": 14,
+     "incumbent": 14,
+     "positives": 38
+    },
+    {
+     "b": 7,
+     "c": 2,
+     "challenger": 11,
+     "incumbent": 6,
+     "positives": 24
+    },
+    {
+     "b": 4,
+     "c": 3,
+     "challenger": 10,
+     "incumbent": 9,
+     "positives": 25
+    },
+    {
+     "b": 3,
+     "c": 3,
+     "challenger": 11,
+     "incumbent": 11,
+     "positives": 24
+    },
+    {
+     "b": 4,
+     "c": 3,
+     "challenger": 13,
+     "incumbent": 12,
+     "positives": 26
+    },
+    {
+     "b": 3,
+     "c": 2,
+     "challenger": 12,
+     "incumbent": 11,
+     "positives": 23
+    },
+    {
+     "b": 6,
+     "c": 5,
+     "challenger": 15,
+     "incumbent": 14,
+     "positives": 35
+    }
+   ],
+   "c": 24,
+   "d": [
+    1,
+    0,
+    5,
+    1,
+    0,
+    1,
+    1,
+    1
+   ],
+   "gates": {
+    "mcnemar": false,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 10,
+   "p_mcnemar": 0.11852355738135975,
+   "p_permutation": 0.015625,
+   "passed": false,
+   "top": 20
+  }
+ },
+ "evaluator": "3b2e054370fe",
+ "inj1_only": {
+  "B_vs_A": {
+   "alpha": 0.05,
+   "b": 18,
+   "batches": [
+    {
+     "b": 3,
+     "c": 1,
+     "challenger": 6,
+     "incumbent": 4,
+     "positives": 19
+    },
+    {
+     "b": 3,
+     "c": 1,
+     "challenger": 7,
+     "incumbent": 5,
+     "positives": 24
+    },
+    {
+     "b": 1,
+     "c": 1,
+     "challenger": 4,
+     "incumbent": 4,
+     "positives": 18
+    },
+    {
+     "b": 2,
+     "c": 1,
+     "challenger": 3,
+     "incumbent": 2,
+     "positives": 15
+    },
+    {
+     "b": 2,
+     "c": 0,
+     "challenger": 3,
+     "incumbent": 1,
+     "positives": 14
+    },
+    {
+     "b": 1,
+     "c": 1,
+     "challenger": 8,
+     "incumbent": 8,
+     "positives": 20
+    },
+    {
+     "b": 4,
+     "c": 1,
+     "challenger": 8,
+     "incumbent": 5,
+     "positives": 19
+    },
+    {
+     "b": 2,
+     "c": 0,
+     "challenger": 7,
+     "incumbent": 5,
+     "positives": 23
+    }
+   ],
+   "c": 6,
+   "d": [
+    2,
+    2,
+    0,
+    1,
+    2,
+    0,
+    3,
+    2
+   ],
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 12,
+   "p_mcnemar": 0.011327922344207764,
+   "p_permutation": 0.015625,
+   "passed": true,
+   "top": 20
+  },
+  "C_vs_A": {
+   "alpha": 0.05,
+   "b": 24,
+   "batches": [
+    {
+     "b": 1,
+     "c": 0,
+     "challenger": 5,
+     "incumbent": 4,
+     "positives": 19
+    },
+    {
+     "b": 2,
+     "c": 1,
+     "challenger": 6,
+     "incumbent": 5,
+     "positives": 24
+    },
+    {
+     "b": 5,
+     "c": 1,
+     "challenger": 8,
+     "incumbent": 4,
+     "positives": 18
+    },
+    {
+     "b": 3,
+     "c": 0,
+     "challenger": 5,
+     "incumbent": 2,
+     "positives": 15
+    },
+    {
+     "b": 2,
+     "c": 0,
+     "challenger": 3,
+     "incumbent": 1,
+     "positives": 14
+    },
+    {
+     "b": 3,
+     "c": 3,
+     "challenger": 8,
+     "incumbent": 8,
+     "positives": 20
+    },
+    {
+     "b": 5,
+     "c": 2,
+     "challenger": 8,
+     "incumbent": 5,
+     "positives": 19
+    },
+    {
+     "b": 3,
+     "c": 2,
+     "challenger": 6,
+     "incumbent": 5,
+     "positives": 23
+    }
+   ],
+   "c": 9,
+   "d": [
+    1,
+    1,
+    4,
+    3,
+    2,
+    0,
+    3,
+    1
+   ],
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 15,
+   "p_mcnemar": 0.0067654934246093035,
+   "p_permutation": 0.0078125,
+   "passed": true,
+   "top": 20
+  },
+  "C_vs_B": {
+   "alpha": 0.05,
+   "b": 21,
+   "batches": [
+    {
+     "b": 1,
+     "c": 2,
+     "challenger": 5,
+     "incumbent": 6,
+     "positives": 19
+    },
+    {
+     "b": 2,
+     "c": 3,
+     "challenger": 6,
+     "incumbent": 7,
+     "positives": 24
+    },
+    {
+     "b": 6,
+     "c": 2,
+     "challenger": 8,
+     "incumbent": 4,
+     "positives": 18
+    },
+    {
+     "b": 2,
+     "c": 0,
+     "challenger": 5,
+     "incumbent": 3,
+     "positives": 15
+    },
+    {
+     "b": 2,
+     "c": 2,
+     "challenger": 3,
+     "incumbent": 3,
+     "positives": 14
+    },
+    {
+     "b": 3,
+     "c": 3,
+     "challenger": 8,
+     "incumbent": 8,
+     "positives": 20
+    },
+    {
+     "b": 2,
+     "c": 2,
+     "challenger": 8,
+     "incumbent": 8,
+     "positives": 19
+    },
+    {
+     "b": 3,
+     "c": 4,
+     "challenger": 6,
+     "incumbent": 7,
+     "positives": 23
+    }
+   ],
+   "c": 18,
+   "d": [
+    -1,
+    -1,
+    4,
+    2,
+    0,
+    0,
+    0,
+    -1
+   ],
+   "gates": {
+    "mcnemar": false,
+    "net_gain": false,
+    "no_batch_loss": true,
+    "permutation": false
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 3,
+   "p_mcnemar": 0.37462931238042074,
+   "p_permutation": 0.375,
+   "passed": false,
+   "top": 20
+  }
+ },
+ "method": "kepler-5",
+ "opening_ts": 1797592934.950107,
+ "outcome": "adopt B",
+ "rankings": {
+  "A/kepler-5/p2-1/0f5b80c54dd3": "b68da02482f2582db0cdea7a6629d8ddadca24077d014a0f14363f3d8097c6af",
+  "A/kepler-5/p2-2/0f5b80c54dd3": "dfcb253a720421d75a1a8bf13280b54d88f0f8337b3634e889bdf5a68ed025f4",
+  "A/kepler-5/p2-3/0f5b80c54dd3": "fdf06e4efdbe2f41485e8ebe31863ae95a73ab7c8a1b6137683a4e30f11845f7",
+  "A/kepler-5/p2-4/0f5b80c54dd3": "6c8fc76ec97053af4f71373e0eecc37c46cea5562cae6db86d39d747b3f4cefa",
+  "A/kepler-5/p2-5/0f5b80c54dd3": "22cb5040fd657693dd4048a761ac707f5559af1744596b2aee65db51ef6c0b1e",
+  "A/kepler-5/p2-6/0f5b80c54dd3": "c2deba80e5d2d8f8efed4e7eef52ea5f729edfa414ed681f7658a0ddb5ae1538",
+  "A/kepler-5/p2-7/0f5b80c54dd3": "e793e87dcccc66369afa24af77f21954a44edf795b2719f2a9c8c1e526327a64",
+  "A/kepler-5/p2-8/0f5b80c54dd3": "f55a5b22a8b7407065549a9e18108f0d116465fcf515d7401c6c1e7b65c194b8",
+  "B/kepler-5/p2-1/0f5b80c54dd3": "09999eefb42afd3aca6e3710afa2410a7f80fd089b27b7df4cc52ff4a8358fba",
+  "B/kepler-5/p2-2/0f5b80c54dd3": "00c98e8f382affe610bb0652134b717a79e3f7d576ae203856a1ad74d83118c2",
+  "B/kepler-5/p2-3/0f5b80c54dd3": "aca9e09b407c4a825ef964331efe67f32d3d32908e4696818304e2031a00563e",
+  "B/kepler-5/p2-4/0f5b80c54dd3": "7ec5d79a0c8ebc0f5e805c9cc572a551957796be2b43a74fdcfc74cff0ffea4a",
+  "B/kepler-5/p2-5/0f5b80c54dd3": "b230d6d7dfec8094bc8102c34312109ad7133e532b754f59e3c40c9e8dcb39aa",
+  "B/kepler-5/p2-6/0f5b80c54dd3": "3590a2e48aafae30ffde8d18c16c4e598fadf9d9cb17d6cfe1de7a487b324153",
+  "B/kepler-5/p2-7/0f5b80c54dd3": "4167c405e192c0ec8ded049f9866d4441e89dd63c57f25dc8e6cc2fc0bd733ed",
+  "B/kepler-5/p2-8/0f5b80c54dd3": "28712153ae0a865511754a515b4a4c01a4aa31f85ee1f254cc05d2f8a756d6ca",
+  "C/p2-1/dev2": "2c100df135e005b518a6310ed8d16d92f8db5904fa42e8ab369a5b76c2bea6e9",
+  "C/p2-2": "1e72300cc97994c174541357d41723e939a890a6684fbd4df5e6ec55e2dfbcf2",
+  "C/p2-3": "f63fb01755b921e125623cb66f38d7595363ce2c095fab06f7d1be2f11cc6bf4",
+  "C/p2-4": "8d6f530ca360bace00873ef0e1ba5f413cd4a6931b2114684ab4dbfc92c4edf3",
+  "C/p2-5/dev4": "861d6eaa86e71b9c8c217cc908df20b64e2cac1edf05cb8a3554be5580c9d63c",
+  "C/p2-6": "9883a942d3df61511c5c1366935ac47e2e9b47cb261643197c21e06d1809bd81",
+  "C/p2-7": "14398718166cf211666d96e2cfd66fdabb5351de06cacafef67cda819ace481d",
+  "C/p2-8": "1bf9f82a9c04ea486744a3069e0094282213c0e900fcf4be0e786b784bd85160"
+ },
+ "sample": "phase1",
+ "split": "sealed",
+ "unclassified_as_positives": {
+  "B_vs_A": {
+   "alpha": 0.05,
+   "b": 31,
+   "batches": [
+    {
+     "b": 5,
+     "c": 5,
+     "challenger": 13,
+     "incumbent": 13,
+     "positives": 70
+    },
+    {
+     "b": 7,
+     "c": 5,
+     "challenger": 14,
+     "incumbent": 12,
+     "positives": 63
+    },
+    {
+     "b": 1,
+     "c": 1,
+     "challenger": 6,
+     "incumbent": 6,
+     "positives": 61
+    },
+    {
+     "b": 4,
+     "c": 2,
+     "challenger": 9,
+     "incumbent": 7,
+     "positives": 46
+    },
+    {
+     "b": 3,
+     "c": 2,
+     "challenger": 11,
+     "incumbent": 10,
+     "positives": 69
+    },
+    {
+     "b": 2,
+     "c": 1,
+     "challenger": 12,
+     "incumbent": 11,
+     "positives": 70
+    },
+    {
+     "b": 4,
+     "c": 6,
+     "challenger": 11,
+     "incumbent": 13,
+     "positives": 78
+    },
+    {
+     "b": 5,
+     "c": 2,
+     "challenger": 14,
+     "incumbent": 11,
+     "positives": 67
+    }
+   ],
+   "c": 24,
+   "d": [
+    0,
+    2,
+    0,
+    2,
+    1,
+    1,
+    -2,
+    3
+   ],
+   "gates": {
+    "mcnemar": false,
+    "net_gain": false,
+    "no_batch_loss": true,
+    "permutation": false
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 7,
+   "p_mcnemar": 0.20937709413450778,
+   "p_permutation": 0.109375,
+   "passed": false,
+   "top": 20
+  },
+  "C_vs_A": {
+   "alpha": 0.05,
+   "b": 43,
+   "batches": [
+    {
+     "b": 4,
+     "c": 3,
+     "challenger": 14,
+     "incumbent": 13,
+     "positives": 70
+    },
+    {
+     "b": 6,
+     "c": 4,
+     "challenger": 14,
+     "incumbent": 12,
+     "positives": 63
+    },
+    {
+     "b": 6,
+     "c": 1,
+     "challenger": 11,
+     "incumbent": 6,
+     "positives": 61
+    },
+    {
+     "b": 4,
+     "c": 1,
+     "challenger": 10,
+     "incumbent": 7,
+     "positives": 46
+    },
+    {
+     "b": 4,
+     "c": 3,
+     "challenger": 11,
+     "incumbent": 10,
+     "positives": 69
+    },
+    {
+     "b": 5,
+     "c": 3,
+     "challenger": 13,
+     "incumbent": 11,
+     "positives": 70
+    },
+    {
+     "b": 6,
+     "c": 7,
+     "challenger": 12,
+     "incumbent": 13,
+     "positives": 78
+    },
+    {
+     "b": 8,
+     "c": 4,
+     "challenger": 15,
+     "incumbent": 11,
+     "positives": 67
+    }
+   ],
+   "c": 26,
+   "d": [
+    1,
+    2,
+    5,
+    3,
+    1,
+    2,
+    -1,
+    4
+   ],
+   "gates": {
+    "mcnemar": true,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 17,
+   "p_mcnemar": 0.026644681908256817,
+   "p_permutation": 0.015625,
+   "passed": true,
+   "top": 20
+  },
+  "C_vs_B": {
+   "alpha": 0.05,
+   "b": 34,
+   "batches": [
+    {
+     "b": 3,
+     "c": 2,
+     "challenger": 14,
+     "incumbent": 13,
+     "positives": 70
+    },
+    {
+     "b": 4,
+     "c": 4,
+     "challenger": 14,
+     "incumbent": 14,
+     "positives": 63
+    },
+    {
+     "b": 7,
+     "c": 2,
+     "challenger": 11,
+     "incumbent": 6,
+     "positives": 61
+    },
+    {
+     "b": 4,
+     "c": 3,
+     "challenger": 10,
+     "incumbent": 9,
+     "positives": 46
+    },
+    {
+     "b": 3,
+     "c": 3,
+     "challenger": 11,
+     "incumbent": 11,
+     "positives": 69
+    },
+    {
+     "b": 4,
+     "c": 3,
+     "challenger": 13,
+     "incumbent": 12,
+     "positives": 70
+    },
+    {
+     "b": 3,
+     "c": 2,
+     "challenger": 12,
+     "incumbent": 11,
+     "positives": 78
+    },
+    {
+     "b": 6,
+     "c": 5,
+     "challenger": 15,
+     "incumbent": 14,
+     "positives": 67
+    }
+   ],
+   "c": 24,
+   "d": [
+    1,
+    0,
+    5,
+    1,
+    0,
+    1,
+    1,
+    1
+   ],
+   "gates": {
+    "mcnemar": false,
+    "net_gain": true,
+    "no_batch_loss": true,
+    "permutation": true
+   },
+   "max_batch_loss": 3,
+   "min_gain": 8,
+   "net_gain": 10,
+   "p_mcnemar": 0.11852355738135975,
+   "p_permutation": 0.015625,
+   "passed": false,
+   "top": 20
+  }
+ },
+ "untracked_not_imported": {
+  "src/transitsieve/analysis/prepared.py": "0fe5e9e8e662daf1e50591ccbdd27f2094c5d28571b84beeff78093462dc1b54",
+  "src/transitsieve/analysis/profile.py": "02b9a50adcd67bd0f712878bba78c455adf20a4455b6d2d9f64c049bfd990704",
+  "src/transitsieve/analysis/trace.py": "73fcb9561073074bff3f48268c732686fe003cd2f33a3f259dede30ec2c456e3"
+ }
+}

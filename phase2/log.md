@@ -278,3 +278,33 @@ fallen back to arm B's order (p2-1 to p2-4 and p2-7 without a majority; p2-6 and
 deviation 3; p2-5 failing the earlier check), so "C against B as preregistered" is C = B, a null by construction. The
 four deviations were decided after arm C's outcomes were seen, never a label; the result with them is reported beside
 that.
+
+2026-12-18 11:22 UTC: `transitsieve phase2 evaluate` at `e63ca52` (`cache/logs/phase2-evaluate.log`).
+`Phase2Opening` `phase2` written 11:22:14 UTC; `Phase2Result` `phase2/e63ca52e2cf6`, the whole record (aggregates
+only) in `phase2/result/phase2-result.json`. Untracked files beside the build, imported by nothing tracked, named with
+their digests in the result: `src/transitsieve/analysis/{prepared,profile,trace}.py`.
+
+1,129 signals, 228 reference positives (per batch 33, 38, 24, 25, 24, 26, 23, 35), of them 152 INJ1; 296 unclassified
+signals on KOI-free field stars (left out of the decision).
+
+| Reference positives in the top 20 (eight batches) | A | B | C |
+|---|---|---|---|
+| all positives | 70 | 90 | 100 |
+| INJ1 only | 34 | 46 | 49 |
+
+| Test | b | c | net gain | d by batch | McNemar p | permutation p | gates | passed |
+|---|---|---|---|---|---|---|---|---|
+| **B against A** | 31 | 11 | **20** | 2, 5, 0, 2, 3, 1, 3, 4 | 0.0014 | 0.0078 | all four | **yes** |
+| **C against B** | 34 | 24 | 10 | 1, 0, 5, 1, 0, 1, 1, 1 | 0.1185 | 0.0156 | McNemar fails | **no** |
+| C against A (diagnostic) | 43 | 13 | 30 | 3, 5, 5, 3, 3, 2, 4, 5 | < 0.0001 | 0.0039 | all four | yes |
+
+**Outcome by the preregistered sequence: adopt B.** B passes all four gates against A; C, tested against B because B
+passed, does not pass (McNemar p = 0.12 ≥ 0.05; the other three gates hold), which the preregistration reports as no
+measured difference.
+
+Beside the decision:
+- INJ1 only: B against A passes (net 12, p 0.011 and 0.016); C against B does not (net 3).
+- The unclassified signals counted as positives (the upper bound): B against A does not pass (net 7 < 8, McNemar p
+  0.21): arm A places 13 of them in its top 20, B and C none. C against A passes (net 17); C against B as above.
+- As preregistered, without deviations 1 to 4, arm C is arm B's order in every batch: C against B is no difference by
+  construction.
