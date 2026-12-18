@@ -1,11 +1,12 @@
 # transitsieve
 
 > **Pre-alpha, a test project.** Under active development: commands, records and results change without notice.
-> Nothing here is a scientific result yet, and no signal it finds is a planet claim.
+> The results below are those of a pilot on one method version and one mission, and no signal it finds is a planet
+> claim.
 
 A calibrated exoplanet transit search with Kepler, TESS and Gaia. It fetches light curves from the archives, sieves
 them for periodic dips, writes a pseudonymous dossier with plot sheets for every signal, and measures whether a
-low-cost model, alone or at a FORUM table, improves the shortlist a person inspects. A separate evaluator holds the
+language model, alone or at a FORUM table, improves the shortlist a person inspects. A separate evaluator holds the
 answers (planets, eclipsing binaries, injected signals) and scores the rankings against them.
 
 The plans are in the [phi-spaces repository](https://github.com/jeamy/phi-space):
@@ -15,23 +16,37 @@ The plans are in the [phi-spaces repository](https://github.com/jeamy/phi-space)
 
 Where the two disagree, the pilot plan's science wins.
 
-**State** (2026-12-13):
+**State** (2026-12-18):
 
-- Done: T0 (environment), T1 (archive worker), T2 (analysis worker, method versions `kepler-0` to `kepler-6` in
-  `config/`), T3 (inverted and scrambled controls, injections), T4 (records), T5 (dossiers and plot sheets) and T6
-  (the evaluator: strict matching, eligibility, losses by stage, Clopper-Pearson and Wilson intervals, the DR25
-  pipeline's own recovery beside it).
-- Phase 1 runs on 5,000 stars (`config/sample-phase1.toml`), one curve a star, split by star into development,
-  threshold, sealed and reserve; the split is in the sealed ledger.
-- The threshold split is measured at SDE 10, 9.5 and 9.0. None reaches the preregistered 85 % strict INJ1 recovery
-  (142, 145 and 146 of 175 trains); `kepler-5` (9.5) is taken, because 9.0 gains one train and costs 28 more controls
-  with a signal.
-- The development split with `kepler-5` is done (2,248 curves and 449 controls, finished on the GPU with
-  `analyse --backend cuda`): 449 of 514 INJ1 trains strictly (87.4 %, Clopper-Pearson 84.2–90.1 %); DR25's pipeline
-  recovers 464 of the same trains. 229 of the 449 controls carry a signal.
-- `transitsieve report` writes the operator's page of the development and threshold splits (each signal's plot sheet
-  as WebP; known objects found and missed, signals without a catalogue entry). The page is for the operator only.
-- Next: the sealed split behind `evaluate --open`, then arms A and B (T7).
+- **Phase 1 is closed.** The search (`kepler-5`, SDE threshold 9.5) ran on 5,000 Kepler stars
+  (`config/sample-phase1.toml`), split by star into development, threshold, sealed and reserve. The sealed split was
+  opened once, on 2026-12-15, under `preregistrations/phase1/2026-12-14.md`: 152 of 169 eligible INJ1 trains were
+  recovered strictly (89.9 %, Clopper-Pearson 84.4–94.0 %), above the target of 80 %
+  ([results/phase1-sealed-kepler-5.md](results/phase1-sealed-kepler-5.md)).
+- **Phase 2 is closed.** Three arms ranked the same eight blinded batches of the sealed split (1,129 signals) under
+  `preregistrations/phase2/2026-12-17.md`: arm A by SDE, arm B by one model (Claude Opus 5.5) that views every
+  signal's plot sheet, arm C by arm B's order with ranks 11 to 30 reranked by a FORUM table of three models. The
+  labels were opened once, on 2026-12-18, after all 24 rankings were frozen.
+
+  | Reference positives in the top 20, eight batches (228 in all) | A | B | C |
+  |---|---|---|---|
+  | all | 70 | 90 | 100 |
+  | INJ1 only | 34 | 46 | 49 |
+
+  B against A passes every gate (net gain 20, McNemar p = 0.0014, permutation p = 0.0078). C against B does not
+  (net gain 10, McNemar p = 0.12). **Outcome: adopt arm B.** Four deviations, all about how arm C's table reaches or is
+  checked for a result, were decided during the run before any label was read; as preregistered, arm C would have
+  equalled arm B in every batch. If the 296 unlabelled signals on field stars were all real transits, B against A
+  would not pass (net gain 7). Cost: 32.91 USD of a cap of 64.27 USD.
+- **Where it is recorded:**
+  - the paper with its figures and the values behind them:
+    [docs/zenodo-phase2-0.1.0/](docs/zenodo-phase2-0.1.0/) (written by `scripts/zenodo-phase2.py`);
+  - every step, the deviations and the digests of the rankings: [phase2/log.md](phase2/log.md);
+  - the result, counts only: [phase2/result/phase2-result.json](phase2/result/phase2-result.json);
+  - the exported FORUM rooms of arm C: `phase2/p2-<n>/record/`; the reviews before each freeze: `reviews/`.
+- Per-star labels, pseudonym mappings and the record store stay local; nothing per star of the sealed split is
+  published.
+- Next: Phase 3 of the pilot plan (TESS).
 
 ## Environment
 
@@ -111,8 +126,14 @@ src/transitsieve/
   forum/      MCP client for FORUM and FILES                          (T8)
   batch/      the batch orchestrator and its journal                  (T8)
   cli.py      transitsieve <command>
-config/            method versions, price tables, the secret file's template
+  phase2/     the draw, the budget check, the decision, the evaluation  (Phase 2)
+config/            method versions, run files of the arms and batches, price tables, the secret file's template
 preregistrations/  <phase>/<date>.md, frozen before each phase's sealed data is touched
+reviews/           the exported review rooms before each freeze
+results/           Phase 1: the sealed split, aggregates only
+phase2/            Phase 2: the run log, the rooms of arm C, the result (aggregates only)
+docs/              the Zenodo bundle of Phase 2: paper, figures, run summary
+scripts/           power analysis, room export, the bundle's figures
 tests/
 ```
 

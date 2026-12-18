@@ -330,6 +330,320 @@
    "utc": "2026-12-18 09:09"
   }
  ],
+ "gate_net_gain": 8,
+ "top20_composition": {
+  "A": {
+   "inj1": 34,
+   "catalogue": 36,
+   "unclassified": 13,
+   "other": 77
+  },
+  "B": {
+   "inj1": 46,
+   "catalogue": 44,
+   "unclassified": 0,
+   "other": 70
+  },
+  "C": {
+   "inj1": 49,
+   "catalogue": 51,
+   "unclassified": 0,
+   "other": 60
+  }
+ },
+ "discordant": [
+  {
+   "B_vs_A": {
+    "b": 5,
+    "c": 3
+   },
+   "C_vs_B": {
+    "b": 3,
+    "c": 2
+   },
+   "C_vs_A": {
+    "b": 4,
+    "c": 1
+   }
+  },
+  {
+   "B_vs_A": {
+    "b": 7,
+    "c": 2
+   },
+   "C_vs_B": {
+    "b": 4,
+    "c": 4
+   },
+   "C_vs_A": {
+    "b": 6,
+    "c": 1
+   }
+  },
+  {
+   "B_vs_A": {
+    "b": 1,
+    "c": 1
+   },
+   "C_vs_B": {
+    "b": 7,
+    "c": 2
+   },
+   "C_vs_A": {
+    "b": 6,
+    "c": 1
+   }
+  },
+  {
+   "B_vs_A": {
+    "b": 4,
+    "c": 2
+   },
+   "C_vs_B": {
+    "b": 4,
+    "c": 3
+   },
+   "C_vs_A": {
+    "b": 4,
+    "c": 1
+   }
+  },
+  {
+   "B_vs_A": {
+    "b": 3,
+    "c": 0
+   },
+   "C_vs_B": {
+    "b": 3,
+    "c": 3
+   },
+   "C_vs_A": {
+    "b": 4,
+    "c": 1
+   }
+  },
+  {
+   "B_vs_A": {
+    "b": 2,
+    "c": 1
+   },
+   "C_vs_B": {
+    "b": 4,
+    "c": 3
+   },
+   "C_vs_A": {
+    "b": 5,
+    "c": 3
+   }
+  },
+  {
+   "B_vs_A": {
+    "b": 4,
+    "c": 1
+   },
+   "C_vs_B": {
+    "b": 3,
+    "c": 2
+   },
+   "C_vs_A": {
+    "b": 6,
+    "c": 2
+   }
+  },
+  {
+   "B_vs_A": {
+    "b": 5,
+    "c": 1
+   },
+   "C_vs_B": {
+    "b": 6,
+    "c": 5
+   },
+   "C_vs_A": {
+    "b": 8,
+    "c": 3
+   }
+  }
+ ],
+ "power_analysis": {
+  "script_sha256": "72058a1c19a6e304631eb70a17f38b5e65b9dc0334d0ce089e7a2a11987ebc26",
+  "sims": 2000,
+  "seed": 20261217,
+  "signals": 4723,
+  "positives": 869,
+  "density": 0.184,
+  "batch_signals": 146,
+  "min_gain": 8,
+  "per_batch": {
+   "positives_mean": 27.04,
+   "arm_a_top20_positives_mean": 8.28,
+   "positives_outside_a_top20_mean": 18.77
+  },
+  "grid": [
+   {
+    "gain": 0.0,
+    "loss": 0.0,
+    "power": 0.0,
+    "net_gain_mean": 0.0
+   },
+   {
+    "gain": 0.0,
+    "loss": 0.05,
+    "power": 0.0,
+    "net_gain_mean": -3.3
+   },
+   {
+    "gain": 0.0,
+    "loss": 0.1,
+    "power": 0.0,
+    "net_gain_mean": -6.6
+   },
+   {
+    "gain": 0.05,
+    "loss": 0.0,
+    "power": 0.426,
+    "net_gain_mean": 7.5
+   },
+   {
+    "gain": 0.05,
+    "loss": 0.05,
+    "power": 0.114,
+    "net_gain_mean": 4.2
+   },
+   {
+    "gain": 0.05,
+    "loss": 0.1,
+    "power": 0.021,
+    "net_gain_mean": 0.9
+   },
+   {
+    "gain": 0.1,
+    "loss": 0.0,
+    "power": 0.968,
+    "net_gain_mean": 15.1
+   },
+   {
+    "gain": 0.1,
+    "loss": 0.05,
+    "power": 0.706,
+    "net_gain_mean": 11.8
+   },
+   {
+    "gain": 0.1,
+    "loss": 0.1,
+    "power": 0.363,
+    "net_gain_mean": 8.5
+   },
+   {
+    "gain": 0.15,
+    "loss": 0.0,
+    "power": 1.0,
+    "net_gain_mean": 22.6
+   },
+   {
+    "gain": 0.15,
+    "loss": 0.05,
+    "power": 0.958,
+    "net_gain_mean": 19.3
+   },
+   {
+    "gain": 0.15,
+    "loss": 0.1,
+    "power": 0.788,
+    "net_gain_mean": 16.0
+   },
+   {
+    "gain": 0.2,
+    "loss": 0.0,
+    "power": 1.0,
+    "net_gain_mean": 30.0
+   },
+   {
+    "gain": 0.2,
+    "loss": 0.05,
+    "power": 0.994,
+    "net_gain_mean": 26.7
+   },
+   {
+    "gain": 0.2,
+    "loss": 0.1,
+    "power": 0.954,
+    "net_gain_mean": 23.4
+   },
+   {
+    "gain": 0.25,
+    "loss": 0.0,
+    "power": 1.0,
+    "net_gain_mean": 37.3
+   },
+   {
+    "gain": 0.25,
+    "loss": 0.05,
+    "power": 0.999,
+    "net_gain_mean": 34.0
+   },
+   {
+    "gain": 0.25,
+    "loss": 0.1,
+    "power": 0.988,
+    "net_gain_mean": 30.8
+   },
+   {
+    "gain": 0.3,
+    "loss": 0.0,
+    "power": 1.0,
+    "net_gain_mean": 44.5
+   },
+   {
+    "gain": 0.3,
+    "loss": 0.05,
+    "power": 1.0,
+    "net_gain_mean": 41.3
+   },
+   {
+    "gain": 0.3,
+    "loss": 0.1,
+    "power": 0.995,
+    "net_gain_mean": 38.1
+   },
+   {
+    "gain": 0.4,
+    "loss": 0.0,
+    "power": 1.0,
+    "net_gain_mean": 57.9
+   },
+   {
+    "gain": 0.4,
+    "loss": 0.05,
+    "power": 1.0,
+    "net_gain_mean": 55.0
+   },
+   {
+    "gain": 0.4,
+    "loss": 0.1,
+    "power": 0.999,
+    "net_gain_mean": 52.1
+   },
+   {
+    "gain": 0.5,
+    "loss": 0.0,
+    "power": 1.0,
+    "net_gain_mean": 69.4
+   },
+   {
+    "gain": 0.5,
+    "loss": 0.05,
+    "power": 1.0,
+    "net_gain_mean": 66.9
+   },
+   {
+    "gain": 0.5,
+    "loss": 0.1,
+    "power": 1.0,
+    "net_gain_mean": 64.4
+   }
+  ]
+ },
  "batches": [
   {
    "batch": "p2-1",
@@ -612,5 +926,5 @@
    }
   }
  ],
- "script_sha256": "c8fee60b7b24990e25697bb408a75e9ecc6ef1a52141d164f70a02e48d8f7e56"
+ "script_sha256": "ed9be9f43be062947b12c012c03839eff2e54e7aaadf32074b4531ffe99bbf9f"
 }

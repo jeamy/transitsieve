@@ -316,3 +316,20 @@ paper's tables and figures, with the SHA-256 of the script that wrote it) and `z
 `scripts/zenodo-phase2.py` from the record store `cache/records` (aggregates and costs only, no sealed record, no
 pseudonym). Before the commit the paper was checked line by line against this log, the preregistration, the result
 record and the code; its corrections are in the committed text.
+
+2026-12-18, later: the English paper revised (every step explained, a glossary, a diagram of the design, an example
+plot sheet, a timeline) and its figures drawn anew by `scripts/zenodo-phase2.py`, three of them new: what fills each
+arm's top-20 lists, the net gain under the three ways of counting, and the preregistered power analysis (from
+`cache/logs/power-phase2-2000.json`); `phase2_run_summary.json` holds their values. A correction against the first
+version of the paper: arm B's model sees the plot sheets only, not the dossier texts (`config/arm-b-p2.toml` has no
+`dossier_text`). No sheet of a Phase 2 batch is published. The README states the results of Phases 1 and 2.
+
+The revised paper first showed the plot sheet and the measurements of arm B's high anchor as its example. The owner
+had them taken out the same day, so that the anchor can be used again in Phase 3, and had the history of the
+repository rewritten so that no commit holds them: the three commits of the revision (`ebfa8aa`, `ea5b5eb`,
+`dd96ad4`) are one commit now, and the branch was pushed anew. The example is the plot sheet and the measurements of
+VMWBC-2 instead (`example_plot_sheet.jpg`, a copy of
+`cache/dossiers/kepler-5/anchors-k5b/0f5b80c54dd3/VMWBC-2.jpg`): 15.194 d, 311 ± 15 ppm, on a star of the 40-star
+development sample that is neither anchor's star and is in no Phase 1 group and no Phase 2 batch.
+
+The German translation in `de/` was removed the same day on the owner's word; it had not followed the revision.

@@ -3,6 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+\usepackage[a4paper,left=1.9cm,right=1.9cm,top=2.2cm,bottom=2.5cm,columnsep=0.75cm]{geometry}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -12,11 +13,26 @@
 \usepackage{amssymb}
 \usepackage{siunitx}
 \usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-\captionsetup{hypcap=false}
+\captionsetup{hypcap=false,font=small,labelfont=bf}
 
-\title{\textbf{How Much AI Review to Buy for a Transit-Search Shortlist}\\
-\large A preregistered three-arm comparison on eight sealed Kepler batches (transitsieve Phase 2, kepler-5)}
+% No widows, no orphans, no page break after a hyphenated line.
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=10000
+\predisplaypenalty=10000
+
+\definecolor{armA}{HTML}{257DE0}
+\definecolor{armB}{HTML}{F47230}
+\definecolor{armC}{HTML}{00B894}
+\newcommand{\file}[1]{\nolinkurl{#1}}
+
+\title{\textbf{How Much AI Review to Buy for a Transit-Search Shortlist}\\[0.3em]
+\large A preregistered three-arm comparison on eight sealed batches of Kepler signals\\
+(transitsieve Phase 2, method version kepler-5)}
 \author{Jeamy Lee$^{1}$ \\ \small $^{1}$Independent Researcher / transitsieve and phi-spaces projects}
 \date{December 18, 2026}
 
@@ -30,22 +46,23 @@
 \small
 \textbf{Abstract}\par
 \vspace{0.35em}
-A transit search produces far more periodic signals than a person can inspect. We ask whether ranking them with a
-language model, alone or at a table of three models, puts more reference positives (known and injected transits) into the first 20 a reviewer reads than
-the search's own detection statistic does. Three arms ranked the same eight blinded batches of Kepler signals
-(1,129 signals in all), drawn by star from a split of the sample whose labels no arm, prompt or rule had been chosen
-on: arm A by the signal detection efficiency (SDE) of the box least-squares periodogram, arm B by one model
-(Claude Opus 5.5) reading pseudonymous dossiers with plot sheets, and arm C by arm B's order with ranks 11 to 30
-reranked by a table of three models (Gemini 4 Neon, GPT-6.2 Sol, Claude Opus 5.5) on the FORUM platform. The measure,
-the tests, the gates and the budget were preregistered on 17 December 2026; the labels were opened once, after all
-24 rankings were frozen. Of 228 reference positives (signals matching an injected INJ1 train or a catalogue train on a confirmed star), arm
-A placed 70 in its eight top-20 lists, arm B 90 and arm C 100. B passed every gate against A (net gain 20, exact
-McNemar $p = 0.0014$, batch permutation $p = 0.0078$); C did not pass against B (net gain 10, McNemar $p = 0.12$).
-The preregistered outcome is to adopt arm B. Four deviations from the protocol, all concerning how arm C's table
-reached or was checked for a result, were decided during the run after arm C's outcomes but before any label was
-read; without them arm C would have equalled arm B in every batch. The comparison cost 32.91 USD of a 64.27 USD cap.
-These are results of one method version on one mission; they do not establish performance on other data or other
-models.
+A transit search returns far more periodic signals than a person can inspect, so the order in which they are
+inspected decides what is found. We ask whether a language model, alone or at a table of three models, places more
+\emph{reference positives} (injected and catalogued transits) among the first 20 signals a reviewer reads than the
+detection statistic of the search does. Three arms ranked the same eight blinded batches of Kepler signals, 1,129
+signals in all, drawn by star from a part of the sample on whose labels no arm, prompt or rule had been chosen.
+Arm~A orders by the signal detection efficiency (SDE) of the box least-squares search. Arm~B is one model, Claude
+Opus~5.5, that views the pseudonymous plot sheet of every signal. Arm~C is arm~B's order with ranks 11 to 30 reranked
+by a table of three models (Gemini~4 Neon, GPT-6.2 Sol, Claude Opus~5.5) that write, criticise and vote on a ranking
+report on the FORUM platform. The measure, the tests, the gates and the budget were preregistered on 17~December
+2026, and the labels were opened once, after all 24 rankings had been frozen. Of 228 reference positives, arm~A placed
+70 in its eight top-20 lists, arm~B 90 and arm~C 100. B passed every gate against A (net gain 20; exact McNemar test
+$p = 0.0014$; batch permutation test $p = 0.0078$). C did not pass against B (net gain 10; McNemar $p = 0.12$). The
+preregistered outcome is therefore to adopt arm~B. Four deviations from the protocol, all concerning how the table of
+arm~C reaches a result or how that result is checked, were decided during the run, after outcomes of arm~C had been
+seen but before any label was read; under the protocol as signed, arm~C would have equalled arm~B in every batch. The
+comparison cost 32.91~USD of a cap of 64.27~USD. The result holds for one method version on one mission and does not
+establish performance on other data or with other models.
 \end{minipage}
 \end{center}
 
@@ -55,73 +72,230 @@ multi-model deliberation; preregistration; McNemar test; permutation test
 \vspace{1.0em}
 ]
 
+%% ---------------------------------------------------------------------------------------------------------------
 \section{Introduction}
 
-A periodogram search over thousands of light curves returns a list of periodic dips: transits of planets, eclipsing
-binaries, stellar variability, instrumental systematics. Someone has to look at them. The order in which they are
-looked at decides what is found when the time to look runs out. The search's own statistic is the cheapest order and
-the default one. Language models that read plots can rank too, at a price, and several models discussing a ranking
-cost more again.
+A planet that crosses the disc of its star dims the star by a small fraction for a few hours, once per orbit. A
+transit search looks for such periodic dips in the brightness record (the light curve) of many thousands of stars.
+What it returns is a list of periodic signals of very mixed origin: transits of planets, eclipsing binary stars,
+variability of the star itself, and artefacts of the instrument. Someone has to look at them, and the time for
+looking is limited. The order in which the signals are presented therefore decides what a reviewer finds before the
+time runs out.
 
-The transitsieve pilot asks a narrow question: \emph{how much AI review is worth buying} for a fixed review capacity
-of 20 signals per batch. It compares three arms on identical inputs:
+The cheapest order is the one the search provides anyway: its own detection statistic. Language models that can read
+plots offer a second kind of order, at a price per signal. Several models that discuss a ranking among themselves
+offer a third, at a higher price. The pilot of the transitsieve project asks a deliberately narrow question:
+\emph{how much AI review is worth buying} when a reviewer can inspect 20 signals per batch? To answer it, three
+arms rank identical inputs (Figure~\ref{fig:design}).
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=4pt, minimum height=1.35cm,
+              text width=3.9cm},
+  arm/.style={box, line width=1pt},
+  flow/.style={-{Stealth[length=5pt]}, draw=black!65, line width=0.6pt},
+  note/.style={font=\footnotesize, text=black!70, align=left}]
+\node[box, text width=2.7cm] (batch) at (0,0) {\textbf{Batch}\\about 141 signals,\\pseudonymous dossiers};
+\node[arm, draw=armA] (a) at (4.7,2.3) {\textbf{Arm A}\\order by SDE,\\then by SNR};
+\node[arm, draw=armB] (b) at (4.7,0) {\textbf{Arm B}\\one model, groups of 20 with 2 anchors, then a merge of the top 40};
+\node[arm, draw=armC] (table) at (4.7,-2.5) {\textbf{FORUM table}\\three models rerank\\ranks 11--30 in two rounds};
+\node[box, text width=2.9cm] (check) at (9.6,-2.5) {\textbf{Check}\\report verified\\against the dossiers};
+\node[arm, draw=armC, text width=2.9cm] (c) at (13.9,-2.5) {\textbf{Arm C}\\B's order with the\\band reranked};
+\node[box, text width=2.9cm] (top) at (13.9,0) {\textbf{Top 20}\\of each arm,\\frozen with a digest};
+\node[box, text width=2.9cm] (eval) at (13.9,2.3) {\textbf{Evaluator}\\sealed labels,\\opened once};
+\draw[flow] (batch.east) -- ++(0.5,0) |- (a.west);
+\draw[flow] (batch.east) -- (b.west);
+\draw[flow] (b.south) -- node[note, right=2pt] {ranks 11--30} (table.north);
+\draw[flow] (table) -- (check);
+\draw[flow] (check) -- node[note, above] {passes} (c);
+\draw[flow] (c) -- (top);
+\draw[flow] (b.east) -- (top.west);
+\draw[flow] (a.east) -- ++(4.0,0) |- ([yshift=0.3cm]top.west);
+\draw[flow] (top) -- (eval);
+\draw[flow, dashed] (check.north) -- node[note, right=2pt, pos=0.45] {fails: B's order is used,\\counted as a failure of arm C} (9.6,-0.03);
+\end{tikzpicture}
+\caption{The design of the comparison. Every batch is ranked three times from the same pseudonymous material. Arm~C
+differs from arm~B only in the band of ranks 11 to 30, which straddles the review capacity of 20. The evaluator, which
+alone holds the labels, counts the reference positives in each arm's first 20.}
+\label{fig:design}
+\end{figure*}
+
 \begin{itemize}
-\item \textbf{Arm A}, the numerical order (no model);
-\item \textbf{Arm B}, one model ranking every signal in bounded single calls;
-\item \textbf{Arm C}, arm B's ranking with the band around the cutoff (ranks 11 to 30) reranked by a table of three
-models that discuss, revise and vote.
+\item \textbf{Arm~A} is the numerical order of the search, with no model involved.
+\item \textbf{Arm~B} is one model that scores every signal in a small number of bounded, independent calls.
+\item \textbf{Arm~C} is arm~B's ranking in which only the band around the cutoff, ranks 11 to 30, is reranked by a
+table of three models that write a report together, object to each other's sections, revise them and vote.
 \end{itemize}
-The comparison is a fixed sequence: B must beat A before C is tested against B. This paper documents the
-preregistration, the execution with its deviations, the result, and where each of them is recorded.
+The comparison is a fixed sequence. B has to beat A before C is tested against B, so that a more expensive arm is
+adopted only if the cheaper one below it has already earned its place.
 
-\section{Pipeline and Phase 1 calibration}
+This paper documents the preregistration, the execution with every departure from the signed text, the result, and
+where each of them is recorded. A glossary of the terms used is in Appendix~\ref{sec:glossary}.
 
-\textbf{The search.} Method version \texttt{kepler-5} (\texttt{config/method-kepler-5.toml}, SHA-256
-\texttt{ec929fbd\ldots}) reads Kepler long-cadence PDCSAP flux of quarters 1 to 17, detrends it, removes periodic
-variability shorter than half the detrending window where a per-quarter sinusoid fits better than a box, and runs a
-box least-squares search. A peak's SDE is computed from the power spectrum normalised by its running median and MAD;
-the detection threshold is SDE 9.5. Found periods are masked and the search repeated, so a star can carry several
-signals.
 
-\textbf{The sample.} Phase 1 drew 5,000 Kepler stars, one curve a star, and split them by star into threshold,
-development, sealed and reserve groups. Strata of the sample carry three injection cohorts (INJ1 to INJ3) and inverted
-and scrambled control curves.
-A separate evaluator holds the labels (injected trains, the DR25 KOI catalogue with dispositions) and matches signals
-to trains strictly (evaluator digest \texttt{3b2e054370fe}).
+%% ---------------------------------------------------------------------------------------------------------------
+\section{The search and its material}
+\label{sec:pipeline}
 
-\textbf{Phase 1 exit.} The sealed split was opened once, on 15 December 2026, under its own preregistration: kepler-5
-recovered 152 of 169 eligible INJ1 trains strictly (89.9\,\%, Clopper--Pearson 95\,\% interval 84.4--94.0\,\%), above
-the 80\,\% target (\nolinkurl{results/phase1-sealed-kepler-5.md}). From that opening on, the evaluator knows the sealed
-labels; no arm, prompt, anchor or band rule of Phase 2 was chosen on them.
+\subsection{The search}
 
-\textbf{Dossiers.} For every signal the pipeline renders a pseudonymous dossier: a plot sheet (the light curve before and after
-detrending, the folded transit, odd and even transits, the fold at the secondary phase, the depth of each single
-transit) and the numbers behind it. Pseudonyms are drawn anew per batch,
-so no identifier links a dossier to a star, a catalogue entry or another batch.
+The signals come from method version \texttt{kepler-5} of the transitsieve pipeline
+(\file{config/method-kepler-5.toml}, SHA-256 \texttt{ec929fbd\ldots}). A method version is a frozen set of
+parameters; changing any value makes a new version. The search proceeds in four steps.
 
-\section{Phase 2 design}
+\emph{Reading.} It reads the long-cadence light curve of a star from the Kepler mission (one brightness value every
+29.4 minutes, quarters 1 to 17, the PDCSAP flux), drops cadences with bad quality flags, normalises each quarter by
+its median and clips upward outliers.
 
-The preregistration (\nolinkurl{preregistrations/phase2/2026-12-17.md}) was reviewed in FORUM before freeze
-(\nolinkurl{reviews/2026-12-17-phase2/}) and signed on 17 December 2026 at 21:07 UTC. The \texttt{Preregistration}
-record written at the signing holds the SHA-256 of the signed text (\texttt{f30956c3\ldots}), and the draw is refused
-without it. The signing commit (\texttt{59a6e2b}) held only the file's rename; the signed text itself was committed
-unchanged at 22:50 UTC, after the draw at 21:15, its hash still matching the record (\texttt{phase2/log.md}, ``Correction:
-the signed text committed late'').
+\emph{Detrending.} Slow variations of the star and the instrument are removed with a robust sliding filter (a
+biweight filter whose window is three times the longest transit duration expected for the star, and at least two
+days). Periodic stellar variability faster than half that window, which the filter cannot follow, is removed where a
+sinusoid fitted per quarter describes it better than a box-shaped dip.
 
-\subsection{Batches}
+\emph{Searching.} A box least-squares (BLS) search fits a periodic box-shaped dip at every trial period between 0.5
+and 100 days. Its result is a spectrum of fit quality against period. The \emph{signal detection efficiency} (SDE) of
+a peak says how far it stands above its surroundings: the spectrum's running median is subtracted and the remainder
+is divided by its running scatter (the median absolute deviation, scaled to a standard deviation). A peak with SDE of
+at least 9.5 is a signal. This threshold was set on a separate part of the sample before the sealed part was
+touched.
 
-Eight batches were drawn by star, without replacement, from the sealed split (1,171 signals on 554 stars) with a named
-stream of the master seed, each stopping once it held at least 140 signals. A star's signals and variants stay in one
-batch. The 42 signals left over form an unused spare; a failed batch would have been replaced from the reserve split.
-No batch failed.
+\emph{Repeating.} The transits of a found signal are masked and the search is repeated, up to five signals per light
+curve. Peaks at simple multiples of a found period are recorded as its aliases instead of as new signals.
+
+For every signal the pipeline measures, among other quantities, the depth, the duration, the signal-to-noise ratio
+(SNR) of the depth, the depths of odd and even transits separately, and the depth half a period later. A difference
+between odd and even transits, or a second dip half a period later, points to an eclipsing binary.
+
+\subsection{The sample and its labels}
+
+Phase~1 of the pilot drew 5,000 Kepler stars with one light curve each, in strata fixed before any data were
+downloaded (\file{config/sample-phase1.toml}). The strata that matter here are:
+\begin{itemize}
+\item \textbf{INJ1} (25\,\%): light curves into which the Kepler project injected a simulated planet transit on the
+target star. Period, epoch and depth of the injection are known exactly, and no public catalogue lists these
+transits as planets.
+\item \textbf{Confirmed} (5\,\%): stars that host confirmed Kepler planets, with their catalogue entries.
+\item \textbf{INJ2} and \textbf{INJ3} (5\,\% and 10\,\%): injected events that are \emph{not} planets on the target,
+namely off-target events and eclipsing binaries.
+\item \textbf{Field} (30\,\%): ordinary stars without a catalogued planet candidate or eclipsing binary.
+\item \textbf{Controls} (15\,\%): inverted and scrambled light curves, used in Phase~1 only.
+\end{itemize}
+The stars were split by star into four groups: \emph{threshold} (used to set the SDE threshold), \emph{development}
+(used to build and try everything else), \emph{sealed}, and a \emph{reserve} that was never downloaded.
+
+A separate program, the \emph{evaluator}, holds the labels: the injected event trains and the Kepler DR25 catalogue of
+objects of interest (KOI) with its dispositions. The assignment of stars to strata and groups, the labels and every
+per-star result are kept in a \emph{sealed ledger} that the search, the arms and the models cannot read. The
+evaluator matches a signal to a labelled train \emph{strictly}: every transit midpoint of the train within the
+observed span must be predicted by the signal to within half the train's duration. A signal at half or twice the true
+period is an alias and never a strict match.
+
+\subsection{The Phase 1 result}
+
+The sealed group was opened for the first time on 15~December 2026 under a preregistration of its own. kepler-5
+recovered 152 of 169 eligible INJ1 trains strictly, that is 89.9\,\% (Clopper--Pearson 95\,\% interval
+84.4--94.0\,\%), above the target of 80\,\% (\file{results/phase1-sealed-kepler-5.md}). A train is eligible when
+it has at least three observed transits and an expected SNR of at least 10. Since that opening the evaluator knows
+the labels of the sealed group. The arms do not: no arm, prompt, anchor or band rule of Phase~2 was chosen on them.
+
+\subsection{Dossiers, plot sheets and blinding}
+
+For each signal the pipeline writes a \emph{dossier} under a pseudonym of five letters and a number. A dossier has
+two parts.
+
+The \emph{plot sheet} is one picture with seven panels. Two wide panels show the whole light curve, first before
+detrending with the fitted trend, then detrended with the transits of this signal marked in red. Three panels show
+the light curve folded on the period of the signal: all transits together with the fitted box, then the odd and the
+even transits separately. One panel shows the fold half a period later, where an eclipsing binary would show a
+second dip. The last panel shows the depth of every single transit with its error, so that a signal carried by a few
+outlying events can be told from one that repeats evenly. Figure~\ref{fig:sheet} shows such a sheet.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{example_plot_sheet.jpg}
+\caption{A plot sheet as the models see it. Top row: the light curve before detrending with the fitted trend, and
+the depth of every single transit. Middle row: the detrended light curve with this signal's transits in red, and the
+light curve folded half a period later, where an eclipsing binary would show a second dip. Bottom row: all transits
+folded on the period, then odd and even transits separately. The example is a signal of 15.2 days and about 310~ppm
+on a star of the 40-star development sample, outside every group of the Phase~1 sample and outside the Phase~2
+batches; it is not one of the anchors of arm~B.}
+\label{fig:sheet}
+\end{figure*}
+
+The \emph{dossier text} is a short table of measurements: period, duration, depth with its error, the SNR of the
+depth, the SDE, the number of transits with data, the depths of odd and even transits and their difference in units
+of its error, the depth half a period later, the share of the flux in the aperture that comes from the target, the
+shift of the centroid during transit, and the median depth of the single transits. It also lists the other signals
+found in the same light curve with their period ratios, and a summary of the data cuts. Table~\ref{tab:dossier}
+gives the measurements for the signal of Figure~\ref{fig:sheet}.
 
 \begin{table}[t]
 \centering
 \small
-\caption{The eight batches and their reference positives. ``Unclassified'' are signals on KOI-free field stars that no
-label explains.}
+\caption{Measurements in a dossier text (excerpt), for the signal of Figure~\ref{fig:sheet}.}
+\label{tab:dossier}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Measurement & Value \\
+\midrule
+Period & 15.194 d \\
+Duration & 2.80 h \\
+Depth & $311 \pm 15$ ppm \\
+Signal-to-noise of the depth & 20.8 \\
+Detection strength (SDE) & 38.3 \\
+Transits with data & 87 \\
+Odd transits' depth & $286 \pm 22$ ppm \\
+Even transits' depth & $334 \pm 21$ ppm \\
+Odd minus even & 1.6 $\sigma$ \\
+Depth half a period later & $-7 \pm 15$ ppm \\
+Share of aperture flux from the target & 1.000 \\
+Centroid shift in transit & 0.97 mas, 4.4 $\sigma$ \\
+Median depth of single transits & 308 ppm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The dossier carries nothing that could identify the star: no coordinate, no catalogue number, no mission name, no
+absolute time. Period, duration and depth remain, because they are the evidence under review. Pseudonyms are drawn
+anew for every batch, so that no identifier links a dossier to a star, to a catalogue entry or to another batch. A
+planet on a confirmed star could still be recognised by a model from its period and depth alone. The INJ1 injections
+cannot, since they exist in no catalogue, which is why the results are also reported for INJ1 alone.
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section{Design of the comparison}
+\label{sec:design}
+
+\subsection{Preregistration}
+
+Everything in this section was fixed in a preregistration (\file{preregistrations/phase2/2026-12-17.md}) before
+any batch was drawn. The text and the code were reviewed by a table of models in FORUM before the freeze
+(\file{reviews/2026-12-17-phase2/}), and the text was signed on 17~December 2026 at 21:07 UTC. At the signing, the
+SHA-256 of the signed text (\texttt{f30956c3\ldots}) was written into a \texttt{Preregistration} record. The program
+that draws the batches refuses to run without that record.
+
+One slip of record keeping is to be reported here. The commit made at the signing (\texttt{59a6e2b}) contained only
+the renaming of the draft file. The signed text itself was committed at 22:50 UTC, after the draw at 21:15. It was
+unchanged: its hash still matched the record written at the signing (\file{phase2/log.md}, section ``Correction: the
+signed text committed late'').
+
+\subsection{Batches}
+
+The eight batches come from the sealed group, which holds 1,171 signals on 554 stars (controls excluded). Batches
+were drawn by star, without replacement, from a named random stream of the sample's master seed. Each batch was
+closed as soon as it held at least 140 signals. All signals of a star stay in one batch, so that no star appears in
+two batches and the batches can be treated as exchangeable units in the permutation test. The 42 signals left over
+form a spare that was not used. A failed batch would have been replaced from the reserve group; no batch failed.
+Table~\ref{tab:batches} lists the batches.
+
+\begin{table}[t]
+\centering
+\small
+\caption{The eight batches. ``Positives'' are reference positives, of which ``INJ1'' are injected planets.
+``Unclass.''\ are signals on field stars that no label explains (Section~\ref{sec:measure}).}
 \label{tab:batches}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
 Batch & Stars & Signals & Positives & INJ1 & Unclass. \\
 \midrule
@@ -139,285 +313,553 @@ Total & 534 & 1,129 & 228 & 152 & 296 \\
 \end{tabular}
 \end{table}
 
-\subsection{Arms}
+\subsection{The three arms}
 
-\textbf{Arm A} orders by SDE descending, then SNR descending (missing last), then pseudonym.
+\textbf{Arm~A} sorts the signals of a batch by SDE, highest first. Ties are broken by the SNR of the depth and then
+by pseudonym. It costs nothing beyond the search.
 
-\textbf{Arm B} uses one model, Claude Opus 5.5, through FORUM's single model calls over MCP: groups of 20 dossiers plus
-two fixed anchors (one strong, one weak signal rendered from stars outside every split), then one merge pass over the
-top 40. No call carries history. The run file \texttt{config/arm-b-p2.toml} (SHA-256 \texttt{a8b79391\ldots}) is
-frozen. The model was chosen on development data (198 signals): Opus had no unusable answer and placed the most
-reference positives in ranks 21 to 40, though none of the three Claude models beat arm A in the top 20 there.
-
-\textbf{Arm C} keeps arm B's ranks 1 to 10 and 31 onward and sends ranks 11 to 30 to a FORUM room: three models
-(Gemini 4 Neon, GPT-6.2 Sol, Claude Opus 5.5) in view mode read the twenty dossiers, write a ranking report section
-by section, object, revise, and vote in two rounds. A report is verified by \texttt{batch/verify.py} against the frozen
-dossiers (every pseudonym exactly once, every cited value present in a dossier the sentence refers to); a report that
-fails, or no report, falls back to arm B's order and counts as a failure.
-
-\subsection{Measure and decision}
-
-A \emph{reference positive} is a signal that strictly matches an INJ1 train or a catalogue train on a star of the
-confirmed stratum. The measure is \emph{review yield at 20}: reference positives among an arm's first 20 per batch,
-summed over the eight batches. Unclassified signals are left out of the decision and reported as bounds.
-
-The decision is fixed-sequence gatekeeping at one-sided $\alpha = 0.05$
-(\nolinkurl{src/transitsieve/phase2/decide.py}). A challenger passes against an incumbent when all four gates hold:
+\textbf{Arm~B} uses one model, Claude Opus~5.5, called through the single model calls of the FORUM platform. The
+model sees the plot sheets only, not the dossier texts. The procedure has three steps.
 \begin{enumerate}
-\item the exact one-sided McNemar test on the pooled discordant positives ($b$: in the challenger's top 20 only;
-$c$: in the incumbent's only) gives $p < 0.05$;
-\item the exact $2^8$ batch-swap permutation test on the eight paired differences $d_i$ gives $p < 0.05$;
-\item the net gain $\sum_i d_i = b - c$ is at least 8;
-\item no batch has $d_i \le -3$.
+\item \emph{Groups.} The batch is shuffled with a seeded stream and cut into groups of at most 20 signals. Each group
+is sent in one call together with two fixed \emph{anchors}: one clear planet transit and one clear false positive,
+both from stars outside the Phase~1 sample and named as such in the prompt. The model gives every signal a priority
+score from 0 to 100.
+\item \emph{Calibration.} Different calls use the scale differently. A signal's calibrated score is its score
+relative to the two anchors of its own group, $(s - s_\text{low}) / (s_\text{high} - s_\text{low})$, which makes the
+groups comparable.
+\item \emph{Merge.} The 40 signals with the highest calibrated scores are sent once more in a single call, and the
+model returns their order. Ranks 1 to 40 come from this one ordering; the remaining signals follow by calibrated
+score.
 \end{enumerate}
-B is tested against A; C against B only if B passed (otherwise C is reported diagnostically). The outcome is one of
-keep A, adopt B, adopt C.
+No call carries the history of another. The run file \file{config/arm-b-p2.toml} (SHA-256
+\texttt{a8b79391\ldots}), the prompt, the anchors and the group and merge sizes were frozen with the
+preregistration. The model was chosen on 198 signals of the development group: among three candidate models, Opus gave
+no unusable answer and placed the most reference positives in ranks 21 to 40. None of the three models beat arm~A in
+the top 20 on those development signals, a point to which Section~\ref{sec:discussion} returns.
 
-\subsection{Power and budget}
+\textbf{Arm~C} keeps arm~B's ranks 1 to 10 and 31 onward and replaces only the order of ranks 11 to 30. These twenty
+signals are sent to a room of the FORUM platform, where a \emph{table} of three models (Gemini~4 Neon, GPT-6.2 Sol and
+Claude Opus~5.5) writes a ranking report. Each model can read the twenty dossier texts and asks for the plot sheets
+it wants to inspect. The report has three sections (Ranking, Evidence, Next observations). The sections are drafted
+by different models in parallel. Then follow two rounds in which every model reads the whole report, raises
+objections against named sections, and casts a ballot; sections with objections are revised by a model that did not
+raise them. A version of the report is accepted when a majority of the table approves it.
 
-The power analysis (\texttt{scripts/power\_phase2.py}, 2,000 simulations, open splits only: 4,723 signals, 869
-reference positives, density 18.4\,\%) simulated arm A exactly and arm B as A with a probability \emph{gain} that a
-positive outside A's top 20 enters it and a probability \emph{loss} that one inside leaves. At loss 5\,\% the gates
-reach 80\,\% power at a mean net gain of about 13 positives over eight batches. With gain 0, no simulation passed.
+A report is then \emph{verified} by a program (\file{src/transitsieve/batch/verify.py}) against the frozen
+dossiers: the ranking must list every signal of the band exactly once; the report must name no mission, catalogue or
+identifier; and every measurement it cites with a unit must be a value that stands in the dossier of a signal the
+sentence refers to. A report that fails this check, or a table that produces no report, makes the batch fall back to
+arm~B's order, which is counted as a failure of arm~C.
 
-The cap was raised from the pilot plan's EUR 40 to EUR 60 (64.27 USD at the ECB rate of 17 December, 1.0711 USD
-per EUR), checked before every paid run (\nolinkurl{src/transitsieve/phase2/budget.py}).
+\subsection{Reference positives and measure}
+\label{sec:measure}
 
+A \emph{reference positive} is a signal that strictly matches either an injected INJ1 train or a catalogue train on
+a star of the confirmed stratum. These are the signals a reviewer should see. The measure is the \emph{review yield
+at 20}: the number of reference positives among the first 20 signals of an arm's ranking of a batch, summed over the
+eight batches.
+
+Every other labelled signal counts as not positive, whatever it is, for instance an off-target event, an injected
+eclipsing binary or an alias at half the true period. One class of signals has no label at all: signals on field
+stars without any catalogued object, which no reference train explains. These \emph{unclassified} signals may be
+artefacts, stellar variability or, in principle, real transits that no catalogue lists. They are left out of the
+decision and enter two bounds, one that counts them as not positive (the primary analysis) and one that counts every
+one of them as positive.
+
+\subsection{Decision rule}
+
+For a pair of arms, call the cheaper one the incumbent and the other the challenger. Each reference positive is in
+the top 20 of both, of neither, or of exactly one of them. Only the last kind, the \emph{discordant} positives, tells
+the arms apart. Let $b$ be the number of positives that only the challenger places in a top 20, $c$ the number that
+only the incumbent places there, and $d_i = b_i - c_i$ the difference in batch $i$. The challenger passes when all
+four \emph{gates} hold.
+\begin{enumerate}
+\item \emph{McNemar test.} If the arms were equally good, each discordant positive would fall to either side with
+probability $\tfrac12$. The exact one-sided test gives
+\[
+p = \sum_{k=b}^{b+c} \binom{b+c}{k}\, 2^{-(b+c)} ,
+\]
+and the gate requires $p < 0.05$.
+\item \emph{Permutation test.} Within a batch the signals compete for the same 20 places and are not independent,
+which the McNemar test ignores. The second test therefore treats the batch as the unit. Under the null hypothesis
+the labels ``challenger'' and ``incumbent'' can be swapped in any batch, which flips the sign of $d_i$. The $p$-value
+is the share of the $2^8 = 256$ sign patterns whose sum is at least the observed $\sum_i d_i$. The gate again
+requires $p < 0.05$.
+\item \emph{Minimum gain.} The net gain $\sum_i d_i = b - c$ must be at least 8 reference positives, one per batch
+on average.
+\item \emph{No bad batch.} No batch may have $d_i \le -3$.
+\end{enumerate}
+The tests run as a fixed sequence at a one-sided level of $\alpha = 0.05$
+(\file{src/transitsieve/phase2/decide.py}). First B is tested against A. Only if B passes is C tested against B,
+with the same gates. Because each test is run only when the one before it has passed, the sequence needs no
+correction for multiple testing. The outcome is exactly one of three: \emph{keep A}, \emph{adopt B} or
+\emph{adopt C}. If B fails, C is still scored but only reported. Anything short of a pass is reported as no measured
+difference.
+
+\subsection{Power analysis}
+
+How large a true advantage would this rule detect? The preregistered simulation
+(\file{scripts/power_phase2.py}; 2,000 runs) used only the open groups of the sample (4,723 signals with 869
+reference positives, a density of 18.4\,\%). It drew eight batches of 146 signals, ranked them exactly as arm~A does,
+and built a hypothetical arm~B from A with two parameters: each positive outside A's top 20 enters B's top 20 with
+probability \emph{gain}, and each positive inside leaves it with probability \emph{loss}. An average batch held 27.0
+positives, of which arm~A placed 8.3 in its top 20.
+
+Figure~\ref{fig:power} shows the result. With no true gain, not one of the 2,000 simulations passed. With a loss of
+5\,\%, the rule reaches 80\,\% power at a mean net gain of about 13 positives over the eight batches. A true gain
+close to the gate of 8 passes in fewer than half of the cases, so that a small advantage is likely to be reported as
+no measured difference.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{phase2_power_analysis.png}
+\caption{The preregistered power analysis: probability that a challenger passes all four gates, against its mean net
+gain in the simulation, for three values of the loss. The triangles mark the net gains later observed; they are
+shown for orientation and were not part of the analysis.}
+\label{fig:power}
+\end{figure}
+
+\subsection{Budget}
+
+The cap for the whole comparison was set at 60~EUR, raised from the 40~EUR of the pilot plan because the measured
+cost of the two model arms would not have fitted. The rate was frozen at the reference rate of the European Central
+Bank on the day the first batch started (1.0711 USD per EUR), which makes the cap 64.27~USD. Before every paid run a
+program (\file{src/transitsieve/phase2/budget.py}) adds what has been spent, what running jobs may still cost and
+what the new run may cost at most, and refuses the run if the sum would exceed the cap. Each run of arm~B was limited
+to 4~USD and each table of arm~C to 5~USD.
+
+%% ---------------------------------------------------------------------------------------------------------------
 \section{Execution}
+\label{sec:execution}
 
-All batches ran on 17 and 18 December 2026. Every step is listed with its UTC time and record in
-\texttt{phase2/log.md}; each FORUM room was exported after its run into \texttt{phase2/p2-$n$/record/} (talk, outcome,
-plan versions, objections and ballots, scripts, with hand-written notes).
-
-\subsection{Deviations}
-
-Four deviations from the preregistered procedure were decided by the owner during the run. All four concern how arm
-C's table reaches a result or how its report is checked; none touches the arms' inputs, prompts, anchors, models, band,
-measure or gates. All were decided after arm C outcomes of earlier batches were seen and before any label of a Phase 2
-batch was read. A fifth departure is one of record keeping, not of procedure: the preregistration was to be committed
-before the first batch was drawn, and its signed text was committed after the draw, unchanged and matching the hash
-recorded before it (Section~3).
-
-\begin{enumerate}
-\item \textbf{Ballot quotes} (FORUM, phi-spaces \texttt{0090d48}, 18 Dec 06:37 UTC, from p2-2): a ballot's quote of the
-document spanning several lines is read whole, and approximate quotes no longer void an approval. Reason: in p2-1 a
-model's approval was voided by a multi-line quote, a slip of form.
-\item \textbf{Newest version without a majority} (transitsieve \texttt{d7477d1}, from p2-1, p2-1 revised): when a table
-ends without a majority, its newest version is verified like a result and, if it passes, is arm C's report. Reason:
-the table's authorship rule (item 3) could rarely be met, so the earlier rule measured agreement, not whether a
-ranking holds up against the dossiers.
-\item \textbf{Authors' approval} (FORUM, phi-spaces \texttt{7af53a7}, 08:24 UTC, from p2-5): each changed section needs an
-approver who did not write it, in every round (before, from the second round on, one approver who had written no
-changed section). p2-1 to p2-4 ran under the old rule, p2-5 to p2-8 under the new, as a comparison.
-\item \textbf{Scope of the check} (transitsieve \texttt{fcaa1d8}, 09:09 UTC, from p2-5, p2-5 revised): a sentence's
-cited values are checked against the dossiers of the members it names, of its heading and of its top-level list item.
-Reason: p2-5's report failed on a correct comparison of two signals in one list item, which the earlier check held to the one member it
-named. Values in none of these
-dossiers still fail.
-\end{enumerate}
-
-Under the rules as preregistered, every batch's arm C would have fallen back to arm B's order: p2-1 to p2-4 and p2-7
-ended without a majority, p2-6 and p2-8 reached one only under deviation~3, and p2-5's report failed the earlier check.
-``C against B as preregistered'' is therefore $C \equiv B$, no difference by construction. We report the result with the
-deviations and state this reading beside it.
-
-\subsection{Arm C outcomes and costs}
-
-Table~\ref{tab:costs} lists each batch's costs and how arm C's report was obtained. No table ran more than the two
-rounds of review; FORUM counts the closing ballot after them as round 3, and ``closing ballot'' below means that one.
-Where the owner accepted the newest version (p2-1 and p2-2 afterwards at the owner's request, through the owner's connector; from p2-3 on by the batch in
-the owner's name), the
-acceptance closes the FORUM run and changes nothing of what is measured. No batch fell back to arm B's
-order. A revision (\texttt{BatchRevision}) costs no model call: for p2-1 it read the table's version 10 again from FORUM and
-checked it on the frozen inputs, for p2-5 it checked the kept report again; every
-arm C ranking was rebuilt by replay before the opening.
+All eight batches ran on 17 and 18~December 2026. Table~\ref{tab:timeline} gives the main events. Every step is
+listed with its time, its command and the record it wrote in the run log \file{phase2/log.md}. Each FORUM room was
+exported after its run into \file{phase2/p2-<n>/record/}, with the full discussion, every version of the report,
+all objections and ballots, and hand-written notes on what happened.
 
 \begin{table}[t]
 \centering
 \small
-\caption{Costs per batch (USD; arm B transitsieve's ledger, arm C FORUM's run costs) and the arm C report used.}
-\label{tab:costs}
-\begin{tabularx}{\columnwidth}{lrrX}
+\caption{Timeline of Phase 2 (UTC).}
+\label{tab:timeline}
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
 \toprule
-Batch & Arm B & Arm C & Arm C report \\
+Time & Event \\
 \midrule
-p2-1 & 1.700 & 2.347 & newest v10, owner; dev.\ 2 revision \\
-p2-2 & 1.663 & 2.547 & newest v10, owner \\
-p2-3 & 1.692 & 2.180 & newest v9, owner \\
-p2-4 & 1.664 & 2.891 & newest v8, owner \\
-p2-5 & 1.699 & 1.452 & table, v4 round 1; dev.\ 4 revision \\
-p2-6 & 1.663 & 2.178 & table, v9 closing ballot \\
-p2-7 & 1.708 & 2.557 & newest v10, owner \\
-p2-8 & 1.690 & 3.282 & table, v10 closing ballot \\
-\midrule
-Total & 13.480 & 19.433 & 32.913 of 64.266 \\
+17 Dec 19:13 & Review of text and code before the freeze begins; assent at 20:42 \\
+17 Dec 21:07 & Preregistration signed, hash recorded \\
+17 Dec 21:15 & The eight batches drawn \\
+17 Dec 21:17 & Exchange rate frozen; cap 64.27 USD \\
+17 Dec 21:46 & The table of batch p2-1 starts \\
+17 Dec 22:50 & Signed text committed, unchanged \\
+18 Dec 06:37 & Deviation 1 in effect \\
+18 Dec 06:47 & Deviation 2 in effect; p2-1 revised \\
+18 Dec 08:24 & Deviation 3 in effect \\
+18 Dec 09:09 & Deviation 4 in effect; p2-5 revised \\
+18 Dec 09:58 & All 24 rankings frozen \\
+18 Dec 11:21 & Checks before the opening, no label read \\
+18 Dec 11:22 & Labels opened once; result written \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Freeze and opening}
+\subsection{Arm B in practice}
 
-At 09:58 UTC on 18 December all 24 rankings were frozen; their SHA-256 digests are listed in \texttt{phase2/log.md}.
-The evaluation code (\nolinkurl{src/transitsieve/phase2/evaluate.py}) was committed before the opening and refuses to
-run unless the tracked build is the last commit and every ranking is present, frozen and replays; three untracked
-analysis modules that no tracked file imports lay beside the build and are named with their digests in the result. Its preflight resolved every
-signal through its batch's pseudonyms to a \texttt{Signal} record of the sealed split without reading a label. The
-labels were opened once at 11:22:14 UTC (\texttt{Phase2Opening}, written with the 24 digests before any label was read),
-at commit \texttt{e63ca52}. The result record is \texttt{Phase2Result phase2/e63ca52e2cf6}
-(\nolinkurl{phase2/result/phase2-result.json}).
+Arm~B needed eight or nine calls per batch: seven or eight groups and one merge. A batch took about 320,000 input
+tokens, almost all of them pictures, and fewer than 5,000 output tokens, and cost between 1.66 and 1.71~USD. No
+answer had to be asked for a second time.
 
+\subsection{Arm C in practice}
+
+Each batch had a FORUM room of its own, so that no table saw material of another batch. A table used between 368,000
+and 770,000 tokens and cost between 1.45 and 3.28~USD. The report used for arm~C was the fourth version in one batch
+and the eighth to tenth in the others.
+
+\subsection{Deviations from the signed protocol}
+\label{sec:deviations}
+
+Four deviations from the preregistered procedure were decided by the owner of the project during the run. All four
+concern how the table of arm~C reaches a result or how its report is checked. None touches the inputs of the arms,
+the prompts, the anchors, the models, the band, the measure or the gates. All were decided after outcomes of arm~C
+in earlier batches had been seen, and before any label of a Phase~2 batch was read.
+
+\begin{enumerate}
+\item \textbf{Quotes in ballots} (18~Dec 06:37 UTC, from p2-2; FORUM, phi-spaces commit \texttt{0090d48}). A ballot must
+quote words of the report as evidence for each criterion. FORUM read only the first line of a quote that ran over
+several lines, and discarded the approval when a quote did not match the report exactly. Since the change, a quote is
+read whole, and an inexact quote no longer voids an approval as long as at least one quote stands in the report.
+\emph{Reason:} in p2-1 the approval of one model was discarded because its quote of the ranking block spanned several
+lines. This is a slip of form, not a judgement on the ranking.
+
+\item \textbf{Newest version without a majority} (06:47 UTC, from p2-1, with p2-1 revised; transitsieve commit
+\texttt{d7477d1}). As signed, a table that ended its two rounds without a majority was a failure of arm~C. Since the
+change, the newest version of its report is verified like an accepted one, and if it passes the check it is the
+report of arm~C. \emph{Reason:} the rule described in the next item could rarely be met in the closing round, so that
+the signed rule measured whether three models agree and not whether their ranking holds up against the dossiers.
+
+\item \textbf{Approval by authors} (08:24 UTC, from p2-5; FORUM, phi-spaces commit \texttt{7af53a7}). FORUM does not
+accept a version on the approval of its authors alone. Before the change, from the second round on, at least one
+approving model had to have written none of the sections changed since the last round. Since the change, each
+changed section needs an approving model that did not write that section. \emph{Reason:} at these tables every model
+that objects also revises a section, so that in the closing round all approving models were authors and the old rule
+could not be met. Batches p2-1 to p2-4 ran under the old rule and p2-5 to p2-8 under the new one, as a deliberate
+comparison.
+
+\item \textbf{Scope of the check} (09:09 UTC, from p2-5, with p2-5 revised; transitsieve commit \texttt{fcaa1d8}). The
+check holds every cited measurement to the dossier of a signal the sentence refers to. Before the change these were
+the signals named in the sentence itself or, failing that, the single signal named in its heading. Since the change
+they also include all signals named in the heading and in the list item to which the sentence belongs.
+\emph{Reason:} the report of p2-5 failed on a correct comparison of two signals in one list item, because the check
+held the sentence to only one of the two. A value that stands in none of these dossiers still fails.
+\end{enumerate}
+
+\textbf{What the deviations mean for the result.} Under the rules as signed, arm~C would have fallen back to arm~B's
+order in every batch: p2-1 to p2-4 and p2-7 ended without a majority, p2-6 and p2-8 reached a majority only under
+deviation~3, and the report of p2-5 failed the check as it stood before deviation~4. The comparison ``C against B as
+preregistered'' is therefore $C \equiv B$, no difference by construction. We report the result of arm~C under the
+amended protocol and state this reading beside it wherever arm~C is discussed.
+
+\subsection{How the reports of arm C came about}
+
+Table~\ref{tab:costs} lists, per batch, the cost of both arms and the origin of the report used for arm~C. No table
+ran more than its two rounds of review. FORUM counts the closing ballot after them as ``round~3'', and ``closing
+ballot'' in the table means that one.
+
+In five batches the table ended without a majority, and the newest version was used under deviation~2. Such a
+version is formally accepted in the name of the owner, which closes the run in FORUM and changes nothing that is
+measured. For p2-1 and p2-2 this was done afterwards at the owner's request; from p2-3 on the batch program does it
+itself. In three batches the table itself accepted a version.
+
+Two batches were \emph{revised} after their run, without any model call and without a change to the reports. For
+p2-1 the newest version was read again from FORUM and verified under deviation~2. For p2-5 the report the table had
+accepted was verified again under deviation~4. With these revisions every report passed the check, and no batch fell
+back to arm~B's order.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Cost per batch in USD and the report used for arm~C. Arm~B: transitsieve's ledger of its model calls.
+Arm~C: the run costs FORUM reports.}
+\label{tab:costs}
+\begin{tabularx}{\columnwidth}{@{}lrrX@{}}
+\toprule
+Batch & Arm B & Arm C & Report of arm C \\
+\midrule
+p2-1 & 1.700 & 2.347 & newest version (v10); revised under deviation 2 \\
+p2-2 & 1.663 & 2.547 & newest version (v10) \\
+p2-3 & 1.692 & 2.180 & newest version (v9) \\
+p2-4 & 1.664 & 2.891 & newest version (v8) \\
+p2-5 & 1.699 & 1.452 & accepted by the table in round 1 (v4); revised under deviation 4 \\
+p2-6 & 1.663 & 2.178 & accepted by the table in the closing ballot (v9) \\
+p2-7 & 1.708 & 2.557 & newest version (v10) \\
+p2-8 & 1.690 & 3.282 & accepted by the table in the closing ballot (v10) \\
+\midrule
+Total & 13.480 & 19.433 & together 32.913 of 64.266 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Freeze and opening of the labels}
+
+At 09:58 UTC on 18~December every batch had its three rankings. Each ranking is a record with a SHA-256 digest; the
+24 digests are listed in the run log. Every ranking of arm~C was rebuilt from its frozen inputs by a replay and
+compared with the record.
+
+The evaluation program (\file{src/transitsieve/phase2/evaluate.py}) was written and committed before the opening.
+It refuses to run unless the code it runs is exactly the last commit and all 24 rankings are present, frozen and
+reproduced by the replay. Three analysis modules that are not under version control lay beside the code; no tracked
+file imports them, and the result names them with their digests. Before the opening, the program checked without
+reading a label that every signal of every batch can be traced through the pseudonyms of its batch to a signal of the
+sealed group.
+
+The labels were opened once, at 11:22:14 UTC, at commit \texttt{e63ca52}. The record of the opening, with the 24
+digests, was written before the first label was read. A second opening with other rankings is refused by the
+program. The result is the record \texttt{Phase2Result phase2/e63ca52e2cf6}, published as
+\file{phase2/result/phase2-result.json}. It contains counts only.
+
+%% ---------------------------------------------------------------------------------------------------------------
 \section{Results}
+\label{sec:results}
+
+\subsection{Review yield}
+
+The eight batches hold 1,129 signals. Of these, 228 are reference positives (152 injected INJ1 transits and 76
+catalogue trains on confirmed stars), 296 are unclassified, and the remaining 605 are labelled as not positive. One
+signal in five is thus a reference positive, and an order with no information would place about four of them in a
+top 20.
+
+Arm~A placed 70 reference positives in its eight top-20 lists, arm~B 90 and arm~C 100 (Table~\ref{tab:top20},
+Figure~\ref{fig:top20}). Of the 160 places each arm has, reference positives fill 44\,\% for A, 56\,\% for B and
+63\,\% for C.
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{phase2_top20_by_batch.png}
+\caption{Reference positives among the first 20 signals of each arm, per batch. Below each batch: its reference
+positives among all its signals. Arm~B is at or above arm~A in every batch, and arm~C at or above arm~B.}
+\label{fig:top20}
+\end{figure*}
+
+\subsection{The preregistered tests}
 
 \begin{table}[t]
 \centering
 \small
 \caption{Reference positives in the top 20, summed over the eight batches.}
 \label{tab:top20}
-\begin{tabular}{lrrr}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
- & A & B & C \\
+ & Arm A & Arm B & Arm C \\
 \midrule
-All positives (228) & 70 & 90 & 100 \\
-INJ1 only (152) & 34 & 46 & 49 \\
+Reference positives (228) & 70 & 90 & 100 \\
+\quad INJ1 (152) & 34 & 46 & 49 \\
+\quad catalogue trains (76) & 36 & 44 & 51 \\
+Share of the 160 places & 44\,\% & 56\,\% & 63\,\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Table~\ref{tab:tests} gives the three comparisons and Figure~\ref{fig:diffs} the discordant positives per batch.
+
 \begin{table*}[t]
 \centering
 \small
-\caption{The preregistered tests. $b$, $c$: discordant positives; $d_i$: challenger minus incumbent per batch.}
+\caption{The preregistered tests. $b$: reference positives only the challenger places in a top 20; $c$: those only the
+incumbent places there; $d_i$: their difference per batch. A challenger passes when both $p$-values are below 0.05,
+the net gain is at least 8 and no $d_i$ is $-3$ or lower.}
 \label{tab:tests}
-\begin{tabular}{lrrrlrrl}
+\begin{tabular}{@{}lrrrlrrl@{}}
 \toprule
-Test & $b$ & $c$ & Net & $d_i$ (p2-1 \ldots p2-8) & McNemar $p$ & Perm.\ $p$ & Passed \\
+Comparison & $b$ & $c$ & Net gain & $d_i$ for p2-1 \ldots\ p2-8 & McNemar $p$ & Perm.\ $p$ & Result \\
 \midrule
-B vs A & 31 & 11 & 20 & 2, 5, 0, 2, 3, 1, 3, 4 & 0.0014 & 0.0078 & \textbf{yes} (all gates) \\
-C vs B & 34 & 24 & 10 & 1, 0, 5, 1, 0, 1, 1, 1 & 0.1185 & 0.0156 & no (McNemar) \\
-C vs A (diagnostic) & 43 & 13 & 30 & 3, 5, 5, 3, 3, 2, 4, 5 & $<0.0001$ & 0.0039 & yes \\
+B against A & 31 & 11 & 20 & 2, 5, 0, 2, 3, 1, 3, 4 & 0.0014 & 0.0078 & \textbf{passes} \\
+C against B & 34 & 24 & 10 & 1, 0, 5, 1, 0, 1, 1, 1 & 0.1185 & 0.0156 & fails (McNemar) \\
+C against A (diagnostic) & 43 & 13 & 30 & 3, 5, 5, 3, 3, 2, 4, 5 & $<0.0001$ & 0.0039 & would pass \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.85\textwidth]{phase2_top20_by_batch.png}
-\caption{Reference positives in each arm's top 20, per batch.}
-\label{fig:top20}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.85\textwidth]{phase2_paired_differences.png}
-\caption{Paired differences per batch for the two decision tests. The gate ``no batch at $-3$ or below'' holds in
-both.}
+\includegraphics[width=0.92\textwidth]{phase2_paired_differences.png}
+\caption{Discordant reference positives per batch for the two tests of the sequence. Bars above the axis: positives
+that only the challenger places in its top 20. Bars below: positives that only the incumbent places there. Bold
+numbers: the difference $d_i$. Arm~B gains much and loses little against arm~A. Arm~C exchanges many positives with
+arm~B in both directions.}
 \label{fig:diffs}
 \end{figure*}
 
-The 1,129 signals contain 228 reference positives (152 of them INJ1) and 296 unclassified signals
-(Table~\ref{tab:batches}). Table~\ref{tab:top20} gives the top-20 yields and Table~\ref{tab:tests} the tests;
-Figures~\ref{fig:top20} and~\ref{fig:diffs} show them per batch.
+\textbf{B against A} passes all four gates. Arm~B places 31 positives in a top 20 that arm~A does not, and loses 11
+that arm~A has, a net gain of 20 against a gate of 8. The McNemar test gives $p = 0.0014$. No batch is negative, so
+only two of the 256 sign patterns reach the observed sum (the batch with $d_i = 0$ can take either sign), which gives
+the permutation $p = 2/256 = 0.0078$. The observed net gain lies above the 13 at which the power analysis placed
+80\,\% power.
 
-\textbf{B against A} passes all four gates: net gain 20 (gate 8), McNemar $p = 0.0014$, permutation $p = 0.0078$, no
-batch below zero. The net gain lies above the 13 at which the power analysis put 80\,\% power.
+\textbf{C against B}, tested because B passed, does not pass. Three gates hold: the net gain is 10, no batch is
+negative, and the permutation test gives $p = 4/256 = 0.0156$. The McNemar test does not: $p = 0.1185$.
 
-\textbf{C against B}, tested because B passed, does not pass: the net gain of 10 and the permutation test
-($p = 0.0156$) clear their gates, but the McNemar test does not ($p = 0.1185$). Arm C moved 58 discordant positives
-in or out of the top 20 against B, 34 in and 24 out; half of the net gain comes from one batch (p2-3, $d = 5$).
+The two tests disagree because they ask different questions. The permutation test sees eight batches of which none
+is negative. The McNemar test sees 58 individual positives that moved across the cutoff, 34 into the top 20 and 24
+out of it, a split that chance produces often. Figure~\ref{fig:diffs} shows the contrast with B against A: the
+table of arm~C does move reference positives up, but it moves nearly as many down. Half of its net gain comes from
+one batch (p2-3, $d = 5$).
 
-\textbf{Outcome by the preregistered sequence: adopt arm B.} C against B is reported as no measured difference.
+\textbf{Outcome.} By the preregistered sequence the outcome is \emph{adopt arm~B}. C against B is reported as no
+measured difference.
+
+The comparison of C against A is diagnostic only, since the sequence does not test it. It would pass every gate with
+a net gain of 30.
+
+\subsection{What fills the top 20}
+
+Figure~\ref{fig:composition} shows what each arm puts into its 160 places. Two things stand out. First, both model
+arms gain in both kinds of reference positive, the injected planets and the catalogue trains. Second, arm~A gives 13
+places to unclassified signals, and the model arms give none. The detection statistic ranks some signals on plain
+field stars highly; the models, looking at the plot sheets of the same signals, do not.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{phase2_top20_composition.png}
+\caption{The 160 places in the eight top-20 lists of each arm. Saturated: injected INJ1 planets. Lighter: catalogue
+trains on confirmed stars. Hatched: unclassified signals on field stars. Grey: all other signals.}
+\label{fig:composition}
+\end{figure*}
 
 \subsection{Secondary analyses}
+\label{sec:secondary}
 
-\begin{itemize}
-\item \textbf{INJ1 only.} B against A passes (net 12, McNemar $p = 0.011$, permutation $p = 0.016$); C against B does
-not (net 3).
-\item \textbf{Unclassified counted as positives} (upper bound). B against A does not pass (net 7, below 8; McNemar
-$p = 0.21$): arm A places 13 unclassified signals in its top 20 lists, B and C none. C against A passes (net 17).
-\item \textbf{Unclassified counted as negatives} (lower bound) is the primary analysis above.
-\item \textbf{C against A} (diagnostic) passes all gates with net gain 30.
-\end{itemize}
+The preregistration names two further ways of counting, reported beside the decision (Figure~\ref{fig:sensitivity}).
+
+\emph{INJ1 only.} Restricted to the injected planets, which no model can know from a catalogue, B against A still
+passes every gate (net gain 12; McNemar $p = 0.011$; permutation $p = 0.016$). The advantage of arm~B is therefore
+not explained by a model recognising catalogued planets. C against B shows a net gain of 3 and does not pass.
+
+\emph{Unclassified signals counted as positives.} If every unclassified signal were a real transit, arm~A's count
+would rise from 70 to 83, while B and C would stay at 90 and 100. B against A then fails (net gain 7, below the gate
+of 8; McNemar $p = 0.21$). C against A would still pass (net gain 17). This is the upper bound for arm~A. The primary
+analysis, which counts unclassified signals as not positive, is the lower bound.
+
+The conclusion that B beats A thus rests on the assumption that most of the unclassified signals that arm~A ranks
+highly are not real transits. The data of this study cannot test that assumption.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{phase2_net_gain_sensitivity.png}
+\caption{Net gain of each comparison under the three ways of counting. A filled marker passes all four gates; an open
+one fails at least one.}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Cost}
+
+The comparison cost 32.91~USD, about half of its cap: 13.48~USD for arm~B and 19.43~USD for arm~C
+(Figure~\ref{fig:costs}). Arm~B cost nearly the same in every batch, on average 1.69~USD, since its number of calls is
+fixed by the size of the batch. A table of arm~C cost 2.43~USD on average and varied by a factor of two, depending on
+how long the table worked on its report.
+
+Relative to what the arms gained, arm~B cost 0.67~USD for each additional reference positive in a top 20 beyond
+arm~A. Arm~C, which is paid on top of arm~B, cost 1.94~USD for each additional positive beyond arm~B.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{phase2_costs_by_batch.png}
-\caption{Cost per batch of the two model arms (USD).}
+\caption{Cost per batch of the two model arms in USD. Arm~A has no cost beyond the search.}
 \label{fig:costs}
 \end{figure}
 
+%% ---------------------------------------------------------------------------------------------------------------
 \section{Discussion}
+\label{sec:discussion}
 
 \subsection{What the comparison shows}
 
-On these eight batches, one model reading the dossiers put 20 more reference positives into the reviewer's first 20
-than the detection statistic did, about 2.5 per batch, at about 1.69 USD per batch. No batch is negative (the
-differences run from 0 to 5), and the gain lies above the preregistered minimum. The development run on 198 signals had shown no gain
-in the top 20; the preregistration therefore noted that, if the sealed batches behaved alike, B would not pass and a gain
-could appear only in C. The sealed batches did not
-behave like that development pool.
+On these eight batches, one model looking at the plot sheets put 20 more reference positives before the reviewer
+than the detection statistic did, about 2.5 per batch, for about 1.69~USD per batch. No batch went against it, and
+the gain is well above the preregistered minimum. The gain holds for the injected planets alone.
 
-Under the amended protocol (the deviations), a table of three models on the band around the cutoff added a further 10
-positives over eight batches at about 2.43
-USD per batch, but not with the strength the sequence requires. Measured by the gates, it is not distinguishable from
-arm B alone.
+This was not what the development data suggested. On 198 development signals no model had beaten arm~A in the top
+20, and the preregistration noted that, should the sealed batches behave alike, B would fail and a gain could appear
+only in arm~C. The sealed batches did not behave like that one development pool. A single pool of 198 signals is
+about the size of one batch, and Figure~\ref{fig:top20} shows that a single batch can show no difference at all
+(p2-3).
+
+Under the amended protocol, a table of three models reworking the band around the cutoff added a further 10
+positives, for about 2.43~USD per batch. The fixed sequence does not accept this as a difference, and the pattern in
+Figure~\ref{fig:diffs} gives a reason to be cautious: the table reshuffles the band strongly and ends only modestly
+ahead. Whether a real but smaller advantage exists cannot be decided with eight batches. The power analysis, although
+it was built for B against A, points the same way: in it, a true net gain of about 10 passes the gates in roughly
+half of the cases.
 
 \subsection{Limitations}
 
 \begin{itemize}
-\item \textbf{The deviations.} All four deviations concern arm C and were decided after arm C outcomes of earlier
-batches had been seen, though never a label. As preregistered, arm C equals arm B in every batch. Arm C's result is
-therefore a result of the amended protocol, not of the signed one, and its secondary role in the decision is
-unchanged by this: it did not pass either way.
-\item \textbf{The unclassified signals.} 296 signals on KOI-free field stars have no label. Arm A ranks some of them
-high and the model arms none. If they were real transits, B's advantage over A would shrink below the gate. Whether
-they are systematics and variability that a model recognises in the plots, or missed transits, this paper cannot
-say.
-\item \textbf{One method, one mission, one sample.} The arms rank the output of kepler-5 on Kepler long-cadence data
-of one 5,000-star sample. The reference positives are dominated by injections (152 of 228).
-\item \textbf{Models and prices.} The models are named versions available in December 2026; their behaviour and prices
-change. Arm B's costs are transitsieve's ledger at the provider's prices with cache
-rates, arm C's FORUM's run costs; the reconciliation against the provider's console that the
-preregistration names is the owner's and is not part of this paper.
-\item \textbf{The reviewer is a list.} Review yield counts positives in a top 20, not what a person concludes from them.
+\item \textbf{The deviations.} All four deviations concern arm~C, and all were decided after outcomes of arm~C in
+earlier batches had been seen, although never a label. Under the protocol as signed, arm~C equals arm~B in every
+batch. The result of arm~C is therefore a result of the amended protocol. This does not affect the decision: arm~C is
+not adopted under either reading. The result of B against A is untouched by the deviations.
+
+\item \textbf{The unclassified signals.} The 296 signals on field stars without a catalogue entry have no label.
+Arm~A ranks 13 of them in a top 20 and the model arms none. If they were real transits, the advantage of B over A
+would fall below the gate (Section~\ref{sec:secondary}). Whether they are artefacts and variability that a model
+recognises in the plots, or transits that the catalogues miss, this study cannot say.
+
+\item \textbf{One method, one mission, one sample.} The arms rank the output of one method version on long-cadence
+Kepler data of one sample of 5,000 stars. Two thirds of the reference positives are injections (152 of 228), whose
+shapes are simulated.
+
+\item \textbf{Models and prices.} The models are named versions as available in December 2026. Their behaviour and
+their prices change. The costs of arm~B are taken from transitsieve's own ledger of its calls and those of arm~C from
+the run costs FORUM reports. Their reconciliation with the provider's billing, which the preregistration names, is
+the owner's task and is not part of this paper.
+
+\item \textbf{A list is not a reviewer.} The review yield counts reference positives in a list of 20. It does not
+measure what a person concludes from that list, nor the value of the written reports that arm~C produces beside its
+ranking.
+
+\item \textbf{The record of the preregistration.} The signed text was committed after the draw
+(Section~\ref{sec:design}). Its hash was recorded at the signing and matches the committed text, but the commit
+history alone does not show the order of signing and drawing.
 \end{itemize}
 
+%% ---------------------------------------------------------------------------------------------------------------
 \section{Conclusion}
 
-Under a preregistered fixed-sequence test on eight sealed Kepler batches, ranking a transit search's signals with one
-language model reading their dossiers raised the number of reference positives in a 20-signal review list from 70 to
-90 (net gain 20, McNemar $p = 0.0014$, permutation $p = 0.0078$), and the pilot adopts arm B. Adding a three-model
-table on ranks 11 to 30 raised it to 100 but did not pass its test against B. The comparison cost 32.91 USD.
-Every ranking, cost, deviation and the single opening of the labels are recorded; the public repository holds the
-log, the ranking digests, the room records and the aggregates, while the record store and the per-star labels of the
-sealed split stay local.
+Under a preregistered fixed-sequence test on eight sealed batches of Kepler signals, ranking the signals of a
+transit search with one language model that views their plot sheets raised the number of reference positives in a
+review list of 20 from 70 to 90 over the eight batches (net gain 20; McNemar $p = 0.0014$; permutation
+$p = 0.0078$). The pilot adopts arm~B. A table of three models on ranks 11 to 30 raised the count to 100 but did not
+pass its test against arm~B, and under the protocol as signed it would have been identical to arm~B. The whole
+comparison cost 32.91~USD.
 
-\newpage
+Every ranking, every cost, every deviation and the single opening of the labels are recorded. The public repository
+holds the run log, the digests of the rankings, the exported rooms of the tables and the aggregate result. The record
+store and the per-star labels of the sealed group stay local.
+
+%% ---------------------------------------------------------------------------------------------------------------
 \section*{Code and Data Availability}
 
+\begingroup\raggedright\setlength{\parindent}{1em}
+
 \textbf{Code.} The public repository is
-\href{https://github.com/jeamy/transitsieve}{github.com/jeamy/transitsieve}; the evaluation ran at commit
-\texttt{e63ca52}, the result was committed as \texttt{721fe49}.
+\href{https://github.com/jeamy/transitsieve}{github.com/jeamy/transitsieve}. The evaluation ran at commit
+\texttt{e63ca52}; the result was committed as \texttt{721fe49}.
 
 \textbf{Plans.} The pilot plan (what is measured and why) and the implementation plan are in the phi-spaces
-repository:
-\href{https://github.com/jeamy/phi-space/blob/master/docs/exoplanet-transit-search-plan-2026-12-05.en.md}{exoplanet-transit-search-plan-2026-12-05.en.md},
-\href{https://github.com/jeamy/phi-space/blob/master/docs/transitsieve-implementation-plan-2026-12-05.en.md}{transitsieve-implementation-plan-2026-12-05.en.md}.
-FORUM, the platform of arm B's calls and arm C's tables, is \texttt{codemode-forum/} in the same repository.
+repository, \href{https://github.com/jeamy/phi-space}{github.com/jeamy/phi-space}, as
+\href{https://github.com/jeamy/phi-space/blob/master/docs/exoplanet-transit-search-plan-2026-12-05.en.md}{docs/exoplanet-transit-search-plan-2026-12-05.en.md}
+and
+\href{https://github.com/jeamy/phi-space/blob/master/docs/transitsieve-implementation-plan-2026-12-05.en.md}{docs/transitsieve-implementation-plan-2026-12-05.en.md}.
+FORUM, the platform that carries the calls of arm~B and the tables of arm~C, is the directory
+\file{codemode-forum/} of the same repository.
 
-\textbf{Preregistrations.} \nolinkurl{preregistrations/phase1/2026-12-14.md} and
-\nolinkurl{preregistrations/phase2/2026-12-17.md}.
+\textbf{Preregistrations.} \file{preregistrations/phase1/2026-12-14.md} and
+\file{preregistrations/phase2/2026-12-17.md}.
 
-\textbf{Run records.} \texttt{phase2/log.md} (every step, the deviations, the 24 ranking digests);
-\nolinkurl{reviews/2026-12-17-phase2/} (the code review before freeze);
-\texttt{phase2/p2-$n$/record/} (the FORUM rooms of arm C); \nolinkurl{phase2/result/phase2-result.json} (the result
-record, aggregates only); \nolinkurl{results/phase1-sealed-kepler-5.md} (Phase 1).
+\textbf{Run records.} \file{phase2/log.md} (every step, the deviations, the 24 digests);
+\file{reviews/2026-12-17-phase2/} (the review before the freeze); \file{phase2/p2-<n>/record/} (the rooms of
+arm~C); \file{phase2/result/phase2-result.json} (the result, counts only);
+\file{results/phase1-sealed-kepler-5.md} (Phase~1).
 
-\textbf{This paper.} The bundle is \texttt{docs/zenodo-phase2-0.1.0/} of the transitsieve repository. The values of its
-tables and figures are in \texttt{phase2\_run\_summary.json}, written with the figures by
-\texttt{scripts/zenodo-phase2.py} from the local record store (aggregates and costs only; no sealed record is read).
+\textbf{This paper.} The bundle is \file{docs/zenodo-phase2-0.1.0/} of the transitsieve repository. All values of
+its tables and figures are in \file{phase2_run_summary.json}. That file and the figures are written by
+\file{scripts/zenodo-phase2.py} from the local record store; the script reads counts and costs only and no sealed
+record.
 
-\textbf{Not public.} The record store (rankings, dossiers, model calls, journals), the sealed ledger (per-star labels,
-pseudonym mappings, the opening) and the light curves' caches stay local, so that no per-star result of the sealed
-split leaves the evaluator. The public log names every record and the digests of the 24 rankings.
+\textbf{Not public.} The record store (rankings, dossiers, model calls, journals), the sealed ledger (per-star
+labels, the pseudonym mappings, the record of the opening) and the cached light curves stay local, so that no
+per-star result of the sealed group leaves the evaluator. The public run log names every record and gives the
+digests of the 24 rankings.
+
+\par\endgroup
+
+\appendix
+\section{Glossary}
+\label{sec:glossary}
+
+\begin{description}
+\setlength{\itemsep}{0.2em}
+\item[Alias] A signal at half or twice the period of a real event. Not a strict match.
+\item[Anchor] One of two fixed example signals shown in every group of arm~B, a clear planet transit and a clear false
+positive, used to put the scores of different calls on one scale.
+\item[Band] Ranks 11 to 30 of arm~B's ranking, the part that arm~C reranks.
+\item[Batch] One of eight sets of about 141 signals, drawn by star from the sealed group.
+\item[BLS] Box least squares, a search that fits a periodic box-shaped dip to a light curve.
+\item[Discordant positive] A reference positive in the top 20 of exactly one of two arms.
+\item[Dossier] The pseudonymous description of one signal: a plot sheet and a text of measurements.
+\item[Evaluator] The program that holds the labels and scores the rankings. The arms cannot read its ledger.
+\item[FORUM] A platform of the phi-spaces project on which several models write a document together.
+\item[Gate] One of four conditions a challenger must meet to pass against an incumbent.
+\item[INJ1] Light curves with a simulated planet transit injected on the target star by the Kepler project.
+\item[Reference positive] A signal that strictly matches an INJ1 train or a catalogue train on a confirmed star.
+\item[Review yield at 20] The reference positives among the first 20 signals of a ranking.
+\item[SDE] Signal detection efficiency, the height of a peak of the BLS spectrum above its surroundings in units of
+their scatter.
+\item[Sealed group] The part of the sample whose labels were kept from everything but the evaluator.
+\item[Strict match] A signal that predicts every transit of a labelled train to within half its duration.
+\item[Table] Three models in one FORUM room that draft, criticise, revise and vote on a report.
+\item[Unclassified] A signal on a field star without a catalogue entry that no label explains.
+\end{description}
 
 \end{document}
