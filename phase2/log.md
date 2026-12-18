@@ -169,3 +169,9 @@ What arm C's ranking rests on is the same under both rules for these four batche
 `verify.py` under deviation 2); the rule changes whether the table or the owner accepts it, and could end a run a
 round earlier when a majority forms in round 1 or 2. p2-5 has arms A and B partly done and arm C not started: it is
 the first batch under the new rule.
+
+2026-12-18 09:00 UTC: at the owner's request the transitsieve connection to FORUM was made anew with a daily cap of
+50 USD: the two earlier connections of the client (30 USD) disconnected in FORUM's settings, `transitsieve forum
+sign-in forum`, the owner set 50 USD on the consent page and approved it. FORUM counts a client's connections
+together per UTC day, so the day's 29.79 USD already booked stay counted. The cap books each arm C run at its budget
+(5 USD) and each arm B call at its worst case, not at what they cost; it limits the pace, not the comparison's cost.
