@@ -13,10 +13,9 @@ ror = [0.01, 0.1]  # below 0.01 (depths under about 100 ppm) almost never eligib
 b_max = 0.9
 supersample = 5  # 24 s sub-steps over a 120 s cadence
 
-# Quadratic limb darkening in the TESS band. PROVISIONAL: an approximate pair for a Sun-like star, not read from a
-# table. Before tess-0's preregistration it is replaced by the value of Claret (2017, A&A 600, A30; CDS
-# J/A+A/600/A30) at the preregistered T_eff, log g and [Fe/H], or by a lookup per star in that table pinned as a
-# catalogue. Records made with this pair are fixture records only.
-u1 = 0.33
-u2 = 0.22
-limb_darkening = "provisional, approximate Sun-like pair; to be taken from Claret 2017 (J/A+A/600/A30)"
+# Quadratic limb darkening in the TESS band: Claret (2017) per host, at the grid point nearest to its TIC T_eff and
+# log g (archive/tess.py claret_pair; the table pinned by `transitsieve fetch tess-catalogs`, config/tess-catalogs.toml
+# [claret]). The provisional Sun-like pair (0.33, 0.22) stays in the fixture configurations only.
+limb_darkening_table = "claret2017"
+claret_model = "PC"  # PHOENIX-COND, 2300-12000 K
+claret_type = "r"  # the r-method

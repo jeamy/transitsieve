@@ -216,6 +216,16 @@ def _sector_fits(tic: int, sector: int, t0: float, rng) -> bytes:
     return buf.getvalue()
 
 
+CLARET_TSV = ("#\n#Title: a few rows of J/A+A/600/A30/tableab\n"
+              "recno\tlogg\tTeff\tZ\tL/HP\taLSM\tbLSM\taPCM\tbPCM\tchi2\tType\tMod\n"
+              " \t \tK\t \t \t \t \t \t \t \t \t \n"
+              "--\t--\t--\t--\t--\t--\t--\t--\t--\t--\t--\t--\n"
+              "1\t4.50\t5300\t0.0\t2.0\t0.4000\t0.2000\t0\t0\t0\tr\tPC\n"
+              "2\t4.50\t5300\t0.0\t2.0\t0.9000\t0.9000\t0\t0\t0\tq\tPC\n"
+              "3\t4.00\t6000\t0.0\t2.0\t0.3000\t0.2500\t0\t0\t0\tr\tPC\n"
+              "4\t4.50\t6100\t0.0\t2.0\t0.2800\t0.2600\t0\t0\t0\tr\tPC\n")
+
+
 @pytest.fixture
 def inj_cache(tmp_path):
     import hashlib
@@ -225,7 +235,9 @@ def inj_cache(tmp_path):
     (cache / "catalogs" / "toi.csv").write_text('toi,tid\n"700.01",150428135\n')
     (cache / "catalogs" / "planets.csv").write_text('pl_name,tic_id\n"X b","TIC 52368076"\n')
     (cache / "catalogs" / "tic-fixture.json").write_text(json.dumps(
-        {"data": [{"ID": 11, "rad": 0.9, "mass": 0.95}, {"ID": 12, "rad": 1.2, "mass": 1.1}]}))
+        {"data": [{"ID": 11, "rad": 0.9, "mass": 0.95, "Teff": 5310.0, "logg": 4.6},
+                  {"ID": 12, "rad": 1.2, "mass": 1.1, "Teff": 6040.0, "logg": 4.2}]}))
+    (cache / tess.CLARET_REL).write_text(CLARET_TSV)
     store = RecordStore(cache / "records")
     for tic in (11, 12):
         for sector, start in ((1, 1325.3), (2, 1354.1)):
@@ -259,6 +271,9 @@ def test_injection_writes_the_model_into_the_copies_and_no_parameter_into_public
     store = RecordStore(inj_cache / "records")
     sealed = SealedLedger(inj_cache / "sealed")
     method, _ = load_method(Path("config/method-tess-0.toml"))
+    held = sealed.get("Injection", "tess/fx/11/inj").payload  # Claret's pair at the host's nearest grid point
+    assert (held["record"]["u1"], held["record"]["u2"]) == (0.4, 0.2)
+    assert held["limb_darkening"] == {"table": "claret2017", "grid": {"teff": 5300.0, "logg": 4.5}}
     text = _public_text(inj_cache)
     for tic in (11, 12):
         row = sealed.get("Injection", f"tess/fx/{tic}/inj").payload
@@ -320,5 +335,16 @@ def test_injected_periods_fit_three_transits_in_the_span():
     assert tess_inject.period_range(short, None) == (0.5, 10.0)  # fixtures without the key keep their draws
     rng = np.random.default_rng(1)
     for _ in range(200):
-        inj = tess_inject.draw_tess(rng, 1325.0, None, cfg, 120 / 86400, span=60.0)
+        inj = tess_inject.draw_tess(rng, 1325.0, {"ld": (0.3, 0.2)}, cfg, 120 / 86400, span=60.0)
         assert 0.5 <= inj.period <= 20.0 and 0.01 <= inj.ror <= 0.1
+
+
+def test_claret_pair_takes_the_nearest_grid_point(tmp_path):
+    table = tmp_path / "claret.tsv"
+    table.write_text(CLARET_TSV)
+    assert tess.claret_pair(table, "PC", "r", 5310, 4.6)[:2] == (0.4, 0.2)  # the r rows only, not q
+    a, b, grid = tess.claret_pair(table, "PC", "r", 6040, 4.2)  # 0.4^2+0.4^2 to 6000/4.0 against 0.6^2+0.6^2
+    assert (a, b, grid) == (0.3, 0.25, {"teff": 6000.0, "logg": 4.0})
+    with pytest.raises(ValueError):
+        tess.claret_pair(table, "PD", "r", 5000, 4.5)
+

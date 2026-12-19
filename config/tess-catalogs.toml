@@ -1,0 +1,42 @@
+# Phase 3, P3.2: the two catalogues pinned for the cohort's hosts and references (phi-spaces
+# docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, decision 5 of 19 December 2026). Each file is pinned by its
+# SHA-256 in a ManifestItem; the MD5 sums are Zenodo's and are checked on the download.
+kind = "tess-catalogs"
+
+[exominer]  # ExoMiner++ v1.0.0 (Valizadegan et al.), SPOC 2-minute TCEs of sectors 1-67, CC BY 4.0
+record = "https://zenodo.org/records/15466293"
+doi = "10.5281/zenodo.15466293"
+version = "1.0.0"
+score_min = 0.5  # a TCE at or above this score is an ExoMiner++ candidate: its star hosts no injection (plan P3.4)
+
+[[exominer.file]]
+name = "labeled"
+url = "https://zenodo.org/api/records/15466293/files/exominerplusplus_catalog_labeled_tces_s1-s67_tess-spoc-2min_complete_1-14-2025_1039.csv/content"
+md5 = "c79f3651d556e71f7878a46f960d09b4"
+tic = "target_id"  # the two files name their columns differently
+score = "score"
+
+[[exominer.file]]
+name = "unk"
+url = "https://zenodo.org/api/records/15466293/files/exominerplusplus_catalog_unk_tces_s1-s67_tess-spoc-2min_complete_1-16-2025_1014.csv/content"
+md5 = "0bad0922ea704cf429fd69bacb13b0c9"
+tic = "TIC ID"
+score = "ExoMiner Score"
+
+[eb]  # TESS Eclipsing Binary stars I, sectors 1-26 (Prsa et al. 2022, ApJS 258, 16), VizieR J/ApJS/258/16
+table = "J/ApJS/258/16/tess-ebs"
+doi = "10.26093/cds/vizier.22580016"
+# The CDS in Strasbourg answered "Page unavailable" on 2026-12-19; its mirror at the CfA serves the same table.
+url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/ApJS/258/16/tess-ebs&-out.max=unlimited&-out.all"
+min_rows = 4000
+
+[claret]  # TESS-band limb darkening (Claret 2017, A&A 600, A30), VizieR J/A+A/600/A30, the quadratic table
+table = "J/A+A/600/A30/tableab"
+doi = "10.1051/0004-6361/201629705"
+url = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/A%2BA/600/A30/tableab&-out.max=unlimited&-out.all"
+min_rows = 1372
+# The table has PHOENIX models only, solar metallicity only. Chosen: PHOENIX-COND (Mod PC, 2300-12000 K, log g
+# 2.5-6.0), the r-method (Type r), the least-squares fit (aLSM, bLSM). A star takes the nearest grid point in
+# (T_eff / 100 K, log g / 0.5 dex) from its TIC row; ties go to the lower T_eff, then the lower log g.
+model = "PC"
+type = "r"

@@ -289,3 +289,108 @@ def cmd_inject_fixture(cache: Path, config: Path) -> int:
         say(key=r.key, state=r.state, error=r.error)
     say(stars=len(tics), files=len(items), failed=sum(r.state not in ("fetched", "reused") for r in results))
     return 1 if any(r.state not in ("fetched", "reused") for r in results) else 0
+
+
+def _md5_csv_check(md5: str, first: str):
+    import hashlib
+
+    def check(path: Path) -> dict[str, Any]:
+        h = hashlib.md5()
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        if h.hexdigest() != md5:
+            raise VerifyError(f"{path.name}: MD5 {h.hexdigest()}, the record says {md5}")
+        with open(path, newline="") as fh:
+            reader = csv.DictReader(fh)
+            if first not in (reader.fieldnames or []):
+                raise VerifyError(f"{path.name}: no column '{first}'")
+            return {"rows": sum(1 for _ in reader), "md5": md5}
+    return check
+
+
+def vizier_rows(path: Path) -> list[dict[str, str]]:
+    """The rows of a VizieR ASU TSV answer: comment lines, then the header, a units line and a dashes line."""
+    lines = [ln for ln in path.read_text().splitlines() if ln and not ln.startswith("#")]
+    if len(lines) < 3 or not lines[2].startswith("-"):
+        raise VerifyError(f"{path.name}: not a VizieR TSV table")
+    head = lines[0].split("\t")
+    return [dict(zip(head, (v.strip() for v in ln.split("\t")))) for ln in lines[3:]]
+
+
+def _vizier_check(first: str, min_rows: int):
+    def check(path: Path) -> dict[str, Any]:
+        rows = vizier_rows(path)
+        if len(rows) < min_rows or first not in rows[0]:
+            raise VerifyError(f"{path.name}: {len(rows)} rows, expected at least {min_rows} with '{first}'")
+        return {"rows": len(rows), "tics": len({r[first] for r in rows})} if first == "TIC" else {"rows": len(rows)}
+    return check
+
+
+def catalog_files(cfg: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """(key, url, path under the cache) of every catalogue file of a tess-catalogs configuration."""
+    ex, eb = cfg["exominer"], cfg["eb"]
+    out = [(key("catalog", "exominer", ex["version"], f["name"]), f["url"],
+            f"catalogs/exominer-{ex['version']}-{f['name']}.csv") for f in ex["file"]]
+    return out + [(key("catalog", "tess-ebs"), eb["url"], "catalogs/tess-ebs-prsa2022.tsv")]
+
+
+CLARET_REL = "catalogs/claret2017-tess-quadratic.tsv"
+
+
+def claret_pair(table: Path, model: str, kind: str, teff: float, logg: float) -> tuple[float, float, dict]:
+    """The quadratic TESS-band pair (a, b) of Claret (2017) at the grid point nearest to (T_eff, log g), in units of
+    100 K and 0.5 dex; ties to the lower T_eff, then the lower log g. Returns the pair and the grid point."""
+    rows = [r for r in vizier_rows(table) if r["Mod"] == model and r["Type"] == kind]
+    if not rows:
+        raise ValueError(f"no rows of model {model}, type {kind}")
+    best = min(rows, key=lambda r: (((float(r["Teff"]) - teff) / 100) ** 2 + ((float(r["logg"]) - logg) / 0.5) ** 2,
+                                    float(r["Teff"]), float(r["logg"])))
+    return float(best["aLSM"]), float(best["bLSM"]), {"teff": float(best["Teff"]), "logg": float(best["logg"])}
+
+
+def cmd_catalogs(cache: Path, config: Path) -> int:
+    """`transitsieve fetch tess-catalogs`: ExoMiner++ and the TESS EB catalogue, pinned in the TESS cache."""
+    import tomllib
+
+    from ..records import RecordStore
+    from .fetch import client
+
+    cfg = tomllib.loads(config.read_text())
+    if cfg.get("kind") != "tess-catalogs":
+        raise SystemExit(f"{config}: not a tess-catalogs file")
+    ex, eb = cfg["exominer"], cfg["eb"]
+    store = RecordStore(cache / "records")
+    say = lambda **kw: print(json.dumps(kw, sort_keys=True), flush=True)
+    results = []
+    with client() as http:
+        f = Fetcher(cache, store, http)
+        for fl, (k, url, rel) in zip(ex["file"], catalog_files(cfg)):
+            results.append(f.fetch(k, url, rel, product="ExoMiner++ catalogue", version=f"{ex['version']} ({ex['doi']})",
+                                   check=_md5_csv_check(fl["md5"], fl["tic"])))
+        k, url, rel = catalog_files(cfg)[-1]
+        results.append(f.fetch(k, url, rel, product="VizieR " + eb["table"], version=eb["doi"],
+                               check=_vizier_check("TIC", int(eb["min_rows"]))))
+        cl = cfg["claret"]
+        results.append(f.fetch(key("catalog", "claret2017"), cl["url"], CLARET_REL, product="VizieR " + cl["table"],
+                               version=cl["doi"], check=_vizier_check("aLSM", int(cl["min_rows"]))))
+    for r in results:
+        say(key=r.key, state=r.state, bytes=r.record and r.record["bytes"], facts=r.record and r.record["facts"])
+    return 1 if any(r.state not in ("fetched", "reused") for r in results) else 0
+
+
+def excluded_hosts(cache: Path, catalogs: Path) -> set[int]:
+    """The stars that host no injection of a cohort (plan P3.4): every TOI and confirmed planet's host
+    (`known_hosts`), every star of the TESS EB catalogue, and every star with an ExoMiner++ TCE at or above
+    `score_min`."""
+    import tomllib
+
+    cfg = tomllib.loads(catalogs.read_text())
+    out = known_hosts(cache)
+    files = catalog_files(cfg)
+    out |= {int(r["TIC"]) for r in vizier_rows(cache / files[-1][2]) if r.get("TIC")}
+    floor = float(cfg["exominer"]["score_min"])
+    for fl, (_, _, rel) in zip(cfg["exominer"]["file"], files):
+        with open(cache / rel, newline="") as fh:
+            out |= {int(r[fl["tic"]]) for r in csv.DictReader(fh) if r[fl["score"]] and float(r[fl["score"]]) >= floor}
+    return out

@@ -17,8 +17,11 @@ model's depth at mid-transit, `i_dor`, `i_ror`) and a nonce. The public records 
 (the SHA-256 of the sealed payload, nonce included); `InjectDraw` `<sample>` the count and the seed's commitment. The
 seed is published when the field is unsealed, so the draw can be checked against both commitments.
 
-Hosts are free of TOIs (any disposition) and confirmed planets (`archive.tess.known_hosts`); a cohort also needs the
-EB catalogue and ExoMiner++ pinned, so until then only a sample of kind `tess-inject-fixture` is accepted. This is
+Hosts are free of TOIs (any disposition) and confirmed planets (`archive.tess.known_hosts`); a cohort's hosts are
+also free of catalogued EBs and ExoMiner++ candidates (`archive.tess.excluded_hosts`), so a cohort needs those
+catalogues pinned (`transitsieve fetch tess-catalogs`). The limb darkening is a fixed pair (`u1`, `u2`, the fixtures)
+or, with `limb_darkening_table = "claret2017"`, Claret's (2017) quadratic TESS pair at the grid point nearest to the
+host's TIC T_eff and log g (`archive.tess.claret_pair`), recorded with the grid point in the sealed payload. This is
 flux-level injection: it tests neither pixel-level effects nor off-target localisation.
 """
 
@@ -36,7 +39,7 @@ from astropy.io import fits
 
 from ..analysis.read import files_of
 from ..archive.tess import key as tkey
-from ..archive.tess import known_hosts
+from ..archive.tess import CLARET_REL, claret_pair, excluded_hosts, known_hosts
 from ..records import RecordStore, digest
 from ..records.sealed import SealedLedger
 from ..records.seeds import stream
@@ -51,9 +54,17 @@ def load_config(path: Path) -> tuple[dict[str, Any], str]:
     cfg = tomllib.loads(raw.decode())
     if cfg.get("kind") != "tess-inject":
         raise SystemExit(f"{path}: not a tess-inject file")
-    for k in ("u1", "u2", "period", "ror", "b_max", "supersample"):
+    for k in ("period", "ror", "b_max", "supersample"):
         if k not in cfg:
-            raise SystemExit(f"{path}: `{k}` is required (the TESS limb darkening has no default)")
+            raise SystemExit(f"{path}: `{k}` is required")
+    table = cfg.get("limb_darkening_table")
+    if table not in (None, "claret2017"):
+        raise SystemExit(f"{path}: unknown limb_darkening_table {table!r}")
+    if table is None and not ("u1" in cfg and "u2" in cfg):
+        raise SystemExit(f"{path}: `u1` and `u2`, or limb_darkening_table, are required (the TESS limb darkening has "
+                         "no default)")
+    if table is not None and ("u1" in cfg or "u2" in cfg):
+        raise SystemExit(f"{path}: give either u1/u2 or limb_darkening_table")
     return cfg, hashlib.sha256(raw).hexdigest()
 
 
@@ -79,7 +90,8 @@ def draw_tess(rng: np.random.Generator, t_start: float, star: dict | None, cfg: 
     k = float(np.exp(rng.uniform(np.log(cfg["ror"][0]), np.log(cfg["ror"][1]))))
     b = float(rng.uniform(0, cfg["b_max"]))
     t0 = float(t_start + rng.uniform(0, P))
-    return Injection(P, t0, k, b, max(a_over_rs(P, radius, mass), 1.5), u1=float(cfg["u1"]), u2=float(cfg["u2"]),
+    u1, u2 = (star or {}).get("ld") or (cfg["u1"], cfg["u2"])
+    return Injection(P, t0, k, b, max(a_over_rs(P, radius, mass), 1.5), u1=float(u1), u2=float(u2),
                      supersample=int(cfg["supersample"]), cadence_days=cadence_days)
 
 
@@ -137,13 +149,16 @@ def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
     rec = store.get("Sample", sample_key)
     if rec is None:
         raise SystemExit(f"no sample {sample_key}")
-    pinned = all(any((cache / "catalogs").glob(g)) for g in ("tess-eb*", "exominer*"))
+    pinned = all(any((cache / "catalogs").glob(g)) for g in ("tess-eb*", "exominer*", "claret2017*"))
     if rec.payload.get("kind") != FIXTURE and not pinned:
         raise SystemExit("a cohort's hosts need the EB catalogue and ExoMiner++ pinned; only a fixture is accepted")
     hosts = [s["tic"] for s in rec.payload["stars"] if "inj" in s.get("tasks", [])]
-    known = known_hosts(cache) & set(hosts)
+    if rec.payload.get("kind") == FIXTURE:
+        known = known_hosts(cache) & set(hosts)
+    else:  # a cohort: also no catalogued EB and no ExoMiner++ candidate (plan P3.4)
+        known = excluded_hosts(cache, Path(rec.payload.get("catalogs", "config/tess-catalogs.toml"))) & set(hosts)
     if known:
-        raise SystemExit(f"{len(known)} hosts have a TOI or a confirmed planet")
+        raise SystemExit(f"{len(known)} hosts have a TOI, a confirmed planet, a catalogued EB or an ExoMiner++ candidate")
     held = sealed.get("InjectionSeed", sample_key)
     if held is None:
         sealed.put("InjectionSeed", sample_key, {"seed": secrets.randbits(63), "nonce": secrets.token_hex(16)})
@@ -169,8 +184,15 @@ def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
                 t = np.asarray(h[1].data["TIME"], float)
                 t_start, t_end = min(t_start, float(np.nanmin(t))), max(t_end, float(np.nanmax(t)))
         row = tic_rows.get(tic) or {}
-        inj = draw_tess(stream(seed, f"inject/{tic}"), t_start, {"radius": row.get("rad"), "mass": row.get("mass")},
-                        cfg, cadence_days, span=t_end - t_start)
+        ld = None
+        if cfg.get("limb_darkening_table") == "claret2017":
+            if row.get("Teff") is None or row.get("logg") is None:
+                raise SystemExit(f"host {hosts.index(tic) + 1}: no T_eff or log g in its TIC row")
+            a, b, grid = claret_pair(cache / CLARET_REL, cfg["claret_model"], cfg["claret_type"], float(row["Teff"]),
+                                     float(row["logg"]))
+            ld = (a, b)
+        inj = draw_tess(stream(seed, f"inject/{tic}"), t_start, {"radius": row.get("rad"), "mass": row.get("mass"),
+                                                                 "ld": ld}, cfg, cadence_days, span=t_end - t_start)
         out_files = []
         for f in files:
             name = Path(f["path"]).name
@@ -186,6 +208,8 @@ def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
                               "source_sha256": f["sha256"]})
         payload = {"tic": tic, **reference_row(inj), "record": inj.as_record(), "stream": f"inject/{tic}",
                    "config_sha256": cfg_sha, "files": out_files, "nonce": secrets.token_hex(16)}
+        if ld is not None:
+            payload["limb_darkening"] = {"table": "claret2017", "grid": grid}
         old = sealed.get("Injection", f"{sample_key}/{tic}/inj")
         if old is not None:  # a rerun: the same seed draws the same values; keep the first payload and its nonce
             same = {k: v for k, v in old.payload.items() if k != "nonce"} == {k: v for k, v in payload.items()

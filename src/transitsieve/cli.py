@@ -37,6 +37,9 @@ def _fetch(a: argparse.Namespace) -> int:
     if a.stage == "tess-inject-fixture":  # Phase 3, P3.4: TOI-free hosts for the injection fixture
         from .archive import tess
         return tess.cmd_inject_fixture(a.cache, a.config)
+    if a.stage == "tess-catalogs":  # Phase 3, P3.2: ExoMiner++ v1.0.0 and the TESS EB catalogue (decision 5)
+        from .archive import tess
+        return tess.cmd_catalogs(a.cache, a.config)
     return run.cmd_verify(a.cache)
 
 
@@ -241,7 +244,8 @@ def main(argv: list[str] | None = None) -> int:
                        ("lc", "the sample's light curves, at most 4 at a time"),
                        ("verify", "every cached file against its manifest record"),
                        ("tess-smoke", "Phase 3: catalogues, sector scripts and light curves of the TESS smoke systems"),
-                       ("tess-inject-fixture", "Phase 3: TOI-free hosts and their light curves for the injection fixture")):
+                       ("tess-inject-fixture", "Phase 3: TOI-free hosts and their light curves for the injection fixture"),
+                       ("tess-catalogs", "Phase 3: ExoMiner++ v1.0.0 and the TESS EB catalogue, pinned")):
         p = stages.add_parser(name, help=text)
         p.add_argument("--cache", type=Path, default=Path("cache-tess" if name.startswith("tess-") else "cache"),
                        help="the persistent cache (default ./cache, ./cache-tess for the tess stages)")
