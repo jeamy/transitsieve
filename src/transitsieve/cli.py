@@ -111,8 +111,15 @@ def _dossiers(a: argparse.Namespace) -> int:
 
 
 def _evaluate(a: argparse.Namespace) -> int:
+    from .analysis.run import load_method
     from .evaluate import run
 
+    if load_method(a.method)[0].get("mission") == "TESS":  # the TESS evaluator; the Kepler one stays as preregistered
+        from .evaluate_tess import run as tess_run
+
+        if a.open or a.preregistration:
+            raise SystemExit("refused: a TESS field's sealed group has no opening yet")
+        return tess_run.cmd_evaluate(a.cache, a.method, a.workers, sample_key=a.sample, split=a.split)
     return run.cmd_evaluate(a.cache, a.method, a.workers, sample_key=a.sample, open_=a.open,
                             preregistration=a.preregistration, split=a.split)
 
