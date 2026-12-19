@@ -1,0 +1,29 @@
+# Phase 3, P3.7: the threshold split of the development field (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md,
+# section 5 and the P3.7 row; the owner's word of 19 December 2026 for about 1,000 further stars of year 1, about 9.4 GB).
+# The development field is the pilot (`dev-pilot`, development split) and this sample (threshold split). It excludes the
+# pilot and the fixture and smoke samples (the pilot's draw had not excluded the fixtures). Year 1's 51 stars with a CP
+# or KP TOI are all in the pilot, so the confirmed stratum here is empty and its shortfall is reported. The threshold
+# rule of the preregistration is set on this split only.
+kind = "tess-field"
+name = "dev-threshold"
+master_seed = 8255031632807618264  # drawn 2026-12-19 by secrets.randbits(63)
+catalogs = "config/tess-catalogs.toml"
+sectors = [1, 13]   # year 1, first and last, inclusive
+min_sectors = 3
+max_sectors = 6     # the CVZ cap, as in the pilot
+stars = 1000        # the reserve included
+take_all_if_short = ["confirmed", "toi"]  # the pilot holds every confirmed star and 56 of the 102 PC-only TOI stars
+exclude = ["tess/dev-pilot", "tess/smoke", "tess/inject-fixture", "tess/inject-fixture-short"]
+
+[fractions]  # as the pilot
+inj = 0.30
+confirmed = 0.05
+eb = 0.10
+field = 0.30
+toi = 0.05
+inv = 0.05
+scr = 0.05
+reserve = 0.10
+
+[split]
+threshold = 1.0
