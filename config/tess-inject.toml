@@ -1,0 +1,17 @@
+# Phase 3, P3.4: blind flux-level injections into TESS 2-minute light curves (controls/tess_inject.py; phi-spaces
+# docs/transitsieve-phase3-tess-plan-2026-12-18.en.md). The distributions are inject.draw's: period and Rp/R*
+# log-uniform, b uniform below b_max, the first epoch uniform in the first period, a/R* from the TIC radius and mass.
+kind = "tess-inject"
+period = [0.5, 100.0]  # days; kepler-5's search range. On hosts with one or two sectors most long periods give
+                       # fewer than three transits and are ineligible: a preregistration choice, open (plan section 9)
+ror = [0.005, 0.1]
+b_max = 0.9
+supersample = 5  # 24 s sub-steps over a 120 s cadence
+
+# Quadratic limb darkening in the TESS band. PROVISIONAL: an approximate pair for a Sun-like star, not read from a
+# table. Before tess-0's preregistration it is replaced by the value of Claret (2017, A&A 600, A30; CDS
+# J/A+A/600/A30) at the preregistered T_eff, log g and [Fe/H], or by a lookup per star in that table pinned as a
+# catalogue. Records made with this pair are fixture records only.
+u1 = 0.33
+u2 = 0.22
+limb_darkening = "provisional, approximate Sun-like pair; to be taken from Claret 2017 (J/A+A/600/A30)"

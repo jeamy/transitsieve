@@ -34,6 +34,9 @@ def _fetch(a: argparse.Namespace) -> int:
     if a.stage == "tess-smoke":  # Phase 3, P3.2: its own cache root, every key under tess/ (archive/tess.py)
         from .archive import tess
         return tess.cmd_smoke(a.cache, a.config)
+    if a.stage == "tess-inject-fixture":  # Phase 3, P3.4: TOI-free hosts for the injection fixture
+        from .archive import tess
+        return tess.cmd_inject_fixture(a.cache, a.config)
     return run.cmd_verify(a.cache)
 
 
@@ -58,6 +61,14 @@ def _analyse(a: argparse.Namespace) -> int:
         only = members if only is None else only & members
     return run.cmd_analyse(a.cache, a.method, a.workers, only, replay=a.replay, controls=a.controls,
                            sample_key=a.sample, backend=a.backend, traces=a.traces)
+
+
+def _inject(a: argparse.Namespace) -> int:
+    from .controls import tess_inject
+
+    if a.check:
+        return tess_inject.cmd_inject_check(a.cache, a.check, a.sample)
+    return tess_inject.cmd_inject(a.cache, a.config, a.sample)
 
 
 def _controls(a: argparse.Namespace) -> int:
@@ -229,12 +240,13 @@ def main(argv: list[str] | None = None) -> int:
                        ("sample", "draw the 40-star sample from the cached catalogues"),
                        ("lc", "the sample's light curves, at most 4 at a time"),
                        ("verify", "every cached file against its manifest record"),
-                       ("tess-smoke", "Phase 3: catalogues, sector scripts and light curves of the TESS smoke systems")):
+                       ("tess-smoke", "Phase 3: catalogues, sector scripts and light curves of the TESS smoke systems"),
+                       ("tess-inject-fixture", "Phase 3: TOI-free hosts and their light curves for the injection fixture")):
         p = stages.add_parser(name, help=text)
-        p.add_argument("--cache", type=Path, default=Path("cache-tess" if name == "tess-smoke" else "cache"),
-                       help="the persistent cache (default ./cache, ./cache-tess for tess-smoke)")
-        if name == "tess-smoke":
-            p.add_argument("--config", type=Path, default=Path("config/tess-smoke.toml"))
+        p.add_argument("--cache", type=Path, default=Path("cache-tess" if name.startswith("tess-") else "cache"),
+                       help="the persistent cache (default ./cache, ./cache-tess for the tess stages)")
+        if name.startswith("tess-"):
+            p.add_argument("--config", type=Path, default=Path(f"config/{name}.toml"))
         if name == "catalogs":
             p.add_argument("--scripts", action="store_true")
         if name == "sample":
@@ -264,6 +276,13 @@ def main(argv: list[str] | None = None) -> int:
     co.add_argument("--split", choices=("development", "threshold", "sealed", "reserve"),
                     help="only the stars of one split of the sample (Phase 1)")
     co.set_defaults(run=_controls)
+    ij = commands.add_parser("inject", help="Phase 3: blind flux-level injections into a TESS sample's hosts")
+    ij.add_argument("--cache", type=Path, default=Path("cache-tess"))
+    ij.add_argument("--config", type=Path, default=Path("config/tess-inject.toml"))
+    ij.add_argument("--sample", required=True, help="the sample key, e.g. tess/inject-fixture")
+    ij.add_argument("--check", type=Path, metavar="METHOD",
+                    help="no injection: the fixture's recovery by this method file, counts and categories only")
+    ij.set_defaults(run=_inject)
     do = commands.add_parser("dossiers", help="a pseudonymous dossier and plot sheet for every signal of a method")
     do.add_argument("--cache", type=Path, default=Path("cache"))
     do.add_argument("--method", type=Path, required=True)

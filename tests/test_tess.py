@@ -2,6 +2,7 @@
 
 import io
 import json
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -179,12 +180,126 @@ def test_a_tess_sheet_with_a_cut_gap_passes_the_jpeg_checks():
     assert checks.jpeg_problems(jpeg) == []
 
 
-def test_dossier_signals_of_keep_a_tic_and_a_kic_of_the_same_number_apart(tmp_path):
-    from transitsieve.blinding.run import rkey, signals_of
+def test_dossier_signals_of_keep_a_tess_and_a_kepler_method_apart(tmp_path):
+    from transitsieve.analysis.run import record_key
+    from transitsieve.blinding.run import signals_of
+    tess_m, kep_m = {"name": "tess-0", "mission": "TESS"}, {"name": "tess-0"}
     store = RecordStore(tmp_path / "records")
-    store.put("Signal", f"{rkey('tess-0', 700, 'tess')}/1", {"period": 1.0})
-    store.put("Signal", f"{rkey('tess-0', 700, 'dr25')}/1", {"period": 2.0})
-    store.put("Signal", f"{rkey('tess-0', 700, 'inv')}/1", {"period": 3.0})
+    store.put("Signal", f"{record_key(tess_m, 700, 'tess')}/1", {"period": 1.0})
+    store.put("Signal", f"{record_key(tess_m, 700, 'inj')}/1", {"period": 4.0})
+    store.put("Signal", f"{record_key(kep_m, 700, 'dr25')}/1", {"period": 2.0})
+    store.put("Signal", f"{record_key(tess_m, 700, 'inv')}/1", {"period": 3.0})
     got = signals_of(store, "tess-0")
-    assert got == {(700, "tess"): [(1, {"period": 1.0})], (700, "dr25"): [(1, {"period": 2.0})]}
-    assert rkey("tess-0", 700, "tess") == "tess/tess-0/700/tess"
+    assert got == {(700, "tess"): [(1, {"period": 1.0})], (700, "inj"): [(1, {"period": 4.0})],
+                   (700, "dr25"): [(1, {"period": 2.0})]}
+    assert record_key(tess_m, 700, "inj") == "tess/tess-0/700/inj"
+    assert record_key({"name": "kepler-5"}, 700, "dr25") == "kepler-5/700/dr25"
+
+
+# P3.4: blind injections
+
+def _sector_fits(tic: int, sector: int, t0: float, rng) -> bytes:
+    h = fits.Header()
+    h["TELESCOP"], h["TICID"], h["SECTOR"] = "TESS", tic, sector
+    t = t0 + np.arange(0, 25, 2 / 1440)
+    n = len(t)
+    noise = (1 + 1e-4 * rng.standard_normal(n)) * 5000
+    cols = [fits.Column("TIME", "D", array=t), fits.Column("PDCSAP_FLUX", "E", array=noise),
+            fits.Column("PDCSAP_FLUX_ERR", "E", array=np.full(n, 0.5)), fits.Column("SAP_FLUX", "E", array=noise),
+            fits.Column("QUALITY", "J", array=np.zeros(n, np.int32))]
+    cols += [fits.Column(c, "E", array=np.zeros(n)) for c in ("MOM_CENTR1", "MOM_CENTR1_ERR", "MOM_CENTR2",
+                                                                "MOM_CENTR2_ERR")]
+    table = fits.BinTableHDU.from_columns(cols, name="LIGHTCURVE")
+    table.header["TIMEDEL"] = 2 / 1440
+    buf = io.BytesIO()
+    fits.HDUList([fits.PrimaryHDU(header=h), table]).writeto(buf, checksum=True)
+    return buf.getvalue()
+
+
+@pytest.fixture
+def inj_cache(tmp_path):
+    import hashlib
+    rng = np.random.default_rng(11)
+    cache = tmp_path / "cache-tess"
+    (cache / "catalogs").mkdir(parents=True)
+    (cache / "catalogs" / "toi.csv").write_text('toi,tid\n"700.01",150428135\n')
+    (cache / "catalogs" / "planets.csv").write_text('pl_name,tic_id\n"X b","TIC 52368076"\n')
+    (cache / "catalogs" / "tic-fixture.json").write_text(json.dumps(
+        {"data": [{"ID": 11, "rad": 0.9, "mass": 0.95}, {"ID": 12, "rad": 1.2, "mass": 1.1}]}))
+    store = RecordStore(cache / "records")
+    for tic in (11, 12):
+        for sector, start in ((1, 1325.3), (2, 1354.1)):
+            data = _sector_fits(tic, sector, start, rng)
+            rel = f"lc/{tic}/tess-s{sector:04d}-{tic:016d}_lc.fits"
+            (cache / rel).parent.mkdir(parents=True, exist_ok=True)
+            (cache / rel).write_bytes(data)
+            store.put("ManifestItem", tess.key("lc", tic, Path(rel).name),
+                      {"path": rel, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+                       "product": "tess_spoc_lc", "facts": {"sector": sector, "timedel_s": 120.0}})
+    store.put("Sample", "tess/fx", {"kind": "tess-inject-fixture",
+                                    "stars": [{"tic": 11, "tasks": ["tess", "inj"]}, {"tic": 12, "tasks": ["tess", "inj"]}]})
+    return cache
+
+
+def _public_text(cache) -> str:
+    return "\n".join(p.read_text() for p in (cache / "records").rglob("*") if p.is_file())
+
+
+def test_injection_writes_the_model_into_the_copies_and_no_parameter_into_public_records(inj_cache):
+    from transitsieve.analysis.read import files_of, read_star
+    from transitsieve.analysis.run import load_method
+    from transitsieve.controls import tess_inject
+    from transitsieve.controls.inject import Injection, relative_flux
+    from transitsieve.records.sealed import SealedLedger
+    cfg = Path("config/tess-inject.toml")
+    assert tess_inject.cmd_inject(inj_cache, cfg, "tess/fx") == 0
+    store = RecordStore(inj_cache / "records")
+    sealed = SealedLedger(inj_cache / "sealed")
+    method, _ = load_method(Path("config/method-tess-0.toml"))
+    text = _public_text(inj_cache)
+    for tic in (11, 12):
+        row = sealed.get("Injection", f"tess/fx/{tic}/inj").payload
+        base, _ = read_star(inj_cache, files_of(store, tic, "tess"), method)
+        injd, _ = read_star(inj_cache, files_of(store, tic, "inj"), method)
+        inj = Injection(**{k: v for k, v in row["record"].items() if k != "model"})
+        assert np.allclose(injd.flux / base.flux, relative_flux(base.time, inj), atol=2e-7)
+        assert row["i_depth"] > 0 and row["i_dur"] > 0 and 1325.3 <= row["i_epoch"] < 1325.3 + row["i_period"]
+        for k in ("i_period", "i_epoch", "i_dur", "i_depth", "i_dor", "i_ror", "i_b"):
+            assert k not in text
+            v = row[k]
+            assert repr(v) not in text and f"{v:.6g}" not in text, k
+        item = store.get("InjectItem", f"tess/fx/{tic}/inj").payload
+        from transitsieve.records import digest
+        assert item["commitment"] == digest(row)
+    seed = sealed.get("InjectionSeed", "tess/fx").payload["seed"]
+    assert str(seed) not in text
+    before = sorted(store.get("InjectItem", f"tess/fx/{t}/inj").payload["commitment"] for t in (11, 12))
+    assert tess_inject.cmd_inject(inj_cache, cfg, "tess/fx") == 0  # a rerun writes the same bytes and records
+    assert before == sorted(store.get("InjectItem", f"tess/fx/{t}/inj").payload["commitment"] for t in (11, 12))
+
+
+def test_injection_refuses_a_cohort_without_pinned_catalogues_and_a_known_host(inj_cache, tmp_path):
+    from transitsieve.controls import tess_inject
+    store = RecordStore(inj_cache / "records")
+    store.put("Sample", "tess/cohort", {"kind": "tess-field", "stars": [{"tic": 11, "tasks": ["inj"]}]})
+    with pytest.raises(SystemExit, match="pinned"):
+        tess_inject.cmd_inject(inj_cache, Path("config/tess-inject.toml"), "tess/cohort")
+    store.put("Sample", "tess/bad", {"kind": "tess-inject-fixture", "stars": [{"tic": 150428135, "tasks": ["inj"]}]})
+    with pytest.raises(SystemExit, match="TOI"):
+        tess_inject.cmd_inject(inj_cache, Path("config/tess-inject.toml"), "tess/bad")
+    bad = tmp_path / "no-ld.toml"
+    bad.write_text('kind = "tess-inject"\nperiod = [1, 2]\nror = [0.01, 0.02]\nb_max = 0.5\nsupersample = 5\n')
+    with pytest.raises(SystemExit, match="u1"):
+        tess_inject.cmd_inject(inj_cache, bad, "tess/fx")
+
+
+def test_the_fixture_rule_skips_known_hosts_and_does_not_depend_on_script_order(tmp_path):
+    a, b = tmp_path / "a.sh", tmp_path / "b.sh"
+    line = lambda tic, s: (f"curl -C - -L -o tess2018206045859-s{s:04d}-{tic:016d}-0120-s_lc.fits "
+                           f"https://mast.stsci.edu/x/{tic}\n")
+    a.write_text("".join(line(t, 1) for t in (5, 6, 7, 8, 9)))
+    b.write_text("".join(line(t, 2) for t in (9, 8, 7, 6)))
+    got = tess.fixture_tics([a, b], {7}, 2, "fx")
+    assert len(got) == 2 and 7 not in got and 5 not in got
+    b.write_text("".join(line(t, 2) for t in (6, 8, 9)))
+    assert tess.fixture_tics([b, a], {7}, 2, "fx") == got

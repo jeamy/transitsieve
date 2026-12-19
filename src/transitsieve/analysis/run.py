@@ -40,12 +40,24 @@ def load_method(path: Path) -> tuple[dict[str, Any], str]:
 
 
 _STELLAR: tuple[Path, dict[int, dict[str, Any]]] | None = None
+TESS_VARIANTS = ("tess", "inj")  # Phase 3: the SPOC curve and its blind injection (P3.4)
+
+
+def record_key(method: dict[str, Any], kic: int, variant: str) -> str:
+    """A curve's record key: a TESS method's records carry the mission first (Phase 3 plan, P3.1), Kepler's do not."""
+    return ("tess/" if method.get("mission") == "TESS" else "") + f"{method['name']}/{kic}/{variant}"
+
+
+def split_key(key: str) -> list[str]:
+    """The parts of a record key without the mission prefix."""
+    parts = key.split("/")
+    return parts[1:] if parts[0] == "tess" else parts
 
 
 def stellar_row(cache: Path, kic: int, variant: str = "dr25") -> dict[str, Any] | None:
     """Radius and mass of the star: the DR25 stellar table for Kepler, the cached TIC rows for TESS (`kic` is then
     the TIC id)."""
-    if variant == "tess":
+    if variant in TESS_VARIANTS:
         rows = {}
         for p in sorted((Path(cache) / "catalogs").glob("tic-*.json")):
             rows |= {int(r["ID"]): r for r in json.loads(p.read_text())["data"]}
@@ -151,7 +163,7 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
         trace_root = cache / "traces"
         trace_id = trace_mod.identity(files, control, star, method, backend)
     out = analyse_series(s, method, star, control, backend=backend, trace_root=trace_root, trace_id=trace_id)
-    key = f"tess/{name}/{kic}/{variant}" if variant == "tess" else f"{name}/{kic}/{variant}"  # Phase 3, P3.1
+    key = record_key(method, kic, variant)  # Phase 3, P3.1
     cuts |= {"clipped_upward": out["clipped"], "detrend": out["detrend"]}
     states = [store.put("QualityCut", key, _round(cuts))]
     for i, sig in enumerate(out["signals"], 1):
@@ -205,8 +217,7 @@ def done_of(store: RecordStore, method_name: str, sha: str) -> set[tuple[int, st
     """The tasks already analysed under this method version: a stopped run resumes without them."""
     out = set()
     for r in store.records("StarAnalysis"):
-        parts = r.key.split("/")
-        m, kic, variant = parts[1:] if parts[0] == "tess" else parts
+        m, kic, variant = split_key(r.key)
         if m == method_name and r.payload["method"] == sha:
             out.add((int(kic), variant))
     return out

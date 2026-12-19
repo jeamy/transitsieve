@@ -69,3 +69,72 @@ field's controls (plan section 3b: the SDE threshold and the variability setting
   --batch smoke --sample tess/smoke` (the smoke seed drawn for it is in `config/tess-smoke.toml`).
   16 dossiers of 5 curves, 0 refused by a check, 16 s wall; text at most 1,407 bytes, sheets median 232,708 bytes,
   at most 244,858, JPEG quality at least 70. Log: `cache/logs/p35-smoke-dossiers.log` (not in the repository).
+
+## P3.4: blind injections, the fixture (19 December 2026)
+
+**How the injection stays blind.** The search may not reach the sealed ledger (`tests/test_import_graph.py` guards
+`transitsieve.analysis`, function-level imports included). So the injection is made before the analysis, as Kepler's
+INJ1 curves were made by NASA. `transitsieve inject` (`controls/tess_inject.py`) writes a copy of each SPOC light
+curve with `PDCSAP_FLUX` multiplied by the transit model:
+- the model is supersampled 5× over the file's TIMEDEL;
+- the headers are kept, without checksum keywords, so the same draw gives the same bytes.
+
+The analysis, the dossiers and the evaluator read these copies as the variant `inj` (`ManifestItem`
+`tess/inj/<tic>/…`, product `tess_inj_lc`).
+
+**The seed and the records.**
+- The parameters come from a seed of their own. It is drawn once per sample with `secrets.randbits(63)`, not from
+  the public master seed.
+- The seed and the parameters are only in `cache-tess/sealed`: `InjectionSeed`, and `Injection` with the fields
+  `i_period`, `i_epoch` (BTJD), `i_dur` (h), `i_depth` (ppm, the model at mid-transit), `i_dor`, `i_ror`, `i_b` and a
+  nonce.
+- The public `InjectItem` lists the source and injected files, the configuration's SHA-256 and the commitment, which
+  is the SHA-256 of the sealed payload. `InjectDraw` holds the seed's commitment. The seed is published when a field
+  is unsealed.
+- Records are keyed by the method's mission (`analysis.run.record_key`), so an `inj` curve is `tess/tess-0/<tic>/inj`.
+
+**Hosts.** Hosts have no TOI (any disposition) and no confirmed planet. A sample that is not of kind
+`tess-inject-fixture` is refused until the EB catalogue and ExoMiner++ are pinned (plan decision 5).
+
+**Limb darkening.** The pair in `config/tess-inject.toml` is provisional: an approximate pair for a Sun-like star,
+marked to be replaced from Claret (2017, J/A+A/600/A30) before the preregistration.
+
+**The two fixtures.** Hosts are chosen by a fixed rule (`archive.tess.fixture_tics`): 2-minute data in each of
+sectors 1–3, no TOI and no confirmed planet, the first 6 by SHA-256 of `<name>/<tic>`. Each fixture fetched 18
+files, 0 failed. Both are fixtures, not cohorts.
+
+| Fixture | Injection config | Hosts | Eligible (≥ 3 events, expected SNR ≥ 10) | Strict among eligible | Strict among ineligible |
+|---|---|---|---|---|---|
+| `inject-fixture` | `tess-inject.toml` (the cohort's 0.5–100 d, Rp/R* 0.005–0.1) | 6 | 0 | – | 0 |
+| `inject-fixture-short` | `tess-inject-short.toml` (0.5–10 d, Rp/R* 0.02–0.1) | 6 | 5 | 5 | 1 (expected SNR 8.4) |
+
+**What the cohort distribution gives on three sectors.**
+- Of the 6 draws, 4 have one or two transits in about 80 days, and 2 are too shallow (expected SNR 0.4 and 1.0).
+- So with these ranges on one to three sectors, most draws are ineligible. Which period and radius ranges to use,
+  and on which data span, is a preregistration choice (plan section 9). It is reported here, not changed.
+
+**A single deep event hides the periodic signals.** On one host of the first fixture, tess-0 finds 3 signals in
+the curve without the injection and none in the curve with it. The injection there is one transit with an expected
+SNR of 51. A likely cause, not yet shown: a lone deep event raises the periodogram's spread, which lowers the SDE of
+the real signals. It is a question for tess-1 on the development field, not for tess-0.
+
+**Replay.**
+- `analyse --replay` of both fixtures on CUDA: 24 of 24 records identical (`"new": false`).
+- A rerun of `inject` refuses to write values different from the sealed ones. In the tests, a rerun gives the same
+  commitments.
+
+**Leak scan.**
+- 254 printed forms of the 72 sealed values and the 2 seeds were searched for in every public record of
+  `cache-tess/records` and in the P3.4 logs: 7 fields of 12 injections, 3 forms each (full precision, 6 and 5
+  significant digits).
+- No full-precision value and no field name is found.
+- The 23 short-form hits (4–7 characters) are either coincidences inside hashes and byte counts, or the search's own
+  measurements in `Signal` records (a recovered period and epoch agree with the injected ones).
+
+**Not yet done.**
+- The evaluator's TESS path: host references from the TOI table, the cohort `inj` in `COHORTS`, `signal_index` on
+  `tess/` keys. The evaluator is left unchanged so its digest stays the Phase 1 one. The fixture's recovery comes
+  from `transitsieve inject --check`, which prints counts and categories only.
+- The scrambled controls in sector-block orders.
+
+Logs (not in the repository): `cache/logs/p34-*.log`.

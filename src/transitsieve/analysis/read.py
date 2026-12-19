@@ -22,7 +22,7 @@ from astropy.io import fits
 from ..records import RecordStore
 
 PRODUCT = {"dr25": "kplr_llc", "inj1": "kplr_inj1_llc", "inj2": "kplr_inj2_llc", "inj3": "kplr_inj3_llc",
-           "tess": "tess_spoc_lc"}
+           "tess": "tess_spoc_lc", "inj": "tess_inj_lc"}  # Phase 3: inj is a TESS curve with an injection (P3.4)
 COLUMNS = ("TIME", "PDCSAP_FLUX", "PDCSAP_FLUX_ERR", "SAP_FLUX", "MOM_CENTR1", "MOM_CENTR1_ERR", "MOM_CENTR2",
            "MOM_CENTR2_ERR")
 
@@ -54,7 +54,7 @@ def keep_mask(quality: np.ndarray, time: np.ndarray, flux: np.ndarray, bitmask: 
 
 
 def files_of(store: RecordStore, kic: int, variant: str) -> list[dict[str, Any]]:
-    prefix = {"dr25": f"lc/{kic}/", "tess": f"tess/lc/{kic}/"}.get(variant, f"{variant}/{kic}/")
+    prefix = {"dr25": f"lc/{kic}/", "tess": f"tess/lc/{kic}/", "inj": f"tess/inj/{kic}/"}.get(variant, f"{variant}/{kic}/")
     return sorted((r.payload | {"key": r.key} for r in store.records("ManifestItem")
                    if r.key.startswith(prefix) and r.payload["product"] == PRODUCT[variant]), key=lambda p: p["key"])
 

@@ -227,3 +227,65 @@ def cmd_smoke(cache: Path, config: Path) -> int:
         mine = [it for it in items if it.tic == int(s["tic"])]
         say(toi=s["toi"], tic=s["tic"], sectors=sorted({it.sector for it in mine}), files=len(mine))
     return 1 if any(r.state != "fetched" and r.state != "reused" for r in results) else 0
+
+
+def script_tics(path: Path) -> set[int]:
+    """Every TIC of one sector's script."""
+    return {int(m.group(4)) for m in LINE.finditer(path.read_text(errors="replace"))}
+
+
+def known_hosts(cache: Path) -> set[int]:
+    """TICs of every TOI (any disposition, false positives included) and of every confirmed planet's host."""
+    out = set()
+    with open(cache / "catalogs" / "toi.csv", newline="") as f:
+        out |= {int(r["tid"]) for r in csv.DictReader(f) if r["tid"]}
+    with open(cache / "catalogs" / "planets.csv", newline="") as f:
+        out |= {int(r["tic_id"].split()[-1]) for r in csv.DictReader(f) if r["tic_id"].strip()}
+    return out
+
+
+def fixture_tics(scripts: list[Path], exclude: set[int], count: int, name: str) -> list[int]:
+    """The P3.4 fixture rule: the TICs in every one of the scripts, minus `exclude`, ordered by SHA-256 of
+    `<name>/<tic>` (a fixed draw that looks at nothing about the star), the first `count`."""
+    import hashlib
+
+    common = set.intersection(*(script_tics(p) for p in scripts)) - exclude
+    rank = lambda t: hashlib.sha256(f"{name}/{t}".encode()).hexdigest()
+    return sorted(sorted(common, key=rank)[:count])
+
+
+def cmd_inject_fixture(cache: Path, config: Path) -> int:
+    """`transitsieve fetch tess-inject-fixture`: the P3.4 fixture's hosts (`fixture_tics`), their TIC rows and
+    2-minute light curves, and the sample `tess/<name>` with the tasks `tess` and `inj`. A fixture, not a cohort:
+    the EB catalogue and ExoMiner++ are not yet pinned, so the hosts are free of TOIs and confirmed planets only."""
+    import tomllib
+
+    from ..records import RecordStore
+    from .fetch import client
+
+    cfg = tomllib.loads(config.read_text())
+    if cfg.get("kind") != "tess-inject-fixture":
+        raise SystemExit(f"{config}: not a tess-inject-fixture file")
+    first, last = cfg["sectors"]
+    name = cfg["name"]
+    store = RecordStore(cache / "records")
+    say = lambda **kw: print(json.dumps(kw, sort_keys=True), flush=True)
+    with client() as http:
+        f = Fetcher(cache, store, http)
+        scripts = fetch_scripts(f, list(range(first, last + 1)))
+        if any(r.state not in ("fetched", "reused") for r in scripts):
+            raise SystemExit("a sector script is not available")
+        tics = fixture_tics([r.path for r in scripts], known_hosts(cache), int(cfg["count"]), name)
+        cat = f.fetch(key("catalog", "tic", name), MAST_INVOKE, f"catalogs/tic-{name}.json", product="MAST TIC",
+                      version="Mast.Catalogs.Filtered.Tic", check=_tic_check(tics), data={"request": tic_request(tics)},
+                      request=tic_request(tics))
+        say(key=cat.key, state=cat.state)
+        items = plan(scripts, set(tics))
+        store.put("Sample", key(name), {"kind": "tess-inject-fixture", "rule": cfg["rule"], "stars":
+                                        [{"tic": t, "tasks": ["tess", "inj"]} for t in tics]},
+                  provenance={"config": str(config)})
+        results = fetch(f, items)
+    for r in results:
+        say(key=r.key, state=r.state, error=r.error)
+    say(stars=len(tics), files=len(items), failed=sum(r.state not in ("fetched", "reused") for r in results))
+    return 1 if any(r.state not in ("fetched", "reused") for r in results) else 0
