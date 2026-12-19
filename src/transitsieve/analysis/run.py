@@ -31,7 +31,7 @@ from .measure import measure
 from .read import Series, files_of, read_star
 
 
-CONTROL_VARIANTS = ("inv", "scr1", "scr2", "scr3")
+CONTROL_VARIANTS = ("inv", "scr1", "scr2", "scr3", "scr")  # scr: a TESS star's own sector order (Phase 3)
 
 
 def load_method(path: Path) -> tuple[dict[str, Any], str]:
@@ -72,7 +72,8 @@ def stellar_row(cache: Path, kic: int, variant: str = "dr25") -> dict[str, Any] 
 
 
 def prepare_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None,
-                   control: str | None = None) -> tuple[Series, np.ndarray, np.ndarray, dict[str, Any], search.Plan, int]:
+                   control: str | None = None,
+                   order: tuple[int, ...] | None = None) -> tuple[Series, np.ndarray, np.ndarray, dict[str, Any], search.Plan, int]:
     """Normalizes, scrambles, upward-clips, detrends, inverts (before variability removal) and removes guarded
     variability. Shared by `analyse_series` and dossier plot rendering so raw and detrended panels agree in sign."""
     from ..controls import transforms
@@ -80,6 +81,10 @@ def prepare_series(s: Series, method: dict[str, Any], star: dict[str, Any] | Non
     s = prep.normalize(s)
     if control in transforms.ORDERS:
         s = transforms.scramble(s, control)
+    elif control == "scr":  # TESS: the order comes with the control's record
+        if not order:
+            raise ValueError("a TESS scrambled control needs its sector order")
+        s = transforms.scramble(s, tuple(order))
     s, clipped = prep.clip_upward(s, method["preprocess"]["clip_sigma_upper"], method["preprocess"]["clip_iterations"])
     span = float(s.time.max() - s.time.min())
     p = search.plan(method, span, star)
@@ -97,11 +102,11 @@ def prepare_series(s: Series, method: dict[str, Any], star: dict[str, Any] | Non
 
 def analyse_series(s: Series, method: dict[str, Any], star: dict[str, Any] | None, control: str | None = None,
                    *, backend: str = "cpu", trace_root: Path | None = None,
-                   trace_id: str | None = None) -> dict[str, Any]:
+                   trace_id: str | None = None, order: tuple[int, ...] | None = None) -> dict[str, Any]:
     """Everything after reading: the golden test runs this on its fixture. `control` names a T3 control: `scr1`-`scr3`
     move the quarters after the normalization, `inv` inverts the detrended series right after detrending
     (KSCI-19114-002, sections 2.3, 2.4)."""
-    s, flat, _, det, p, clipped = prepare_series(s, method, star, control)
+    s, flat, _, det, p, clipped = prepare_series(s, method, star, control, order)
     span = float(s.time.max() - s.time.min())
     t0 = time.process_time()
     replayed = False
@@ -139,7 +144,8 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
     name = method["name"]
     store = RecordStore(cache / "records")
     cpu0, wall0 = time.process_time(), time.time()
-    control = None
+    control = order = None
+    base = "tess" if method.get("mission") == "TESS" else "dr25"  # the curve a control is built from
     if variant in CONTROL_VARIANTS:
         from ..controls.run import controls_of
 
@@ -147,22 +153,25 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
         if item is None:
             raise ValueError(f"no {variant} control of {kic}: run `transitsieve controls` first")
         control = variant
-        files = files_of(store, kic, "dr25")
+        order = tuple(item["order"]) if variant == "scr" else None
+        files = files_of(store, kic, base)
         if [{"key": f["key"], "sha256": f["sha256"]} for f in files] != item["source"]:
-            raise ValueError(f"the DR25 files of {kic} differ from those its {variant} control lists")
+            raise ValueError(f"the {base} files of {kic} differ from those its {variant} control lists")
     else:
         files = files_of(store, kic, variant)
     if not files:
         raise ValueError(f"no {variant} files of {kic} in the manifest")
     s, cuts = read_star(cache, files, method)
-    star = stellar_row(cache, kic, variant)
+    star = stellar_row(cache, kic, base if control else variant)
     trace_root = trace_id = None
     if traces:
         from . import trace as trace_mod
 
         trace_root = cache / "traces"
-        trace_id = trace_mod.identity(files, control, star, method, backend)
-    out = analyse_series(s, method, star, control, backend=backend, trace_root=trace_root, trace_id=trace_id)
+        trace_id = trace_mod.identity(files, control if order is None else f"{control}:{list(order)}", star, method,
+                                      backend)
+    out = analyse_series(s, method, star, control, backend=backend, trace_root=trace_root, trace_id=trace_id,
+                         order=order)
     key = record_key(method, kic, variant)  # Phase 3, P3.1
     cuts |= {"clipped_upward": out["clipped"], "detrend": out["detrend"]}
     states = [store.put("QualityCut", key, _round(cuts))]

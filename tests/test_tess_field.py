@@ -1,0 +1,73 @@
+"""The TESS field sample (archive/tess_field.py): the CVZ cap, the strata pools, the draw and the public record."""
+
+import json
+
+import pytest
+
+from transitsieve.archive import tess_field as tf
+
+CFG = {"name": "t", "master_seed": 12345, "stars": 40, "sectors": [1, 13], "min_sectors": 3, "max_sectors": 6,
+       "fractions": {"inj": 0.3, "confirmed": 0.05, "eb": 0.1, "field": 0.3, "toi": 0.05, "inv": 0.05, "scr": 0.05,
+                     "reserve": 0.1},
+       "split": {"development": 1.0}}
+FULL = {"Teff": 5600.0, "logg": 4.4, "rad": 1.0, "mass": 1.0}
+
+
+def test_the_cap_keeps_the_first_sectors_of_stars_with_enough():
+    got = tf.capped_sectors({1: {13, 1, 5, 2, 9, 3, 7, 4}, 2: {4, 6}, 3: {8, 2, 11}}, 3, 6)
+    assert got == {1: (1, 2, 3, 4, 5, 7), 3: (2, 8, 11)}
+
+
+def test_a_host_needs_its_tic_values_inside_claret_grid():
+    assert tf.host_ok(FULL)
+    assert not tf.host_ok(None)
+    assert not tf.host_ok(FULL | {"mass": None})
+    assert not tf.host_ok(FULL | {"logg": 2.0})  # a giant below the grid
+    assert not tf.host_ok(FULL | {"Teff": 13000.0})
+
+
+def _pools(n_free=80):
+    sectors = {t: tuple(range(1, 4 + t % 3)) for t in range(1, 200)}  # 3 to 5 sectors
+    sectors = {t: s for t, s in sectors.items() if len(s) >= 3}
+    toi = ([{"tid": str(t), "tfopwg_disp": "CP"} for t in (3, 4)] + [{"tid": "4", "tfopwg_disp": "PC"}]
+           + [{"tid": str(t), "tfopwg_disp": "PC"} for t in (5, 6, 7)] + [{"tid": "8", "tfopwg_disp": "FP"}])
+    eb = {9, 10, 11, 12, 3}
+    known = {3, 4, 5, 6, 7, 8}
+    excluded = known | eb | {13}
+    tic_rows = {t: FULL for t in sectors if t % 2}  # every even star lacks TIC values
+    return tf.pools(sectors, toi, eb, known, excluded, tic_rows)
+
+
+def test_the_pools_follow_the_catalogues():
+    p = _pools()
+    assert p.members["confirmed"] == [3, 4]
+    assert p.members["toi"] == [5, 6, 7]  # 4 has a CP as well, 8 is a false positive
+    assert p.members["eb"] == [9, 10, 11, 12]  # 3 is a confirmed host
+    assert not set(p.members["field"]) & {3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}
+    assert all(t % 2 for t in p.members["inj"])
+    assert all(len(p.sectors[t]) >= 4 for t in p.members["scr"])
+
+
+def test_a_short_pool_stops_the_draw_unless_it_may_take_all():
+    p = _pools()
+    with pytest.raises(ValueError, match="confirmed"):
+        tf.draw(CFG | {"stars": 100}, p)
+    cfg = CFG | {"stars": 100, "take_all_if_short": ["confirmed", "toi", "eb"]}
+    drawn, short = tf.draw(cfg, p)
+    assert short == {"confirmed": 4, "toi": 3, "eb": 7}
+    assert len({s.tic for s in drawn}) == len(drawn)  # no star twice
+
+
+def test_the_draw_is_fixed_by_the_seed_and_the_record_holds_no_label():
+    cfg = CFG | {"take_all_if_short": ["confirmed", "toi", "eb"]}
+    a, _ = tf.draw(cfg, _pools())
+    b, _ = tf.draw(cfg, _pools())
+    assert a == b
+    c, _ = tf.draw(cfg | {"master_seed": 999}, _pools())
+    assert {s.tic for s in c} != {s.tic for s in a}
+    assert {s.task for s in a if s.stratum == "inj"} == {"inj"}  # one curve per star: the injected copy only
+    assert {s.split for s in a} <= {"development", "reserve"}
+    rec = tf.sample_record(cfg, "sha", a, {})
+    assert "stratum" not in json.dumps(rec["stars"])
+    assert all(set(s) == {"tic", "sectors", "tasks"} for s in rec["stars"])  # the rules are public, labels are not
+    assert {t for s in rec["stars"] for t in s["tasks"]} <= {"tess", "inj", "inv", "scr"}

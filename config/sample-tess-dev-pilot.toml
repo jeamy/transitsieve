@@ -1,0 +1,28 @@
+# Phase 3, P3.7: the pilot of the development field (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md,
+# section 5; the owner's word of 19 December 2026). About 1,000 stars of year 1 (southern ecliptic hemisphere), drawn
+# by archive/tess_field.py. It measures candidates per star and the download per star, from which the size of the full
+# development and evaluation fields is put to the owner. The pilot is the first part of the development field: a later
+# extension excludes it and adds the threshold split; nothing but sizing numbers and development measures is taken
+# from the pilot, and no threshold is set on it.
+kind = "tess-field"
+name = "dev-pilot"
+master_seed = 4683927854942949909  # drawn 2026-12-19 by secrets.randbits(63)
+catalogs = "config/tess-catalogs.toml"
+sectors = [1, 13]   # year 1, first and last, inclusive
+min_sectors = 3     # decided 19 December 2026
+max_sectors = 6     # the CVZ cap: a star's first six sectors of the year
+stars = 1000        # the reserve included
+take_all_if_short = ["confirmed"]  # 51 stars of the pool have a CP or KP TOI; the shortfall is reported
+
+[fractions]  # of the stars, as plan section 5; the reserve is drawn inside each stratum
+inj = 0.30        # blind injections in free curves
+confirmed = 0.05  # TOI CP or KP
+eb = 0.10         # TESS EB catalogue
+field = 0.30      # free field stars
+toi = 0.05        # unresolved TOIs (PC)
+inv = 0.05        # inverted controls
+scr = 0.05        # sector-block scrambled controls, stars with at least four sectors
+reserve = 0.10
+
+[split]  # of each stratum's non-reserve stars: the pilot is development only
+development = 1.0

@@ -348,3 +348,32 @@ def test_claret_pair_takes_the_nearest_grid_point(tmp_path):
     with pytest.raises(ValueError):
         tess.claret_pair(table, "PD", "r", 5000, 4.5)
 
+
+
+def test_a_tess_scramble_moves_every_sector_and_keeps_its_data():
+    from transitsieve.analysis.read import Series
+    from transitsieve.controls.transforms import scramble, tess_order
+    from transitsieve.records.seeds import stream
+    sectors = [1, 2, 4, 7]
+    order = tess_order(stream(5, "scramble/42"), sectors)
+    assert sorted(order) == sectors and all(a != b for a, b in zip(order, sectors))
+    assert order == tess_order(stream(5, "scramble/42"), sectors)
+    with pytest.raises(ValueError):
+        tess_order(stream(5, "x"), [3])
+    t, q, f = [], [], []
+    for k, sec in enumerate(sectors):
+        n = 50 + 10 * k  # sectors of different lengths
+        t.append(1325.0 + 27.4 * (sec - 1) + np.arange(n) * 120 / 86400)
+        q.append(np.full(n, sec, np.int16))
+        f.append(1.0 + 0.001 * sec + np.zeros(n))
+    t, q, f = np.concatenate(t), np.concatenate(q), np.concatenate(f)
+    z = np.zeros_like(t)
+    s = Series(t, f, z + 1e-3, f, z, z, z, z, q, {}, [])
+    out = scramble(s, order)
+    assert np.all(np.diff(out.time) > 0)
+    for sec in sectors:  # each block keeps its flux and its cadence spacing
+        mine = out.quarter == sec
+        assert mine.sum() == (q == sec).sum() and np.allclose(out.flux[mine], 1.0 + 0.001 * sec)
+        assert np.allclose(np.diff(out.time[mine]), 120 / 86400)
+    first = out.quarter[0]
+    assert first == order[0] != sectors[0]  # the first position now holds the order's first sector

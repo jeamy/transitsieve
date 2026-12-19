@@ -17,7 +17,7 @@ from pathlib import Path
 from ..analysis.read import files_of
 from ..records import RecordStore
 from ..records.seeds import stream, stream_entropy
-from .transforms import ORDERS
+from .transforms import ORDERS, tess_order
 
 RECORD = "ControlItem"
 
@@ -28,12 +28,43 @@ def order_of(master: int, kic: int) -> tuple[str, str, int]:
     return pick, name, stream_entropy(master, name)
 
 
+def tess_controls(store: RecordStore, master: int, sample_key: str, stars: list[dict],
+                  only: set[int] | None) -> dict[str, int]:
+    """A TESS field's control stars (Phase 3): `inv`, or `scr` with the star's own sector order (`tess_order`, the
+    stream `scramble/<tic>`), each built from the star's SPOC files."""
+    counts: dict[str, int] = {}
+    for s in stars:
+        tic = int(s["tic"])
+        wanted = [v for v in s["tasks"] if v in ("inv", "scr")]
+        if not wanted or (only is not None and tic not in only):
+            continue
+        files = files_of(store, tic, "tess")
+        if not files:
+            raise SystemExit(f"no SPOC files of a control star: fetch the sample's light curves first")
+        sectors = sorted({int(f["facts"]["sector"]) for f in files})
+        for variant in wanted:
+            body: dict = {"transform": "invert", "after": "detrend"}
+            if variant == "scr":
+                name = f"scramble/{tic}"
+                body = {"transform": "scramble", "order": list(tess_order(stream(master, name), sectors)),
+                        "after": "normalize", "stream": name, "entropy": f"{stream_entropy(master, name):064x}"}
+            store.put(RECORD, f"{sample_key}/{tic}/{variant}",
+                      {"kic": tic, "variant": variant, "source": [{"key": f["key"], "sha256": f["sha256"]} for f in files]}
+                      | body)
+            counts[variant] = counts.get(variant, 0) + 1
+    return counts
+
+
 def cmd_controls(cache: Path, config: Path, sample_key: str = "sample-40", only: set[int] | None = None) -> int:
     master = tomllib.loads(config.read_text())["master_seed"]
     store = RecordStore(cache / "records")
     rec = store.get("Sample", sample_key)
     if rec is None:
         raise SystemExit("no sample: run `transitsieve fetch sample` first")
+    if rec.payload.get("kind") == "tess-field":
+        counts = tess_controls(store, int(master), sample_key, rec.payload["stars"], only)
+        print(json.dumps({"sample": sample_key, "stars": len(rec.payload["stars"]), "controls": counts}, sort_keys=True))
+        return 0
     counts: dict[str, int] = {}
     for s in rec.payload["stars"]:
         kic = s["kic"]

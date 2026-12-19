@@ -37,6 +37,9 @@ def _fetch(a: argparse.Namespace) -> int:
     if a.stage == "tess-inject-fixture":  # Phase 3, P3.4: TOI-free hosts for the injection fixture
         from .archive import tess
         return tess.cmd_inject_fixture(a.cache, a.config)
+    if a.stage == "tess-field":  # Phase 3, P3.7: a field sample drawn by strata, then its capped sectors fetched
+        from .archive import tess_field
+        return tess_field.cmd_field(a.cache, a.config, a.max_gb, a.draw_only)
     if a.stage == "tess-catalogs":  # Phase 3, P3.2: ExoMiner++ v1.0.0 and the TESS EB catalogue (decision 5)
         from .archive import tess
         return tess.cmd_catalogs(a.cache, a.config)
@@ -48,7 +51,7 @@ def _split_members(cache: Path, sample_key: str, split: str) -> set[int]:
     gets only the star numbers, and nothing public records which split they came from."""
     from .records.sealed import SealedLedger
 
-    out = {int(r.key.split("/")[1]) for r in SealedLedger(cache / "sealed").records("SplitAssignment")
+    out = {int(r.key.rsplit("/", 1)[1]) for r in SealedLedger(cache / "sealed").records("SplitAssignment")
            if r.key.startswith(sample_key + "/") and r.payload["split"] == split}
     if not out:
         raise SystemExit(f"no star of {sample_key} in the split {split}")
@@ -245,12 +248,16 @@ def main(argv: list[str] | None = None) -> int:
                        ("verify", "every cached file against its manifest record"),
                        ("tess-smoke", "Phase 3: catalogues, sector scripts and light curves of the TESS smoke systems"),
                        ("tess-inject-fixture", "Phase 3: TOI-free hosts and their light curves for the injection fixture"),
-                       ("tess-catalogs", "Phase 3: ExoMiner++ v1.0.0 and the TESS EB catalogue, pinned")):
+                       ("tess-catalogs", "Phase 3: ExoMiner++ v1.0.0 and the TESS EB catalogue, pinned"),
+                       ("tess-field", "Phase 3: draw a field sample by strata and fetch its capped sectors")):
         p = stages.add_parser(name, help=text)
         p.add_argument("--cache", type=Path, default=Path("cache-tess" if name.startswith("tess-") else "cache"),
                        help="the persistent cache (default ./cache, ./cache-tess for the tess stages)")
         if name.startswith("tess-"):
             p.add_argument("--config", type=Path, default=Path(f"config/{name}.toml"))
+        if name == "tess-field":
+            p.add_argument("--max-gb", type=float, default=None, help="stop admitting files past this many GB")
+            p.add_argument("--draw-only", action="store_true", help="draw and record the sample, fetch no light curve")
         if name == "catalogs":
             p.add_argument("--scripts", action="store_true")
         if name == "sample":

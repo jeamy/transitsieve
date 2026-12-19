@@ -13,6 +13,10 @@ quarters in time; each block keeps its own cadence spacing (its times relative t
 the block before it plus the gap that separated the star's own quarters at that position, so the whole span stays
 about the same and no two blocks overlap. A quarter the star lacks drops out of the order and of the positions alike.
 The quarter label stays with its data (the per-quarter crowding and the centroids follow it).
+
+**TESS (Phase 3):** the same with sectors for quarters (`Series.quarter` holds the sector). A star's order is a
+permutation of its own sectors that leaves none in place, drawn from its stream (`tess_order`), because TESS stars
+have different sectors and no fixed list of orders fits them all.
 """
 
 from __future__ import annotations
@@ -39,9 +43,21 @@ def invert_series(s: Series) -> Series:
                   s.quarter, s.per_quarter, s.files)
 
 
-def scramble(s: Series, order: str) -> Series:
-    """The series with its quarters moved to the order's positions, sorted by the new times."""
-    seq = ORDERS[order]
+def tess_order(rng: np.random.Generator, sectors: list[int]) -> tuple[int, ...]:
+    """A permutation of the star's sectors with no sector in its own position (at least two sectors)."""
+    own = sorted(sectors)
+    if len(own) < 2:
+        raise ValueError("a scrambled control needs at least two sectors")
+    while True:
+        seq = tuple(own[int(i)] for i in rng.permutation(len(own)))
+        if all(a != b for a, b in zip(seq, own)):
+            return seq
+
+
+def scramble(s: Series, order: str | tuple[int, ...]) -> Series:
+    """The series with its quarters moved to the order's positions, sorted by the new times. `order` names a Kepler
+    order or is the sequence itself (TESS)."""
+    seq = ORDERS[order] if isinstance(order, str) else tuple(order)
     if len(s.time) == 0:
         return s.select(np.zeros(0, dtype=np.intp))
     present = sorted(int(q) for q in np.unique(s.quarter))
