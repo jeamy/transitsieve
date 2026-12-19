@@ -73,3 +73,15 @@ def test_summary_counts_by_cohort_class_and_stratum():
                                                  "untrained": 0}
     assert out["curves_by_stratum"]["inj"]["signals"] == 2
     assert out["controls"]["scr"]["with_a_signal"] == 1 and out["controls"]["inv"]["with_a_signal"] == 0
+
+
+def test_only_the_development_fields_splits_are_evaluated(tmp_path):
+    import pytest
+
+    from transitsieve.evaluate_tess.run import cmd_evaluate
+
+    method = tmp_path / "m.toml"
+    method.write_text('name = "tess-x"\nmission = "TESS"\n')
+    for split in (None, "sealed", "reserve"):
+        with pytest.raises(SystemExit, match="refused"):
+            cmd_evaluate(tmp_path, method, 1, sample_key="tess/x", split=split)

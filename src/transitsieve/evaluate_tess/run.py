@@ -14,8 +14,9 @@ The rows that name a star go to the sealed ledger as `EvaluationRow` `tess/<meth
 <tic>/<variant>/<train>`, with the star's stratum; the run's keys in `EvaluationIndex` of the same prefix; the public
 `Evaluation` holds counts, by cohort, by TOI class and by stratum, and intervals only.
 
-Only the development split is evaluated: the TESS fields' sealed group has no opening yet (its preregistration comes
-before Phase 3's evaluation, as for Kepler).
+Only the development field's splits are evaluated, development and threshold, one per run (`--split`): the
+evaluation field's sealed group has no opening yet (its preregistration comes before Phase 3's evaluation, as for
+Kepler).
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from ..records.sealed import SealedLedger
 from . import references
 
 TOI_CLASSES = ("confirmed", "pc", "other")
+OPEN_SPLITS = ("development", "threshold")
 
 
 def evaluator_digest() -> str:
@@ -178,14 +180,14 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
         raise SystemExit(f"{method_path}: not a TESS method")
     if not sample_key.startswith("tess/"):
         raise SystemExit(f"{sample_key}: not a TESS sample")
+    if split not in OPEN_SPLITS:
+        raise SystemExit("refused: a TESS field is evaluated on its development or threshold split only (--split); "
+                         "its sealed group has no opening yet")
     name = method["name"]
     store = RecordStore(cache / "records")
     sealed = SealedLedger(cache / "sealed")
     tasks = tasks_of(store, None, False, sample_key)
     splits = splits_of(store, sealed, sample_key, sorted({k for k, _ in tasks}))
-    if split != "development":
-        raise SystemExit("refused: a TESS field is evaluated on its development split only (--split development); "
-                         "its sealed group has no opening yet")
     tasks = [t for t in tasks if splits[t[0]] == split]
     if not tasks:
         raise SystemExit(f"no task of {sample_key} in the split {split}")
