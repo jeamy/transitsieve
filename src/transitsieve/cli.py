@@ -74,7 +74,8 @@ def _inject(a: argparse.Namespace) -> int:
 
     if a.check:
         return tess_inject.cmd_inject_check(a.cache, a.check, a.sample)
-    return tess_inject.cmd_inject(a.cache, a.config, a.sample)
+    only = _split_members(a.cache, a.sample, a.split) if a.split else None
+    return tess_inject.cmd_inject(a.cache, a.config, a.sample, only)
 
 
 def _controls(a: argparse.Namespace) -> int:
@@ -291,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
     ij.add_argument("--cache", type=Path, default=Path("cache-tess"))
     ij.add_argument("--config", type=Path, default=Path("config/tess-inject.toml"))
     ij.add_argument("--sample", required=True, help="the sample key, e.g. tess/inject-fixture")
+    ij.add_argument("--split", choices=("development", "threshold", "sealed"),
+                    help="only the hosts of this split (a field's reserve is not fetched)")
     ij.add_argument("--check", type=Path, metavar="METHOD",
                     help="no injection: the fixture's recovery by this method file, counts and categories only")
     ij.set_defaults(run=_inject)

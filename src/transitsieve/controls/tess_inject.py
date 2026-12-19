@@ -142,7 +142,9 @@ def _write(path: Path, data: bytes) -> None:
     os.replace(tmp, path)
 
 
-def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
+def cmd_inject(cache: Path, config: Path, sample_key: str, only: set[int] | None = None,
+               catalogs: Path = Path("config/tess-catalogs.toml")) -> int:
+    """`only`: the hosts of one split (the CLI reads it from the sealed ledger); a field's reserve is never fetched."""
     cfg, cfg_sha = load_config(config)
     store = RecordStore(cache / "records")
     sealed = SealedLedger(cache / "sealed")
@@ -152,11 +154,11 @@ def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
     pinned = all(any((cache / "catalogs").glob(g)) for g in ("tess-eb*", "exominer*", "claret2017*"))
     if rec.payload.get("kind") != FIXTURE and not pinned:
         raise SystemExit("a cohort's hosts need the EB catalogue and ExoMiner++ pinned; only a fixture is accepted")
-    hosts = [s["tic"] for s in rec.payload["stars"] if "inj" in s.get("tasks", [])]
+    hosts = [s["tic"] for s in rec.payload["stars"] if "inj" in s.get("tasks", []) and (only is None or s["tic"] in only)]
     if rec.payload.get("kind") == FIXTURE:
         known = known_hosts(cache) & set(hosts)
     else:  # a cohort: also no catalogued EB and no ExoMiner++ candidate (plan P3.4)
-        known = excluded_hosts(cache, Path(rec.payload.get("catalogs", "config/tess-catalogs.toml"))) & set(hosts)
+        known = excluded_hosts(cache, catalogs) & set(hosts)
     if known:
         raise SystemExit(f"{len(known)} hosts have a TOI, a confirmed planet, a catalogued EB or an ExoMiner++ candidate")
     held = sealed.get("InjectionSeed", sample_key)
@@ -165,6 +167,11 @@ def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
         held = sealed.get("InjectionSeed", sample_key)
     seed, seed_nonce = int(held.payload["seed"]), held.payload["nonce"]
     tic_rows = _tic_rows(cache)
+    # A host that already carries another sample's injection keeps it: the injected files of a star share one
+    # namespace (tess/inj/<tic>/). It is skipped, counted in InjectDraw, and its curve is not searched.
+    other = {int(r.payload["tic"]) for r in store.records("InjectItem") if not r.key.startswith(sample_key + "/")}
+    taken = [t for t in hosts if t in other]
+    hosts = [t for t in hosts if t not in other]
     written = 0
     for tic in hosts:
         files = files_of(store, tic, "tess")
@@ -224,9 +231,13 @@ def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
                    "source": [{"key": f["key"], "sha256": f["sha256"]} for f in files],
                    "injected": [{"key": o["key"], "sha256": o["sha256"]} for o in out_files]})
         written += 1
-    store.put("InjectDraw", sample_key, {"hosts": written, "config_sha256": cfg_sha,
-                                         "seed_commitment": hashlib.sha256(f"{seed}\n{seed_nonce}".encode()).hexdigest()})
-    print(json.dumps({"sample": sample_key, "hosts": written, "config_sha256": cfg_sha[:12]}), flush=True)
+    draw = {"hosts": written, "config_sha256": cfg_sha,
+            "seed_commitment": hashlib.sha256(f"{seed}\n{seed_nonce}".encode()).hexdigest()}
+    if taken:  # only then, so the fixtures' records stay as they were
+        draw["skipped_injected_by_another_sample"] = sorted(taken)
+    store.put("InjectDraw", sample_key, draw)
+    print(json.dumps({"sample": sample_key, "hosts": written, "skipped": len(taken), "config_sha256": cfg_sha[:12]}),
+          flush=True)
     return 0
 
 
@@ -244,7 +255,8 @@ def cmd_inject_check(cache: Path, method_path: Path, sample_key: str) -> int:
     store = RecordStore(cache / "records")
     sealed = SealedLedger(cache / "sealed")
     rec = store.get("Sample", sample_key)
-    hosts = [s["tic"] for s in rec.payload["stars"] if "inj" in s.get("tasks", [])]
+    hosts = [s["tic"] for s in rec.payload["stars"] if "inj" in s.get("tasks", [])
+             and store.get("InjectItem", f"{sample_key}/{s['tic']}/inj") is not None]  # a field's reserve has none
     say = lambda **kw: print(json.dumps(kw, sort_keys=True), flush=True)
     tally = {"hosts": len(hosts), "eligible": 0, "strict_eligible": 0, "strict_ineligible": 0}
     for n, tic in enumerate(hosts, 1):

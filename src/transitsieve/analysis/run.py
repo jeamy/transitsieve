@@ -159,6 +159,10 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
             raise ValueError(f"the {base} files of {kic} differ from those its {variant} control lists")
     else:
         files = files_of(store, kic, variant)
+        if variant == "inj" and method.get("mission") == "TESS":  # the sample's own injection, not another's
+            item = store.get("InjectItem", f"{sample_key}/{kic}/inj")
+            if item is None or [{"key": f["key"], "sha256": f["sha256"]} for f in files] != item.payload["injected"]:
+                raise ValueError(f"the injected files of {kic} are not those of {sample_key}'s injection")
     if not files:
         raise ValueError(f"no {variant} files of {kic} in the manifest")
     s, cuts = read_star(cache, files, method)
@@ -212,7 +216,9 @@ def tasks_of(store: RecordStore, only: set[int] | None, controls: bool = False,
         if only and star not in only:
             continue
         if "tasks" in s:  # Phase 1: one curve a star, a control star's control included
-            out += [(star, v) for v in s["tasks"] if not controls or v in CONTROL_VARIANTS]
+            out += [(star, v) for v in s["tasks"] if (not controls or v in CONTROL_VARIANTS)
+                    and not (v == "inj" and "tic" in s
+                             and store.get("InjectItem", f"{sample_key}/{star}/inj") is None)]  # TESS: no injection
             continue
         if listed is not None:
             out += [(k, v) for k, v in listed if k == s["kic"]]
