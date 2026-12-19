@@ -2,9 +2,14 @@
 # docs/transitsieve-phase3-tess-plan-2026-12-18.en.md). The distributions are inject.draw's: period and Rp/R*
 # log-uniform, b uniform below b_max, the first epoch uniform in the first period, a/R* from the TIC radius and mass.
 kind = "tess-inject"
-period = [0.5, 100.0]  # days; kepler-5's search range. On hosts with one or two sectors most long periods give
-                       # fewer than three transits and are ineligible: a preregistration choice, open (plan section 9)
-ror = [0.005, 0.1]
+period = [0.5, 100.0]  # days; kepler-5's search range, cut per host by period_span_fraction
+period_span_fraction = 0.3333333333333333  # the upper end at most T/3, T the span of the host's data, so nearly every
+                                           # injection can show three transits; those that still fall below three by
+                                           # gaps are counted, not dropped (decided 19 December 2026, plan decision 8).
+                                           # On the evaluation field T is the span the search reads, without the
+                                           # withheld sector (plan section 6)
+min_sectors = 3  # hosts with at least three sectors (plan section 5)
+ror = [0.01, 0.1]  # below 0.01 (depths under about 100 ppm) almost never eligible on TESS (decided 19 December 2026)
 b_max = 0.9
 supersample = 5  # 24 s sub-steps over a 120 s cadence
 

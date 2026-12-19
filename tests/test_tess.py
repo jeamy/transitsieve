@@ -251,7 +251,10 @@ def test_injection_writes_the_model_into_the_copies_and_no_parameter_into_public
     from transitsieve.controls import tess_inject
     from transitsieve.controls.inject import Injection, relative_flux
     from transitsieve.records.sealed import SealedLedger
-    cfg = Path("config/tess-inject.toml")
+    with pytest.raises(SystemExit, match="2 sectors, the configuration needs 3"):
+        tess_inject.cmd_inject(inj_cache, Path("config/tess-inject.toml"), "tess/fx")
+    cfg = inj_cache / "tess-inject-2.toml"  # the fixture's hosts have two sectors
+    cfg.write_text(Path("config/tess-inject.toml").read_text().replace("min_sectors = 3", "min_sectors = 2"))
     assert tess_inject.cmd_inject(inj_cache, cfg, "tess/fx") == 0
     store = RecordStore(inj_cache / "records")
     sealed = SealedLedger(inj_cache / "sealed")
@@ -303,3 +306,19 @@ def test_the_fixture_rule_skips_known_hosts_and_does_not_depend_on_script_order(
     assert len(got) == 2 and 7 not in got and 5 not in got
     b.write_text("".join(line(t, 2) for t in (6, 8, 9)))
     assert tess.fixture_tics([b, a], {7}, 2, "fx") == got
+
+
+def test_injected_periods_fit_three_transits_in_the_span():
+    from transitsieve.controls import tess_inject
+    cfg, _ = tess_inject.load_config(Path("config/tess-inject.toml"))
+    assert tess_inject.period_range(cfg, 81.0) == (0.5, 27.0)  # three sectors: at most T/3
+    assert tess_inject.period_range(cfg, 1000.0) == (0.5, 100.0)  # the search range caps a long span
+    assert tess_inject.period_range(cfg, 1.0) == (0.5, 0.5)  # never below the lower end
+    with pytest.raises(ValueError):
+        tess_inject.period_range(cfg, None)
+    short, _ = tess_inject.load_config(Path("config/tess-inject-short.toml"))
+    assert tess_inject.period_range(short, None) == (0.5, 10.0)  # fixtures without the key keep their draws
+    rng = np.random.default_rng(1)
+    for _ in range(200):
+        inj = tess_inject.draw_tess(rng, 1325.0, None, cfg, 120 / 86400, span=60.0)
+        assert 0.5 <= inj.period <= 20.0 and 0.01 <= inj.ror <= 0.1

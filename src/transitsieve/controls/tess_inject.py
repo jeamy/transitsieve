@@ -57,12 +57,24 @@ def load_config(path: Path) -> tuple[dict[str, Any], str]:
     return cfg, hashlib.sha256(raw).hexdigest()
 
 
+def period_range(cfg: dict[str, Any], span: float | None) -> tuple[float, float]:
+    """The configured period range; with `period_span_fraction` the upper end is at most that fraction of the span of
+    the host's data (1/3: three transits fit, decided 19 December 2026). A span too short leaves the lower end."""
+    lo, hi = (float(v) for v in cfg["period"])
+    frac = cfg.get("period_span_fraction")
+    if frac is not None:
+        if span is None:
+            raise ValueError("period_span_fraction needs the host's span")
+        hi = max(lo, min(hi, float(frac) * span))
+    return lo, hi
+
+
 def draw_tess(rng: np.random.Generator, t_start: float, star: dict | None, cfg: dict[str, Any],
-              cadence_days: float) -> Injection:
+              cadence_days: float, span: float | None = None) -> Injection:
     """`inject.draw`'s distributions with the configuration's ranges, limb darkening and supersampling."""
     radius = (star or {}).get("radius") or 1.0
     mass = (star or {}).get("mass") or 1.0
-    lo, hi = cfg["period"]
+    lo, hi = period_range(cfg, span)
     P = float(np.exp(rng.uniform(np.log(lo), np.log(hi))))
     k = float(np.exp(rng.uniform(np.log(cfg["ror"][0]), np.log(cfg["ror"][1]))))
     b = float(rng.uniform(0, cfg["b_max"]))
@@ -147,14 +159,18 @@ def cmd_inject(cache: Path, config: Path, sample_key: str) -> int:
         if len(cadences) != 1:
             raise SystemExit(f"host {hosts.index(tic) + 1}: files of several cadences")
         cadence_days = cadences.pop() / 86400
-        t_start = np.inf
+        sectors = {f["facts"]["sector"] for f in files}
+        if len(sectors) < int(cfg.get("min_sectors", 1)):
+            raise SystemExit(f"host {hosts.index(tic) + 1}: {len(sectors)} sectors, the configuration needs "
+                             f"{cfg['min_sectors']}")
+        t_start, t_end = np.inf, -np.inf
         for f in files:
             with fits.open(cache / f["path"], memmap=False) as h:
                 t = np.asarray(h[1].data["TIME"], float)
-                t_start = min(t_start, float(np.nanmin(t)))
+                t_start, t_end = min(t_start, float(np.nanmin(t))), max(t_end, float(np.nanmax(t)))
         row = tic_rows.get(tic) or {}
         inj = draw_tess(stream(seed, f"inject/{tic}"), t_start, {"radius": row.get("rad"), "mass": row.get("mass")},
-                        cfg, cadence_days)
+                        cfg, cadence_days, span=t_end - t_start)
         out_files = []
         for f in files:
             name = Path(f["path"]).name
