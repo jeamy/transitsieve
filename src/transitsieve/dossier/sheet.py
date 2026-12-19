@@ -4,7 +4,9 @@ Panels: the light curve before and after detrending against days from its first 
 mid-transit, the odd and the even transits, the window half a period later (a secondary eclipse) and the depth of every
 single transit against its number. Every panel is drawn from plain arrays handed in by the caller (`SheetInput`); no
 axis carries an absolute time, a segment boundary or a label of the detector's columns. The gaps of the light curve stay
-visible, as the plan says they must.
+visible, as the plan says they must; a gap longer than `CUT_GAP_DAYS` (TESS sectors a year apart, a Kepler star's
+lost quarters) is cut out of the two light-curve panels and marked by a dashed line, so the data are not squeezed
+into a few columns (Phase 3 plan, P3.5). A curve without such a gap is drawn as before, to the byte.
 
 The sheet is drawn by matplotlib's Agg backend with one style file and encoded by Pillow as a baseline JPEG with 4:4:4
 chroma and no metadata: no Exif, no colour profile, no comment, only the JFIF header. The quality is the highest of
@@ -31,6 +33,8 @@ QUALITIES = (90, 85, 80, 75, 70, 65, 60, 55, 50)
 TARGET_BYTES = 250_000
 MAX_BYTES = 400_000
 STYLE = Path(__file__).with_name("style.mplstyle")
+CUT_GAP_DAYS = 20.0  # longer than a Kepler downlink or a TESS orbit gap, shorter than a lost quarter or a year
+CUT_SPACER_DAYS = 2.0  # the room a cut gap keeps on the axis
 
 
 @dataclass
@@ -86,6 +90,21 @@ def event_summary(ev: dict[str, np.ndarray]) -> dict[str, float | int | None]:
     return {"median_ppm": float(np.median(d)), "outliers": int(np.sum(np.abs(d - mean) > 3 * e))}
 
 
+def axis_days(t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Days from the first point with every gap over `CUT_GAP_DAYS` shrunk to `CUT_SPACER_DAYS`, and the positions of
+    the cuts on that axis (the middle of each shrunk gap). `t` sorted."""
+    days = np.asarray(t, float) - t[0]
+    gaps = np.diff(days)
+    big = np.flatnonzero(gaps > CUT_GAP_DAYS)
+    if not len(big):
+        return days, np.zeros(0)
+    removed = np.zeros(len(days))
+    for i in big:
+        removed[i + 1:] += gaps[i] - CUT_SPACER_DAYS
+    out = days - removed
+    return out, out[big] + 0.5 * CUT_SPACER_DAYS
+
+
 def _binned(h: np.ndarray, y: np.ndarray, width: float, lo: float, hi: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     edges = np.arange(lo, hi + width, width)
     idx = np.digitize(h, edges) - 1
@@ -138,11 +157,18 @@ def _fold_panel(ax, h: np.ndarray, y: np.ndarray, window: float, dur_h: float, l
     ax.set_ylabel("flux − 1 (ppm)")
 
 
+def _mark_cuts(ax, cuts: np.ndarray) -> None:
+    for c in cuts:
+        ax.axvline(c, color="#555555", lw=0.7, ls="--")
+
+
 def figure(x: SheetInput) -> plt.Figure:
     with plt.style.context(str(STYLE)):
         fig = plt.figure(figsize=(WIDTH / DPI, HEIGHT / DPI), dpi=DPI)
         gs = fig.add_gridspec(3, 4, left=0.05, right=0.99, top=0.93, bottom=0.07, hspace=0.62, wspace=0.26)
-        days = x.time - x.time[0]
+        days, cuts = axis_days(x.time)
+        xlabel = ("days from the first point" if not len(cuts) else
+                  f"days of data from the first point, gaps over {CUT_GAP_DAYS:.0f} d cut out (dashed)")
         ok = np.isfinite(x.flat)
         mine = np.abs(_phase_hours(x.time, x.period, x.t0)) < 0.5 * x.duration * 24
         depth = x.depth_ppm if x.depth_ppm is not None and x.depth_ppm > 0 else None
@@ -152,7 +178,8 @@ def figure(x: SheetInput) -> plt.Figure:
         ax.plot(days, x.trend, ",", color="#c0392b")
         ax.set_ylim(*_limits(x.raw, x.raw[mine]))
         ax.set_title("Light curve before detrending, normalized, with the fitted trend")
-        ax.set_xlabel("days from the first point")
+        _mark_cuts(ax, cuts)
+        ax.set_xlabel(xlabel)
         ax.set_ylabel("relative flux")
 
         ax = fig.add_subplot(gs[1, :3])
@@ -160,7 +187,8 @@ def figure(x: SheetInput) -> plt.Figure:
         ax.plot(days[ok & mine], x.flat[ok & mine], ".", ms=1.6, color="#c0392b")
         ax.set_ylim(*_limits(x.flat[ok], x.flat[ok & mine]))
         ax.set_title("Detrended light curve, points in this signal's transits in red")
-        ax.set_xlabel("days from the first point")
+        _mark_cuts(ax, cuts)
+        ax.set_xlabel(xlabel)
         ax.set_ylabel("relative flux")
 
         use = ok & ~x.mask

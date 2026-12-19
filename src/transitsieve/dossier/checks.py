@@ -37,7 +37,9 @@ PATTERNS = (
     (re.compile(r"\b\d{1,3}[h:]\s?\d{1,2}[m:]\s?\d{1,2}(\.\d+)?s?\b"), "a sexagesimal coordinate"),
     (re.compile(r"[+-]?\d{1,3}(\.\d+)?\s?°"), "an angle in degrees"),
     (re.compile(r"\b\d{1,3}d\s?\d{1,2}m\b"), "a sexagesimal coordinate"),
-    (re.compile(r"\b(29\.4|1(\.0)?|2|20|30)\s?-?(min|minute|second|s)\b", re.I), "a cadence"),
+    # Kepler 29.4 min and 1 min, TESS 2 min (120 s), 10 min (600 s), 200 s, 20 s and 30 min (1800 s)
+    (re.compile(r"\b(29\.4|1(\.0)?|2|10|20|30|120|200|600|1800)\s?-?(min|mins|minute|minutes|sec|second|seconds|s)\b",
+                re.I), "a cadence"),
 )
 
 

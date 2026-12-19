@@ -52,3 +52,20 @@ In the three systems without timing variations, 8 of 10 periodic planets are rec
 1,500 ppm, SNR 80-90), on TOI 216 three near 0.73-0.74 d (60-150 ppm, SNR 2-7, SDE 14-19). They look like stellar
 variability or systematics that the variability step did not remove; they are a question for the development
 field's controls (plan section 3b: the SDE threshold and the variability settings), not a change here.
+
+## P3.5: dossiers, sheets and leakage on the smoke systems (19 December 2026)
+
+- `dossier/checks.py`: the cadence pattern also catches 10 min, 120 s, 200 s, 600 s and 1800 s, with the word forms
+  min, minute(s), sec, second(s) and s. The banned words already covered TESS, TIC, TOI, BTJD, sector and FFI. Tests in
+  `tests/test_tess.py`; `batch/verify.py` refuses `TIC 150428135`, `TIC150428135`, `TOI-700` and `toi 700.01`.
+- `dossier/sheet.py`: a gap longer than 20 d is cut out of the two light-curve panels and marked by a dashed line.
+  The axis then reads "days of data from the first point, gaps over 20 d cut out (dashed)". A curve without such a
+  gap is drawn as before, to the byte: the three golden sheets have the same SHA-256 before and after the change.
+- `blinding/run.py` reads and writes TESS keys (`tess/<method>/<tic>/tess`; `Dossier` and `PoolScore` under
+  `tess/<method>/<batch>/<template>/<pid>`). The star's number check covers the TIC as it covers the KIC.
+- The dossier template digest changes from `0f5b80c54dd3` (Phase 2) to `b4421eecc379`. The Phase 2 dossiers stay under
+  the old digest. tess-0's preregistration freezes the new one.
+- Run: `transitsieve dossiers --cache cache-tess --method config/method-tess-0.toml --config config/tess-smoke.toml
+  --batch smoke --sample tess/smoke` (the smoke seed drawn for it is in `config/tess-smoke.toml`).
+  16 dossiers of 5 curves, 0 refused by a check, 16 s wall; text at most 1,407 bytes, sheets median 232,708 bytes,
+  at most 244,858, JPEG quality at least 70. Log: `cache/logs/p35-smoke-dossiers.log` (not in the repository).

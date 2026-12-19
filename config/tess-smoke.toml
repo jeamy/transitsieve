@@ -5,6 +5,7 @@
 # sectors (1-13, the proposed development field) hold their 2-minute light curves.
 kind = "tess-smoke"
 sectors = [1, 13]  # first and last, inclusive
+master_seed = 7798503262751971620  # P3.5: the smoke dossiers' pseudonyms (drawn 2026-12-19 by secrets.randbits(63))
 
 [[system]]
 toi = 1338

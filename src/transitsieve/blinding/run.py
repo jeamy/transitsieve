@@ -37,11 +37,22 @@ from ..records.sealed import SealedLedger
 from .pseudonyms import assign
 
 
+def rkey(name: str, kic: int, variant: str) -> str:
+    """A curve's record key: TESS keys carry the mission first (Phase 3 plan, P3.1)."""
+    return f"tess/{name}/{kic}/{variant}" if variant == "tess" else f"{name}/{kic}/{variant}"
+
+
 def signals_of(store: RecordStore, name: str) -> dict[tuple[int, str], list[tuple[int, dict]]]:
     out: dict[tuple[int, str], list[tuple[int, dict]]] = {}
     for r in store.records("Signal"):
         parts = r.key.split("/")
-        if len(parts) != 4 or parts[0] != name or parts[2] in CONTROL_VARIANTS:
+        if len(parts) == 5 and parts[0] == "tess":
+            parts = parts[1:]
+            if parts[2] != "tess":
+                continue
+        elif len(parts) != 4 or parts[2] == "tess":
+            continue
+        if parts[0] != name or parts[2] in CONTROL_VARIANTS:
             continue
         out.setdefault((int(parts[1]), parts[2]), []).append((int(parts[3]), r.payload))
     return {k: sorted(v, key=lambda x: x[0]) for k, v in out.items()}
@@ -62,11 +73,11 @@ def render_curve(cache: Path, method_path: Path, kic: int, variant: str, pid: st
     name = method["name"]
     store = RecordStore(cache / "records")
     sigs = signals_of(store, name).get((kic, variant), [])
-    cut_rec = store.get("QualityCut", f"{name}/{kic}/{variant}")
+    cut_rec = store.get("QualityCut", rkey(name, kic, variant))
     if cut_rec is None:
-        raise ValueError(f"no QualityCut of {name}/{kic}/{variant}")
+        raise ValueError(f"no QualityCut of {rkey(name, kic, variant)}")
     s, _ = read_star(cache, files_of(store, kic, variant), method)
-    s, flat, trend, _, _, clipped = prepare_series(s, method, stellar_row(cache, kic), None)
+    s, flat, trend, _, _, clipped = prepare_series(s, method, stellar_row(cache, kic, variant), None)
     if clipped != cut_rec.payload["clipped_upward"]:
         raise ValueError(f"{kic}/{variant}: {clipped} points clipped, the analysis clipped {cut_rec.payload['clipped_upward']}")
     buffer = method["search"]["mask_buffer"]
@@ -74,7 +85,7 @@ def render_curve(cache: Path, method_path: Path, kic: int, variant: str, pid: st
     written = []
     for n, sig in sigs:
         if sig["method"] != sha:
-            raise ValueError(f"signal {name}/{kic}/{variant}/{n} is of another method file")
+            raise ValueError(f"signal {rkey(name, kic, variant)}/{n} is of another method file")
         spid = f"{pid}-{n}"
         others = [o for m, o in sigs if m != n]
         mask = np.zeros(len(s.time), bool)
@@ -90,7 +101,7 @@ def render_curve(cache: Path, method_path: Path, kic: int, variant: str, pid: st
                               events=sheet.event_summary(sheet.events_of(x)))
         body = text.render(facts)
         problems = checks.dossier_problems(body) + checks.jpeg_problems(jpeg)
-        if str(kic) in body:
+        if str(kic) in body:  # the KIC, or on TESS the TIC
             problems.append("the star's number")
         if problems:
             raise ValueError(f"{spid}: " + "; ".join(problems))
@@ -100,10 +111,11 @@ def render_curve(cache: Path, method_path: Path, kic: int, variant: str, pid: st
                "text_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(), "text_bytes": len(body.encode("utf-8")),
                "text_lines": body.count("\n"), "sheet_sha256": hashlib.sha256(jpeg).hexdigest(),
                "sheet_bytes": len(jpeg), "jpeg_quality": quality}
-        store.put("Dossier", f"{name}/{batch}/{tsha[:12]}/{spid}", rec)
+        prefix = "tess/" if variant == "tess" else ""
+        store.put("Dossier", f"{prefix}{name}/{batch}/{tsha[:12]}/{spid}", rec)
         # arm A's input (T7): the frozen score at full precision under the pseudonym, since the dossier shows it
         # rounded and the arms may not read the sealed ledger that links a pseudonym to its signal
-        store.put("PoolScore", f"{name}/{batch}/{tsha[:12]}/{spid}",
+        store.put("PoolScore", f"{prefix}{name}/{batch}/{tsha[:12]}/{spid}",
                   {"pid": spid, "method": sha, "sde": sig["sde"], "snr": sig.get("snr")})
         written.append(rec)
     return written
@@ -116,7 +128,7 @@ def cmd_dossiers(cache: Path, method_path: Path, config: Path, workers: int | No
     store = RecordStore(cache / "records")
     tasks = tasks_of(store, only, False, sample_key)
     missing = [f"{k}/{v}" for k, v in tasks
-               if (r := store.get("StarAnalysis", f"{name}/{k}/{v}")) is None or r.payload["method"] != sha]
+               if (r := store.get("StarAnalysis", rkey(name, k, v))) is None or r.payload["method"] != sha]
     if missing:
         raise SystemExit(f"{len(missing)} of {len(tasks)} tasks not analysed with this method file: {missing[:5]}")
     sigs = signals_of(store, name)

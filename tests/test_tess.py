@@ -131,3 +131,60 @@ def test_a_kic_and_a_tic_with_the_same_number_are_read_back_apart(tmp_path):
     assert tess_store.get("ManifestItem", f"tess/lc/{n}/tess.fits").payload == {"mission": "TESS"}
     assert [r.key for r in tess_store.records("ManifestItem")] == [f"tess/lc/{n}/tess.fits"]
     assert all(not r.key.startswith("tess/") for r in kepler.records("ManifestItem"))
+
+
+# P3.5: dossiers, sheets and leakage on TESS
+
+@pytest.mark.parametrize("leak", ["at 2 min", "a 120 s cadence", "every 200 s", "the 10 min images", "10-minute",
+                                  "the 20 s data", "TIC 150428135", "TOI-700", "sector 14", "S14", "BTJD 1450.2",
+                                  "the TESS light curve", "an FFI"])
+def test_a_tess_leak_in_a_dossier_is_caught(leak):
+    from transitsieve.dossier import checks
+    assert checks.text_leaks(f"# Signal HVRTZ-1\n\nThe dip seen in {leak} repeats.\n")
+
+
+def test_plain_durations_and_hours_are_not_taken_for_a_cadence():
+    from transitsieve.dossier import checks
+    assert checks.text_leaks("Period 10.5 d, duration 2.1 h, depth 410 ppm, 12 transits with data.\n") == []
+
+
+def test_the_report_verifier_refuses_tess_identifiers():
+    from transitsieve.batch import verify
+    for leak in ("TIC 150428135", "TIC150428135", "TOI-700", "toi 700.01"):
+        assert verify.leaks(f"HVRTZ-1 looks like {leak}."), leak
+
+
+def test_sectors_a_year_apart_are_drawn_side_by_side_and_close_ones_as_before():
+    from transitsieve.dossier import sheet
+    one = np.arange(0, 27, 2 / 1440)
+    t = np.concatenate([one, one + 365, one + 392])  # a sector, a year's gap, two sectors in a row
+    days, cuts = sheet.axis_days(t)
+    assert len(cuts) == 1 and days[-1] - days[0] < 3 * 27 + sheet.CUT_SPACER_DAYS
+    assert np.all(np.diff(days) > 0)
+    near = np.concatenate([one, one + 28])  # a one-day gap stays as it is
+    d2, c2 = sheet.axis_days(near)
+    assert len(c2) == 0 and np.array_equal(d2, near - near[0])
+
+
+def test_a_tess_sheet_with_a_cut_gap_passes_the_jpeg_checks():
+    from transitsieve.dossier import checks, sheet
+    rng = np.random.default_rng(3)
+    one = np.arange(0, 20, 10 / 1440)
+    t = np.concatenate([one, one + 400])
+    flux = 1 + 2e-4 * rng.standard_normal(len(t))
+    flux[np.abs(((t - 1.3 + 2.5) % 5.0) - 2.5) < 0.05] -= 1e-3
+    x = sheet.SheetInput("HVRTZ-1", t, flux, np.ones_like(t), flux, np.full_like(t, 2e-4), np.zeros(len(t), bool),
+                         5.0, 1.3, 0.1, 1000.0, 1000.0, 1000.0, 0.0)
+    jpeg, _ = sheet.render(x)
+    assert checks.jpeg_problems(jpeg) == []
+
+
+def test_dossier_signals_of_keep_a_tic_and_a_kic_of_the_same_number_apart(tmp_path):
+    from transitsieve.blinding.run import rkey, signals_of
+    store = RecordStore(tmp_path / "records")
+    store.put("Signal", f"{rkey('tess-0', 700, 'tess')}/1", {"period": 1.0})
+    store.put("Signal", f"{rkey('tess-0', 700, 'dr25')}/1", {"period": 2.0})
+    store.put("Signal", f"{rkey('tess-0', 700, 'inv')}/1", {"period": 3.0})
+    got = signals_of(store, "tess-0")
+    assert got == {(700, "tess"): [(1, {"period": 1.0})], (700, "dr25"): [(1, {"period": 2.0})]}
+    assert rkey("tess-0", 700, "tess") == "tess/tess-0/700/tess"
