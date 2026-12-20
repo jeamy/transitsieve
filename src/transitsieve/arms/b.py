@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from ..phase2 import budget as phase2
+from ..phase3 import budget as phase3
 from ..records import RecordStore
 from ..records.seeds import stream, stream_entropy
 from ..records.store import digest
@@ -125,13 +126,16 @@ class RunConfig:
         if ("{batch}" in text) != (batch is not None):
             raise ValueError(f"{path.name}: a run file with {{batch}} needs --batch, and only such a file takes it")
         if batch is not None:
-            if not phase2.is_phase2(batch):  # the file is Phase 2's: only its batches, so the cap's check holds
-                raise ValueError(f"{path.name} serves the Phase 2 batches only (p2-1 to p2-8, p2-r1), not {batch!r}")
+            if not phase2.is_phase2(batch) and not phase3.method_of(batch):  # only batches a cap's check holds for
+                raise ValueError(f"{path.name} serves the Phase 2 batches only (p2-1 to p2-8, p2-r1), or Phase 3's "
+                                 f"evaluation batches (<method>-e1 to -e8, -r1), not {batch!r}")
             text = text.replace("{batch}", batch)
         doc = tomllib.loads(text)
         here = path.parent
         seed_file = here / doc["seed_config"]
         master = tomllib.loads(seed_file.read_text(encoding="utf-8"))["master_seed"]
+        if batch is not None and phase3.method_of(batch) not in (None, doc["method"]):
+            raise ValueError(f"{path.name} runs {doc['method']}, not the batches of {phase3.method_of(batch)}")
         cfg = RunConfig(run=doc["run"], method=doc["method"], dossier_batch=doc["dossier_batch"],
                         template=doc["template"], master_seed=int(master), provider=doc["provider"],
                         model=doc["model"], cap_usd=float(doc["cap_usd"]), room=doc["room"],
@@ -403,6 +407,11 @@ class ArmB:
             # the comparison's cap over arms B and C (phase2/budget.py): this run may still spend up to its own cap
             phase2.admit(self.store, arm="B", batch=cfg.dossier_batch, run=f"B/{cfg.run}",
                          reserve_usd=max(0.0, cfg.cap_usd - self.ledger.spent))
+        if phase3.method_of(cfg.dossier_batch) and self.store.get(TYPE, cfg.ranking_key) is None:
+            # Phase 3's evaluation batches: the API key and the cap over the method's batches (phase3/budget.py)
+            phase3.admit(self.store, batch=cfg.dossier_batch, run=f"B/{cfg.run}",
+                         reserve_usd=max(0.0, cfg.cap_usd - self.ledger.spent),
+                         subscription=bool(self.access["subscription"]))
         plan = self.plan()
         hi, lo = self.anchors()
         calibrated: dict[str, float] = {}
