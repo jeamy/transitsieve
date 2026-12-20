@@ -43,6 +43,59 @@ from . import references
 
 TOI_CLASSES = ("confirmed", "pc", "other")
 OPEN_SPLITS = ("development", "threshold")
+SEALED_SPLITS = ("sealed", "reserve")  # the evaluation field's: opened once each, after the preregistration
+PREREGISTRATION = "phase3"  # the key of the `Preregistration` record of Phase 3's file
+
+
+def guard(store: RecordStore, method_name: str, sha: str, preregistration: Path | None, *,
+          build=None, evaluator: str | None = None) -> str:
+    """What opening a sealed TESS split needs, in this order (as the Kepler evaluator's `guard`):
+    - a `ReviewAssent` for this method file whose `commit` is the running build;
+    - the preregistration file, whose SHA-256 the `Preregistration phase3` record holds;
+    - the method file's SHA-256 named in that file (it froze this method), and the evaluator digest it fixes equal to
+      this evaluator's.
+    Returns the preregistration's SHA-256."""
+    from ..evaluate.run import Refused, build_differs, preregistered_evaluator
+
+    assent = store.get("ReviewAssent", method_name)
+    if assent is None or assent.payload.get("method") != sha or not assent.payload.get("commit"):
+        raise Refused(f"no review assent for {method_name} with this method file")
+    differs = (build or build_differs)(str(assent.payload["commit"]))
+    if differs:
+        raise Refused(f"the running build is not the reviewed commit: {differs}")
+    if preregistration is None or not preregistration.exists():
+        raise Refused("opening a sealed split needs the preregistration file")
+    data = preregistration.read_bytes()
+    pre_sha = hashlib.sha256(data).hexdigest()
+    pre = store.get("Preregistration", PREREGISTRATION)
+    if pre is None or pre.payload.get("sha256") != pre_sha:
+        raise Refused("the preregistration file's SHA-256 is not the one recorded")
+    text = data.decode("utf-8", "replace")
+    if sha not in text:
+        raise Refused(f"the preregistration does not freeze {method_name} (its SHA-256 is not in it)")
+    fixed = preregistered_evaluator(text)
+    ours = evaluator if evaluator is not None else evaluator_digest()
+    if fixed != ours:
+        raise Refused(f"the preregistration fixes evaluator {fixed or 'none'}, this evaluator is {ours}")
+    return pre_sha
+
+
+def claim_opening(sealed: SealedLedger, sample_key: str, split: str, method_name: str, info: dict[str, Any]) -> None:
+    """The single opening of a sealed split for one frozen method, before any label is read: keyed
+    `<sample>/<split>/<method>`, written once (a nonce in the payload, so a second attempt meets a DigestConflict).
+    Only methods the preregistration froze pass `guard`, so no later version gets a look."""
+    import secrets
+
+    from ..evaluate.run import Refused
+    from ..records import DigestConflict
+
+    payload = info | {"sample": sample_key, "split": split, "method_name": method_name,
+                      "nonce": secrets.token_hex(16), "ts": time.time()}
+    try:
+        sealed.put("SealedOpening", f"{sample_key}/{split}/{method_name}", payload)
+    except DigestConflict:
+        raise Refused(f"the {split} split of {sample_key} was opened for {method_name} already; it is opened once") \
+            from None
 
 
 def evaluator_digest() -> str:
@@ -174,18 +227,27 @@ def summarize(rows: list[dict[str, Any]], strata: dict[int, str], index: dict, c
 
 
 def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_key: str,
-                 split: str | None = None) -> int:
+                 split: str | None = None, open_: bool = False, preregistration: Path | None = None) -> int:
     method, sha = load_method(method_path)
     if method.get("mission") != "TESS":
         raise SystemExit(f"{method_path}: not a TESS method")
     if not sample_key.startswith("tess/"):
         raise SystemExit(f"{sample_key}: not a TESS sample")
-    if split not in OPEN_SPLITS:
-        raise SystemExit("refused: a TESS field is evaluated on its development or threshold split only (--split); "
-                         "its sealed group has no opening yet")
+    if split not in OPEN_SPLITS + SEALED_SPLITS:
+        raise SystemExit("refused: name the split (--split development, threshold, sealed or reserve)")
+    if (split in SEALED_SPLITS) != bool(open_):
+        raise SystemExit(f"refused: the {split} split " + ("is opened only with --open" if split in SEALED_SPLITS
+                                                            else "is open; --open is for a sealed split"))
     name = method["name"]
     store = RecordStore(cache / "records")
     sealed = SealedLedger(cache / "sealed")
+    if split in SEALED_SPLITS:
+        from ..evaluate.run import Refused
+
+        try:
+            pre_sha = guard(store, name, sha, preregistration)
+        except Refused as exc:
+            raise SystemExit(f"refused: {exc}") from exc
     tasks = tasks_of(store, None, False, sample_key)
     splits = splits_of(store, sealed, sample_key, sorted({k for k, _ in tasks}))
     tasks = [t for t in tasks if splits[t[0]] == split]
@@ -197,6 +259,12 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
         index = signal_index(store, name, sha, curves + controls)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
+    if split in SEALED_SPLITS:  # every curve is analysed: the one opening is claimed before any label is read
+        try:
+            claim_opening(sealed, sample_key, split, name, {"method": sha, "evaluator": evaluator_digest(),
+                                                            "preregistration": pre_sha})
+        except Refused as exc:
+            raise SystemExit(f"refused: {exc}") from exc
     stars = {k for k, _ in tasks}
     rows_by_tic = {int(r.key.rsplit("/", 1)[1]): r.payload for r in sealed.records("HostRows")
                    if r.key.rsplit("/", 1)[0] == sample_key and int(r.key.rsplit("/", 1)[1]) in stars}

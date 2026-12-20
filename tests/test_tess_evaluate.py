@@ -85,3 +85,37 @@ def test_only_the_development_fields_splits_are_evaluated(tmp_path):
     for split in (None, "sealed", "reserve"):
         with pytest.raises(SystemExit, match="refused"):
             cmd_evaluate(tmp_path, method, 1, sample_key="tess/x", split=split)
+
+
+def test_a_sealed_split_opens_only_for_a_preregistered_reviewed_method_and_once(tmp_path):
+    import hashlib
+
+    import pytest
+
+    from transitsieve.evaluate.run import Refused
+    from transitsieve.evaluate_tess import run as r
+    from transitsieve.records import RecordStore
+    from transitsieve.records.sealed import SealedLedger
+
+    store = RecordStore(tmp_path / "records")
+    sha = "a" * 64
+    ok = lambda commit: None  # noqa: E731 - the running build is the reviewed one
+    with pytest.raises(Refused, match="review assent"):
+        r.guard(store, "tess-0", sha, None, build=ok)
+    store.put("ReviewAssent", "tess-0", {"method": sha, "commit": "abc"})
+    with pytest.raises(Refused, match="preregistration file"):
+        r.guard(store, "tess-0", sha, None, build=ok)
+    pre = tmp_path / "pre.md"
+    pre.write_text(f"| Evaluator digest | `0123456789ab` |\ntess-0 `{sha}`\n")
+    store.put("Preregistration", "phase3", {"sha256": hashlib.sha256(pre.read_bytes()).hexdigest()})
+    store.put("ReviewAssent", "tess-9", {"method": "b" * 64, "commit": "abc"})
+    with pytest.raises(Refused, match="does not freeze"):
+        r.guard(store, "tess-9", "b" * 64, pre, build=ok, evaluator="0123456789ab")
+    with pytest.raises(Refused, match="fixes evaluator"):
+        r.guard(store, "tess-0", sha, pre, build=ok, evaluator="ba9876543210")
+    assert r.guard(store, "tess-0", sha, pre, build=ok, evaluator="0123456789ab")
+    sealed = SealedLedger(tmp_path / "sealed")
+    r.claim_opening(sealed, "tess/eval", "sealed", "tess-0", {})
+    with pytest.raises(Refused, match="opened once"):
+        r.claim_opening(sealed, "tess/eval", "sealed", "tess-0", {})
+    r.claim_opening(sealed, "tess/eval", "sealed", "tess-2", {})  # the other frozen method has its own opening
