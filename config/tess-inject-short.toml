@@ -1,21 +1,17 @@
-# Phase 3, P3.8: injections for the short-transit comparison of tess-0 and tess-1 (the short-inj sample); everything
-# as config/tess-inject.toml but the period range, 0.5-2 d. The hosts are below 0.7 solar radii
-# (config/sample-tess-short-inj.toml).
+# Phase 3, P3.4: the PLUMBING fixture of the blind flux-level injections (not the cohort distribution, which is
+# config/tess-inject.toml): injections into TESS 2-minute light curves (controls/tess_inject.py; phi-spaces
+# docs/transitsieve-phase3-tess-plan-2026-12-18.en.md). The distributions are inject.draw's: period and Rp/R*
+# log-uniform, b uniform below b_max, the first epoch uniform in the first period, a/R* from the TIC radius and mass.
 kind = "tess-inject"
-period = [0.5, 2.0]  # days; short periods for short transits (the short-inj sample, P3.8)
-period_span_fraction = 0.3333333333333333  # the upper end at most T/3, T the span of the host's data, so nearly every
-                                           # injection can show three transits; those that still fall below three by
-                                           # gaps are counted, not dropped (decided 19 December 2026, plan decision 8).
-                                           # On the evaluation field T is the span the search reads, without the
-                                           # withheld sector (plan section 6)
-min_sectors = 3  # hosts with at least three sectors (plan section 5)
-ror = [0.01, 0.1]  # below 0.01 (depths under about 100 ppm) almost never eligible on TESS (decided 19 December 2026)
+period = [0.5, 10.0]  # the plumbing fixture: periods that give at least three transits in three sectors
+ror = [0.02, 0.1]  # the plumbing fixture: depths an SNR of 10 can reach on most hosts
 b_max = 0.9
 supersample = 5  # 24 s sub-steps over a 120 s cadence
 
-# Quadratic limb darkening in the TESS band: Claret (2017) per host, at the grid point nearest to its TIC T_eff and
-# log g (archive/tess.py claret_pair; the table pinned by `transitsieve fetch tess-catalogs`, config/tess-catalogs.toml
-# [claret]). The provisional Sun-like pair (0.33, 0.22) stays in the fixture configurations only.
-limb_darkening_table = "claret2017"
-claret_model = "PC"  # PHOENIX-COND, 2300-12000 K
-claret_type = "r"  # the r-method
+# Quadratic limb darkening in the TESS band. PROVISIONAL: an approximate pair for a Sun-like star, not read from a
+# table. Before tess-0's preregistration it is replaced by the value of Claret (2017, A&A 600, A30; CDS
+# J/A+A/600/A30) at the preregistered T_eff, log g and [Fe/H], or by a lookup per star in that table pinned as a
+# catalogue. Records made with this pair are fixture records only.
+u1 = 0.33
+u2 = 0.22
+limb_darkening = "provisional, approximate Sun-like pair; to be taken from Claret 2017 (J/A+A/600/A30)"
