@@ -144,6 +144,19 @@ def _rank_b(a: argparse.Namespace) -> int:
     return arm_b.cmd_rank_b(a.cache, a.config, a.secrets, estimate_only=a.estimate, batch=a.batch)
 
 
+def _phase3(a: argparse.Namespace) -> int:
+    """P3.8: draw the development batches once, or render one batch's dossiers; prints counts only, no star."""
+    from .phase3 import dev_batches
+
+    if a.action == "dev-draw":
+        print(json.dumps(dev_batches.run(a.cache)))
+        return 0
+    if not a.batch:
+        print("phase3 dev-dossiers needs --batch", file=sys.stderr)
+        return 2
+    return dev_batches.dossiers(a.cache, a.batch, a.workers)
+
+
 def _phase2(a: argparse.Namespace) -> int:
     """T9: the comparison's cap over arms B and C (phase2/budget.py); prints sums by batch, no star."""
     from .phase2 import budget
@@ -381,6 +394,14 @@ def main(argv: list[str] | None = None) -> int:
     p2.add_argument("--date", help="the rate's date, YYYY-MM-DD")
     p2.add_argument("--cache", type=Path, default=Path("cache"))
     p2.set_defaults(run=_phase2)
+    p3 = commands.add_parser("phase3", help="the TESS development batches of the arms (P3.8)")
+    p3.add_argument("action", choices=("dev-draw", "dev-dossiers"),
+                    help="draw the eight development batches once (sealed stars, public counts), or render one "
+                         "batch's dossiers with tess-0")
+    p3.add_argument("--batch", help="for dev-dossiers: t3dev-1 to t3dev-8")
+    p3.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
+    p3.add_argument("--cache", type=Path, default=Path("cache-tess"))
+    p3.set_defaults(run=_phase3)
     sp = commands.add_parser("spaces", help="the learning and the evaluator Space: import, verify, recover (T11)")
     sp.add_argument("action", choices=("provision", "import", "verify", "recover"),
                     help="raise a new store's limits (server stopped); import the JSON Lines records (repeatable); "
