@@ -12,6 +12,7 @@ that would pass the cap writes a `Phase3BudgetStop` record and never starts, one
 from __future__ import annotations
 
 import re
+import secrets
 import time
 from typing import Any
 
@@ -61,7 +62,7 @@ def admit(store: RecordStore, *, batch: str, run: str, reserve_usd: float, subsc
         why = (f"the cap of {method}'s evaluation batches: {total:.4f} USD booked, this run may add "
                f"{reserve_usd:.4f}, the cap is {CAP_USD:.2f} USD")
     if why:
-        store.put("Phase3BudgetStop", f"{run}/{int(payload['at'] * 1000)}", payload | {"why": why})
+        store.put("Phase3BudgetStop", f"{run}/{int(payload['at'] * 1000)}-{secrets.token_hex(4)}", payload | {"why": why})
         raise BudgetStop(why)
-    store.put("Phase3BudgetCheck", f"{run}/{int(payload['at'] * 1000)}", payload)
+    store.put("Phase3BudgetCheck", f"{run}/{int(payload['at'] * 1000)}-{secrets.token_hex(4)}", payload)
     return payload
