@@ -184,6 +184,11 @@ def _phase3(a: argparse.Namespace) -> int:
         print(json.dumps(decide.run(a.cache, name, a.evaluator, a.template, a.replaced)))
         return 0
     batches = a.batches.split(",") if a.batches else eval_batches.names(name)
+    if a.action == "gaia":
+        from .phase3 import gaia
+
+        print(json.dumps(gaia.run(a.cache, a.method, eval_batches.SAMPLE, batches, a.template)))
+        return 0
     print(json.dumps(withheld.run(a.cache, a.method, eval_batches.SAMPLE, batches, a.template)))
     return 0
 
@@ -427,15 +432,15 @@ def main(argv: list[str] | None = None) -> int:
     p2.set_defaults(run=_phase2)
     p3 = commands.add_parser("phase3", help="the TESS development batches of the arms (P3.8)")
     p3.add_argument("action", choices=("dev-draw", "dev-dossiers", "eval-draw", "eval-replace", "eval-dossiers",
-                                       "withheld", "decide"),
+                                       "withheld", "decide", "gaia"),
                     help="draw the eight development batches once, or render one's dossiers with tess-0; after the "
                          "preregistration: draw a frozen method's eight evaluation batches (or its one replacement "
                          "from the reserve), render one's dossiers, run the withheld-sector test on the frozen "
-                         "rankings (sealed rows, public counts), or decide B against A on them (aggregates only)")
+                         "rankings (sealed rows, public counts), decide B against A on them (aggregates only), or run the Gaia gate on their shortlist")
     p3.add_argument("--batch", help="for dev-dossiers (t3dev-1 to t3dev-8) and eval-dossiers (<method>-e1 to -e8, -r1)")
     p3.add_argument("--method", type=Path, help="the frozen method file (evaluation steps)")
     p3.add_argument("--preregistration", type=Path, help="the Phase 3 preregistration file (eval-draw, eval-replace)")
-    p3.add_argument("--batches", help="withheld: the evaluation batches, comma-separated (default <method>-e1 to -e8)")
+    p3.add_argument("--batches", help="withheld, gaia: the evaluation batches, comma-separated (default <method>-e1 to -e8)")
     p3.add_argument("--template", default="b4421eecc379", help="withheld, decide: the dossier template of the rankings")
     p3.add_argument("--evaluator", help="decide: the evaluator digest the preregistration fixes")
     p3.add_argument("--replaced", help="decide: the evaluation batch replaced by <method>-r1, if any")
