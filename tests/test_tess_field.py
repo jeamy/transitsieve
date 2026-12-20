@@ -71,3 +71,15 @@ def test_the_draw_is_fixed_by_the_seed_and_the_record_holds_no_label():
     assert "stratum" not in json.dumps(rec["stars"])
     assert all(set(s) == {"tic", "sectors", "tasks"} for s in rec["stars"])  # the rules are public, labels are not
     assert {t for s in rec["stars"] for t in s["tasks"]} <= {"tess", "inj", "inv", "scr"}
+
+
+def test_inj_max_radius_limits_only_the_injection_hosts():
+    from transitsieve.archive.tess_field import host_ok, pools
+
+    small = {"Teff": 3500, "logg": 4.9, "rad": 0.4, "mass": 0.4}
+    sun = {"Teff": 5800, "logg": 4.4, "rad": 1.0, "mass": 1.0}
+    assert host_ok(sun) and host_ok(small)
+    assert host_ok(small, 0.7) and not host_ok(sun, 0.7)
+    sectors = {1: (1, 2, 3), 2: (1, 2, 3)}
+    p = pools(sectors, [], set(), set(), set(), {1: small, 2: sun}, inj_max_radius=0.7)
+    assert p.members["inj"] == [1] and p.members["field"] == [1, 2]

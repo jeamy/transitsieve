@@ -11,7 +11,7 @@ Decided with the owner on 19 December 2026, the rules in a `tess-field` configur
   `eb`: a star of the TESS EB catalogue (Prsa et al. 2022) with no TOI and no confirmed planet; the rest are drawn
   from the free stars (`archive.tess.excluded_hosts`: no TOI, no confirmed planet, no catalogued EB, no ExoMiner++
   candidate): `inj` (an injection host, which also needs its TIC T_eff, log g, radius and mass and lies inside
-  Claret's grid), `scr` (at least four sectors after the cap), `inv` and `field`. The scarce strata are drawn first,
+  Claret's grid, and with `inj_max_radius` a TIC radius below it), `scr` (at least four sectors after the cap), `inv` and `field`. The scarce strata are drawn first,
   each from the stars no earlier stratum took; a stratum listed in `take_all_if_short` takes its whole pool when the
   pool is short, and the shortfall is reported; any other short pool stops the draw.
 - **One curve per star.** An injection host is searched only in its injected copy (`inj`), a control star only in
@@ -68,16 +68,19 @@ def capped_sectors(by_tic: dict[int, set[int]], min_n: int, max_n: int) -> dict[
     return {t: tuple(sorted(s)[:max_n]) for t, s in by_tic.items() if len(s) >= min_n}
 
 
-def host_ok(row: dict | None) -> bool:
-    """An injection host needs its TIC T_eff, log g, radius and mass, inside Claret's grid."""
+def host_ok(row: dict | None, max_radius: float | None = None) -> bool:
+    """An injection host needs its TIC T_eff, log g, radius and mass, inside Claret's grid; with `max_radius` (solar
+    radii, the configuration's `inj_max_radius`) its radius below that as well."""
     if not row or any(row.get(k) is None for k in ("Teff", "logg", "rad", "mass")):
+        return False
+    if max_radius is not None and not float(row["rad"]) < max_radius:
         return False
     t, g = float(row["Teff"]), float(row["logg"])
     return CLARET_GRID["teff"][0] <= t <= CLARET_GRID["teff"][1] and CLARET_GRID["logg"][0] <= g <= CLARET_GRID["logg"][1]
 
 
 def pools(sectors: dict[int, tuple[int, ...]], toi: list[dict], eb: set[int], known: set[int], excluded: set[int],
-          tic_rows: dict[int, dict]) -> Pools:
+          tic_rows: dict[int, dict], inj_max_radius: float | None = None) -> Pools:
     disp: dict[int, set[str]] = defaultdict(set)
     for r in toi:
         if r.get("tid"):
@@ -90,7 +93,7 @@ def pools(sectors: dict[int, tuple[int, ...]], toi: list[dict], eb: set[int], kn
         "confirmed": sorted(stars & confirmed),
         "toi": sorted(stars & {t for t, d in disp.items() if "PC" in d} - confirmed),
         "eb": sorted(stars & (eb - known)),
-        "inj": sorted(t for t in free if host_ok(tic_rows.get(t))),
+        "inj": sorted(t for t in free if host_ok(tic_rows.get(t), inj_max_radius)),
         "scr": sorted(t for t in free if len(sectors[t]) >= 4),
         "inv": sorted(free),
         "field": sorted(free),
@@ -146,7 +149,8 @@ def sample_record(cfg: dict[str, Any], config_sha: str, drawn: list[Star], catal
     return {
         "kind": "tess-field", "sample": name, "config": config_sha, "catalogs": catalogs,
         "streams": f"{name}/draw/<stratum> and {name}/split/<stratum> of the config's master seed",
-        "rules": {k: cfg[k] for k in ("sectors", "min_sectors", "max_sectors", "stars", "fractions", "split")},
+        "rules": {k: cfg[k] for k in ("sectors", "min_sectors", "max_sectors", "stars", "fractions", "split",
+                                      "inj_max_radius") if k in cfg},
         "stars": [{"tic": s.tic, "sectors": list(s.sectors), "tasks": [s.task]} for s in drawn],
     }
 
@@ -214,7 +218,7 @@ def cmd_field(cache: Path, config: Path, max_gb: float | None = None, draw_only:
         eb_rel = tess.catalog_files(cats)[-1][2]
         eb_rows = tess.vizier_rows(cache / eb_rel)
         p = pools(sectors, toi, {int(r["TIC"]) for r in eb_rows if r.get("TIC")}, tess.known_hosts(cache),
-                  tess.excluded_hosts(cache, Path(cfg["catalogs"])), tic_rows)
+                  tess.excluded_hosts(cache, Path(cfg["catalogs"])), tic_rows, cfg.get("inj_max_radius"))
         exclude: set[int] = set()
         for k in cfg.get("exclude", []):
             rec = store.get("Sample", k)

@@ -1,0 +1,29 @@
+# Phase 3, P3.8: injection hosts for the tess-0 / tess-1 comparison of short transits (phi-spaces
+# docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, section 3b; the owner's word of 20 December 2026 for 200 stars).
+# The pilot holds only 4 eligible injections shorter than 1 h, too few to show "measurably more short transits". Short
+# transits come from short periods around small stars: hosts below 0.7 solar radii (1,912 such stars in year 1) with
+# periods of 0.5-2 d (config/tess-inject-short.toml) give about 61 % of the injections shorter than 1 h. These stars
+# serve the method comparison only and are no part of the development field: development split, no reserve.
+kind = "tess-field"
+name = "short-inj"
+master_seed = 521396183793705551  # drawn 2026-12-20 by secrets.randbits(63)
+catalogs = "config/tess-catalogs.toml"
+sectors = [1, 13]
+min_sectors = 3
+max_sectors = 6
+stars = 200
+inj_max_radius = 0.7  # solar radii, the TIC radius
+exclude = ["tess/dev-pilot", "tess/dev-threshold", "tess/smoke", "tess/inject-fixture", "tess/inject-fixture-short"]
+
+[fractions]
+inj = 1.0
+confirmed = 0.0
+eb = 0.0
+field = 0.0
+toi = 0.0
+inv = 0.0
+scr = 0.0
+reserve = 0.0
+
+[split]
+development = 1.0
