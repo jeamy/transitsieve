@@ -29,3 +29,20 @@ def test_batches_belong_to_one_sample_each():
     assert len(d.BATCHES) == 8
     with pytest.raises(ValueError):
         d.source_of("p2-1")
+
+
+def test_evaluation_batches_are_named_by_method_and_need_the_preregistration(tmp_path):
+    from transitsieve.phase3 import eval_batches as e
+    from transitsieve.records import RecordStore
+
+    assert e.names("tess-0")[0] == "tess-0-e1" and e.names("tess-2")[-1] == "tess-2-e8"
+    assert e.replacement("tess-0") == "tess-0-r1"
+    pre = tmp_path / "pre.md"
+    pre.write_text("x")
+    store = RecordStore(tmp_path / "records")
+    with pytest.raises(PermissionError, match="not recorded"):
+        e._preregistered(store, pre)
+    import hashlib
+    store.put("Preregistration", "phase3", {"sha256": hashlib.sha256(b"y").hexdigest()})
+    with pytest.raises(PermissionError, match="not the recorded"):
+        e._preregistered(store, pre)

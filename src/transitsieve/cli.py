@@ -151,10 +151,34 @@ def _phase3(a: argparse.Namespace) -> int:
     if a.action == "dev-draw":
         print(json.dumps(dev_batches.run(a.cache)))
         return 0
-    if not a.batch:
-        print("phase3 dev-dossiers needs --batch", file=sys.stderr)
+    if a.action == "dev-dossiers":
+        if not a.batch:
+            print("phase3 dev-dossiers needs --batch", file=sys.stderr)
+            return 2
+        return dev_batches.dossiers(a.cache, a.batch, a.workers)
+    from .phase3 import eval_batches, withheld
+
+    if a.method is None:
+        print(f"phase3 {a.action} needs --method", file=sys.stderr)
         return 2
-    return dev_batches.dossiers(a.cache, a.batch, a.workers)
+    if a.action in ("eval-draw", "eval-replace"):
+        if a.preregistration is None:
+            print(f"phase3 {a.action} needs --preregistration", file=sys.stderr)
+            return 2
+        f = eval_batches.run if a.action == "eval-draw" else eval_batches.run_replacement
+        print(json.dumps(f(a.cache, a.method, a.preregistration)))
+        return 0
+    if a.action == "eval-dossiers":
+        if not a.batch:
+            print("phase3 eval-dossiers needs --batch", file=sys.stderr)
+            return 2
+        return eval_batches.dossiers(a.cache, a.method, a.batch, a.workers)
+    from .analysis.run import load_method
+
+    name = load_method(a.method)[0]["name"]
+    batches = a.batches.split(",") if a.batches else eval_batches.names(name)
+    print(json.dumps(withheld.run(a.cache, a.method, eval_batches.SAMPLE, batches, a.template)))
+    return 0
 
 
 def _phase2(a: argparse.Namespace) -> int:
@@ -395,10 +419,17 @@ def main(argv: list[str] | None = None) -> int:
     p2.add_argument("--cache", type=Path, default=Path("cache"))
     p2.set_defaults(run=_phase2)
     p3 = commands.add_parser("phase3", help="the TESS development batches of the arms (P3.8)")
-    p3.add_argument("action", choices=("dev-draw", "dev-dossiers"),
-                    help="draw the eight development batches once (sealed stars, public counts), or render one "
-                         "batch's dossiers with tess-0")
-    p3.add_argument("--batch", help="for dev-dossiers: t3dev-1 to t3dev-8")
+    p3.add_argument("action", choices=("dev-draw", "dev-dossiers", "eval-draw", "eval-replace", "eval-dossiers",
+                                       "withheld"),
+                    help="draw the eight development batches once, or render one's dossiers with tess-0; after the "
+                         "preregistration: draw a frozen method's eight evaluation batches (or its one replacement "
+                         "from the reserve), render one's dossiers, or run the withheld-sector test on the frozen "
+                         "rankings (sealed rows, public counts)")
+    p3.add_argument("--batch", help="for dev-dossiers (t3dev-1 to t3dev-8) and eval-dossiers (<method>-e1 to -e8, -r1)")
+    p3.add_argument("--method", type=Path, help="the frozen method file (evaluation steps)")
+    p3.add_argument("--preregistration", type=Path, help="the Phase 3 preregistration file (eval-draw, eval-replace)")
+    p3.add_argument("--batches", help="withheld: the evaluation batches, comma-separated (default <method>-e1 to -e8)")
+    p3.add_argument("--template", default="b4421eecc379", help="withheld: the dossier template of the rankings")
     p3.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
     p3.add_argument("--cache", type=Path, default=Path("cache-tess"))
     p3.set_defaults(run=_phase3)
