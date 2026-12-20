@@ -80,7 +80,7 @@ def host_ok(row: dict | None, max_radius: float | None = None) -> bool:
 
 
 def pools(sectors: dict[int, tuple[int, ...]], toi: list[dict], eb: set[int], known: set[int], excluded: set[int],
-          tic_rows: dict[int, dict], inj_max_radius: float | None = None) -> Pools:
+          tic_rows: dict[int, dict], inj_max_radius: float | None = None, withheld: int = 0) -> Pools:
     disp: dict[int, set[str]] = defaultdict(set)
     for r in toi:
         if r.get("tid"):
@@ -94,7 +94,7 @@ def pools(sectors: dict[int, tuple[int, ...]], toi: list[dict], eb: set[int], kn
         "toi": sorted(stars & {t for t, d in disp.items() if "PC" in d} - confirmed),
         "eb": sorted(stars & (eb - known)),
         "inj": sorted(t for t in free if host_ok(tic_rows.get(t), inj_max_radius)),
-        "scr": sorted(t for t in free if len(sectors[t]) >= 4),
+        "scr": sorted(t for t in free if len(sectors[t]) - withheld >= 4),  # four searched sectors
         "inv": sorted(free),
         "field": sorted(free),
     }
@@ -150,9 +150,18 @@ def sample_record(cfg: dict[str, Any], config_sha: str, drawn: list[Star], catal
         "kind": "tess-field", "sample": name, "config": config_sha, "catalogs": catalogs,
         "streams": f"{name}/draw/<stratum> and {name}/split/<stratum> of the config's master seed",
         "rules": {k: cfg[k] for k in ("sectors", "min_sectors", "max_sectors", "stars", "fractions", "split",
-                                      "inj_max_radius") if k in cfg},
-        "stars": [{"tic": s.tic, "sectors": list(s.sectors), "tasks": [s.task]} for s in drawn],
+                                      "inj_max_radius", "withhold_last") if k in cfg},
+        "stars": [searched(s, bool(cfg.get("withhold_last"))) | {"tasks": [s.task]} for s in drawn],
     }
+
+
+def searched(s: Star, withhold_last: bool) -> dict[str, Any]:
+    """A star's sectors in the public record: with `withhold_last` (the evaluation field, plan section 6) the last of
+    its capped sectors is named apart as withheld: it is not fetched with the others and not searched, and is opened
+    by the withheld-sector test only after the ranking is frozen."""
+    if not withhold_last:
+        return {"tic": s.tic, "sectors": list(s.sectors)}
+    return {"tic": s.tic, "sectors": list(s.sectors[:-1]), "withheld": [s.sectors[-1]]}
 
 
 def summary(drawn: list[Star]) -> dict[str, dict[str, int]]:
@@ -218,7 +227,8 @@ def cmd_field(cache: Path, config: Path, max_gb: float | None = None, draw_only:
         eb_rel = tess.catalog_files(cats)[-1][2]
         eb_rows = tess.vizier_rows(cache / eb_rel)
         p = pools(sectors, toi, {int(r["TIC"]) for r in eb_rows if r.get("TIC")}, tess.known_hosts(cache),
-                  tess.excluded_hosts(cache, Path(cfg["catalogs"])), tic_rows, cfg.get("inj_max_radius"))
+                  tess.excluded_hosts(cache, Path(cfg["catalogs"])), tic_rows, cfg.get("inj_max_radius"),
+                  1 if cfg.get("withhold_last") else 0)
         exclude: set[int] = set()
         for k in cfg.get("exclude", []):
             rec = store.get("Sample", k)
@@ -243,7 +253,7 @@ def cmd_field(cache: Path, config: Path, max_gb: float | None = None, draw_only:
         elif held.payload != record:
             raise SystemExit(f"the sample {name} is recorded and this draw differs from it")
         keep = [s for s in drawn if s.split != "reserve"]
-        want = {s.tic: set(s.sectors) for s in keep}
+        want = {s.tic: set(s.sectors[:-1] if cfg.get("withhold_last") else s.sectors) for s in keep}
         items = [it for it in tess.plan(scripts, set(want)) if it.sector in want[it.tic]]
         say(sample=name, stars=len(drawn), fetched_stars=len(keep), reserve=len(drawn) - len(keep), files=len(items))
         if draw_only:

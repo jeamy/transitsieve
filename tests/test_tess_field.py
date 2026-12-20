@@ -83,3 +83,12 @@ def test_inj_max_radius_limits_only_the_injection_hosts():
     sectors = {1: (1, 2, 3), 2: (1, 2, 3)}
     p = pools(sectors, [], set(), set(), set(), {1: small, 2: sun}, inj_max_radius=0.7)
     assert p.members["inj"] == [1] and p.members["field"] == [1, 2]
+
+
+def test_the_evaluation_field_names_its_last_sector_withheld_and_does_not_search_it():
+    s = tf.Star(7, "field", (14, 15, 17, 20))
+    assert tf.searched(s, False) == {"tic": 7, "sectors": [14, 15, 17, 20]}
+    assert tf.searched(s, True) == {"tic": 7, "sectors": [14, 15, 17], "withheld": [20]}
+    sectors = {1: (14, 15, 16, 17), 2: (14, 15, 16, 17, 18)}
+    assert tf.pools(sectors, [], set(), set(), set(), {}).members["scr"] == [1, 2]
+    assert tf.pools(sectors, [], set(), set(), set(), {}, withheld=1).members["scr"] == [2]  # four searched sectors
