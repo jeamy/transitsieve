@@ -56,7 +56,7 @@ def main() -> int:
     orders_a, orders_b, pos_sets, inj_sets = [], [], [], []
     for batch in batches:
         sample, sp, _ = source_of(batch)
-        if not any(k.startswith(sample + "/") for k in positive):
+        if not any(k[0] == sample for k in positive):
             raise SystemExit(f"no evaluation rows of {sample} under evaluator {a.evaluator}")
         curve = {r.key.split("/", 1)[1]: (int(r.payload["kic"]), str(r.payload["variant"]))
                  for r in sealed.records("Pseudonym") if r.key.startswith(batch + "/")}
