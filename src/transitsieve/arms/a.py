@@ -44,7 +44,8 @@ def rank(scores: list[dict[str, Any]]) -> list[str]:
 def pool(store: RecordStore, method: str, batch: str, template: str) -> list[dict[str, Any]]:
     """The `PoolScore` payloads of one dossier set, `template` the first 12 hex digits of its template digest."""
     prefix = f"{method}/{batch}/{template}/"
-    return [r.payload for r in store.records("PoolScore") if r.key.startswith(prefix)]
+    # a TESS dossier set's records carry the mission prefix (`tess/<method>/...`, Phase 3), Kepler's none
+    return [r.payload for r in store.records("PoolScore") if r.key.removeprefix("tess/").startswith(prefix)]
 
 
 def ranking(store: RecordStore, method: str, batch: str, template: str) -> dict[str, Any]:

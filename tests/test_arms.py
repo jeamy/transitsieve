@@ -46,3 +46,11 @@ def test_an_empty_or_mixed_pool_is_refused(tmp_path):
     store.put("PoolScore", "kepler-5/b1/abcdefabcdef/CCCCC-1", score("CCCCC-1", 9.0, 1.0, "b" * 64))
     with pytest.raises(ValueError, match="mixes"):
         arm_a.ranking(store, "kepler-5", "b1", "abcdefabcdef")
+
+
+def test_a_tess_dossier_set_is_read_under_its_mission_prefix(tmp_path):
+    store = RecordStore(tmp_path)
+    store.put("PoolScore", "tess/tess-0/t3dev-1/abcdefabcdef/AAAAA-1", score("AAAAA-1", 9.0, 1.0))
+    store.put("PoolScore", "tess/tess-0/t3dev-1/abcdefabcdef/BBBBB-1", score("BBBBB-1", 20.0, 1.0))
+    store.put("PoolScore", "tess/tess-0/t3dev-2/abcdefabcdef/CCCCC-1", score("CCCCC-1", 99.0, 1.0))
+    assert arm_a.ranking(store, "tess-0", "t3dev-1", "abcdefabcdef")["order"] == ["BBBBB-1", "AAAAA-1"]

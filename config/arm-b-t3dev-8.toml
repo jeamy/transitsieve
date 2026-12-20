@@ -1,0 +1,25 @@
+# Arm B on the Phase 3 development batch t3dev-8 (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, P3.8;
+# drawn by `transitsieve phase3 dev-draw` from the threshold split, rendered by `phase3 dev-dossiers`): Phase 2's
+# settings (Claude Opus 5.5 through FORUM's single calls, groups of 20 with both anchors, the merge of the top 40) on
+# tess-0's dossiers. Run with `transitsieve rank-b --cache cache-tess --config config/arm-b-t3dev-8.toml`.
+run = "t3dev-8"
+method = "tess-0"
+dossier_batch = "t3dev-8"
+template = "b4421eecc379"
+seed_config = "sample-tess-dev-threshold.toml"
+provider = "anthropic"
+model = "claude-opus-5-5"
+room = "transitsieve-arm-b"
+task = "arm B t3dev-8"
+prices = "prices-arm-b.toml"
+group_size = 20
+merge_size = 40
+max_tokens = 4000
+pool_sample = 198
+# the owner's cap of 20 December 2026: 4 USD a batch
+cap_usd = 4.0
+
+# the TESS anchors (P3.6), chosen on the pilot's development split; their stars are left out of every t3dev batch
+[anchors]
+high = "cache-tess/dossiers/tess-0/anchors-t0/b4421eecc379/JXPWL-1.md"
+low = "cache-tess/dossiers/tess-0/anchors-t0/b4421eecc379/JRPTH-1.md"
