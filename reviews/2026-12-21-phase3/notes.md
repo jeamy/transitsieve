@@ -52,3 +52,50 @@ Each a task of its own in the same room, table B only (all models at one table),
   and the four new draft statements open. No code defect.
 - The draft now states that a method's arm B evaluation runs run one at a time (N-B1). F3 closes the rest and gives
   the overall verdict (`brief-f3.md`).
+
+## Follow-up F3 and the verdict (2026-12-21, at `70f311a6005f`)
+
+- F3 (`review-phase3-f3`, table B only, 2 rounds, 15 USD cap). Its first start (run `rmxwtxoyqdaea1ed8`) ended at the
+  roll call: google/gemini-4-neon answered 402, "prepayment credits are depleted" (0.003 USD). Restarted as run
+  `rmxwtzsi53c41f88d` with the same Gemini model through OpenRouter (`openrouter/~google/gemini-neon-latest`),
+  openai/gpt-6.2-sol and anthropic/claude-opus-5-5: 489k tokens, 2.38 USD, version 14 **accepted** (`f3/result.md`).
+- Its verdict is REQUIRED CHANGES with one item only: record `git diff --name-status 4c50eb3dd74d..70f311a6005f` and
+  the draft's diff over that range, because the room reads a snapshot without history. The verdict fixes the outcome:
+  if the first lists only the draft and paths under `reviews/`, and the second only the serial-execution edit,
+  **ASSENT naming `70f311a6005f` without re-reviewing anything else**. Everything else it checked passes (group 4 as
+  F2's section concluded, the four numbers of group 8, the four new draft statements); no change to code,
+  configuration or draft wording.
+- Run on the owner's checkout on 2026-12-21:
+
+```
+$ git diff --name-status 4c50eb3dd74d..70f311a6005f
+M	preregistrations/phase3/2026-12-20.md
+A	reviews/2026-12-21-phase3/brief-f3.md
+A	reviews/2026-12-21-phase3/f1/result.md
+A	reviews/2026-12-21-phase3/f2/result.md
+M	reviews/2026-12-21-phase3/notes.md
+
+$ git diff 4c50eb3dd74d..70f311a6005f -- preregistrations/phase3/2026-12-20.md
+@@ -142,7 +142,9 @@
+-  `config/prices-arm-b.toml`. Measured on the development batches: 1.66–1.71 USD a batch.
++  `config/prices-arm-b.toml`. Measured on the development batches: 1.66–1.71 USD a batch. A method's evaluation
++  runs of arm B run one at a time: the 40 USD check counts what is booked and the starting run's remaining cap, not
++  the allowance of another run in flight (review F2, N-B1).
+```
+
+  Both conditions hold. By the verdict's own condition the review ends in **ASSENT for `70f311a6005f`**
+  (`70f311a6005f574f598f1e48c1f630f3eebc9fcf`) for tess-0 and tess-4: F1 for groups 1, 2, 7, F2 for 3, 5, 6, F3 for 4
+  and 8. The build that runs must equal it (`build_differs`: no later change to `src/transitsieve`, `uv.lock`,
+  `pyproject.toml`, `scripts/build-cuda.sh`).
+
+## Cost and records
+
+Run 1 4.15 USD, F1 4.80, F2 3.96, F3 0.003 + 2.38: **15.29 USD**. Each directory holds the table documents as
+`forum_result` returned them and `discussion.json`, the messages and decisions as `forum_discussion` returned them.
+The objections, ballots, every version and the scripts are in the room on FORUM; the full page export
+(`scripts/forum-review-record.py`) needs a download from the signed-in page.
+
+The non-blocking findings stay open as the results list them (run 1 table B N1–N3, N-W1–N-W4; F1: FMA contraction
+in `bls.cu`, `rglob` in the import-graph test, the notes path, the Kepler digest's place; F2: N-C1, N-B1 (now in the
+draft), N-D1–N-D3; F3-N1, F2's stale group-4 line). F3 also asks that the confirmed and TOI shortfall be confirmed
+after the draw from the draw's report.

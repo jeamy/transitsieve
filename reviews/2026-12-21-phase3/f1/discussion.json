@@ -1,0 +1,320 @@
+{
+ "A": {
+  "messages": [],
+  "decisions": []
+ },
+ "B": {
+  "messages": [
+   {
+    "msgId": "d532",
+    "thread": "d532",
+    "kind": "understanding",
+    "from": "agent-1",
+    "text": "F1 should close only the checks left open in groups 1, 2 and 7 for tess-0 and tess-4 at `4c50eb3dd74d`. It must confirm the method comparisons and Kepler fallbacks, assess CUDA parity by inspection without claiming an empirical rerun, and distinguish development-field threshold replay from the full evaluation search. It must verify the evaluator’s matching and eligibility rules, the sealed opening, and the blinding boundaries without drawing an evaluation-field label. Every code finding needs a pinned file and line or function. Recompute the five digests once with a cited script; otherwise cite rather than repeat run 1’s completed checks. Leave F2 out. List unresolved decisions with recommendations and separate non-blocking findings. The main judgment call is whether any missing evidence blocks freeze. End with ASSENT or concrete REQUIRED CHANGES for the three groups.",
+    "ts": 1797829511080
+   },
+   {
+    "msgId": "73b3",
+    "thread": "73b3",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Use a closure checklist keyed to run 1, so each open check has a source and disposition without duplicating completed work.",
+    "ts": 1797829511093
+   },
+   {
+    "msgId": "55e8",
+    "thread": "55e8",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Assign one reviewer to recompute all five digests once and share the script citation with the table.",
+    "ts": 1797829511112
+   },
+   {
+    "msgId": "66ee",
+    "thread": "66ee",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Report CUDA source consistency separately from empirical parity; the brief supplies no logs, so inspection cannot establish measured agreement.",
+    "ts": 1797829511125
+   },
+   {
+    "msgId": "f79c",
+    "thread": "f79c",
+    "kind": "note",
+    "from": "agent-1",
+    "text": "Keep two distinctions explicit: split membership versus an evaluation label, and development replay versus the full evaluation search.",
+    "ts": 1797829511138
+   },
+   {
+    "msgId": "78a7",
+    "thread": "78a7",
+    "kind": "understanding",
+    "from": "agent-0",
+    "text": "Follow-up F1 closes the open pre-freeze review checks for `transitsieve` Phase 3 at commit `4c50eb3dd74d` for `tess-0` and `tess-4` across groups 1, 2, and 7, ending in **ASSENT** or **REQUIRED CHANGES** (non-blocking findings listed apart). We must recompute the five digests once via a cited script, and verify from the repo: (1) `tess-0` vs `kepler-5` and `tess-4` vs `tess-0` as text, Kepler fallbacks, `bls.cu` parity consistency, and trace replay/`--traces` default; (2) match/eligibility thresholds, `splits_of` label vs membership, write-once `claim_opening`/`RecordStore.put`, `build_differs`/`preregistered_evaluator`, method SHA-256 uniqueness in the draft, and reference-positive classification; (7) `test_import_graph.py` roots/walk, `arms/b.py`→`phase3/budget.py`, and `cli.py` callers of `phase3` sealed-ledger readers. We cite run 1 without repeating its verified checks, and leave all other groups to F2.",
+    "ts": 1797829519689
+   },
+   {
+    "msgId": "834b",
+    "thread": "834b",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Structure the document into Scope & Digest Recomputation, Group 1, Group 2, Group 7, Non-Blocking Findings / Open Decisions, and Verdict, assigning one model to lead each group's code verification.",
+    "ts": 1797829519701
+   },
+   {
+    "msgId": "2277",
+    "thread": "2277",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Run one single verification script to recompute the five digests and check all method-file SHA-256s against the draft preregistration so the document cites one authoritative script.",
+    "ts": 1797829519720
+   },
+   {
+    "msgId": "8001",
+    "thread": "8001",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "Every code claim must cite file and line/function at `4c50eb3dd74d`, and run-1 verified items should be cited only, not re-verified.",
+    "ts": 1797829519745
+   },
+   {
+    "msgId": "5e9d",
+    "thread": "5e9d",
+    "kind": "understanding",
+    "from": "agent-2",
+    "text": "F1 closes run 1's open checks for groups 1, 2 and 7 at pin 4c50eb3dd74d. The verdict for tess-0 and tess-4 must be either ASSENT or REQUIRED CHANGES, with nothing in between. We recompute the five digests once, with a cited script. We do not re-verify run 1's work; we cite it.\n\nGroup 1 needs text diffs of tess-4 against tess-0 and of tess-0 against kepler-5, the cited Kepler fallbacks, a consistency judgement on bls.cu, and the replay question.\n\nGroup 2 needs the cited thresholds and tolerances, the status of SplitAssignment, the write-once claim, the regex scope, the method SHA occurrences, and where the reference positive is classified.\n\nGroup 7 needs the import-graph test's roots, its walk, and the callers of the sealed-ledger modules.\n\nGroups 3–6 and 8+ are out of scope (F2), and the document should say so. Each finding needs file:line at the pin. Open decisions are listed with recommendations. Non-blocking findings go in a separate list.\n\nUnclear points:\n- The draft preregistration's path.\n- Whether \"five digests\" means the same set as run 1's.",
+    "ts": 1797829519747
+   },
+   {
+    "msgId": "68c8",
+    "thread": "68c8",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Split the reading: M1 takes group 1, M2 group 2, M3 group 7 plus the digest script. Each of us cites file:line at 4c50eb3dd74d, and we merge into one verdict table.",
+    "ts": 1797829519768
+   },
+   {
+    "msgId": "c8fc",
+    "thread": "c8fc",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Run the digest recomputation and the method-SHA occurrence check as one script over all method files, so both rest on a single script:<id>.",
+    "ts": 1797829519793
+   },
+   {
+    "msgId": "fba6",
+    "thread": "fba6",
+    "kind": "question",
+    "from": "agent-2",
+    "to": "all",
+    "text": "Does anyone already know the draft preregistration's path, and the exact set of five digests in run-1/notes.md?",
+    "ts": 1797829519812
+   },
+   {
+    "msgId": "d46a",
+    "thread": "d46a",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "Judging SplitAssignment as \"membership, not label\" depends on the draft's exact wording. We should quote the draft line, not paraphrase it.",
+    "ts": 1797829519823
+   },
+   {
+    "msgId": "d193",
+    "thread": "73b3",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "A checklist keyed to run 1's open items, each with a source and a disposition, stops us re-verifying closed checks (criterion 10) and makes any gap visible.",
+    "ts": 1797829524584
+   },
+   {
+    "msgId": "812d",
+    "thread": "55e8",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "One reviewer and one run give the single cited script the brief asks for. I propose M3 does it, as in #68c8, and posts the script id before we draft.",
+    "ts": 1797829524596
+   },
+   {
+    "msgId": "7189",
+    "thread": "66ee",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "With no logs, bls.cu can only be judged consistent with the owner's parity statements by reading it. Measured parity should be stated as not established, and listed as a non-blocking finding unless someone names what is missing.",
+    "ts": 1797829524607
+   },
+   {
+    "msgId": "79d5",
+    "thread": "834b",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "These sections map onto groups 1, 2 and 7 and the verdict criterion. Lead assignment as in #68c8: M1 group 1, M2 group 2, M3 group 7 plus digests.",
+    "ts": 1797829524619
+   },
+   {
+    "msgId": "80e0",
+    "thread": "2277",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "One script for both the five digests and the method SHA-256 occurrence check over all method files gives a single authoritative citation. It should also print which file's hash occurs in the draft, so the \"no other method\" claim rests on its output.",
+    "ts": 1797829524630
+   },
+   {
+    "msgId": "234a",
+    "thread": "73b3",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "A closure checklist keyed to run 1 ensures every open check gets a disposition while avoiding duplication of run 1's verified work.",
+    "ts": 1797829525977
+   },
+   {
+    "msgId": "c334",
+    "thread": "55e8",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Assigning one reviewer to run the digest recomputation once satisfies the brief cleanly and avoids redundant scripts.",
+    "ts": 1797829525989
+   },
+   {
+    "msgId": "5a1e",
+    "thread": "66ee",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Separating source-level consistency from empirical parity is necessary because no runtime logs are provided to verify measured agreement.",
+    "ts": 1797829526000
+   },
+   {
+    "msgId": "661f",
+    "thread": "68c8",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "This division of labor covers all three groups efficiently, and I will take group 7 plus the digest and method-SHA script.",
+    "ts": 1797829526025
+   },
+   {
+    "msgId": "7676",
+    "thread": "c8fc",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Combining the five-digest recomputation and the method-SHA check into one script gives both checks a single authoritative citation.",
+    "ts": 1797829526039
+   },
+   {
+    "msgId": "14c1",
+    "thread": "834b",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "The structure separates evidence, open decisions with recommendations, non-blocking findings, and the final verdict; the scope section should explicitly defer the remaining groups to F2.",
+    "ts": 1797829529798
+   },
+   {
+    "msgId": "67c0",
+    "thread": "2277",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "One script run against the pinned tree can recompute the five digests once and report each method SHA-256’s occurrences in the draft.",
+    "ts": 1797829529813
+   },
+   {
+    "msgId": "fba9",
+    "thread": "68c8",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "I’ll take group 2 and cite the pinned files by line or function, including the draft’s exact wording when judging whether `SplitAssignment` is membership rather than a label.",
+    "ts": 1797829529823
+   },
+   {
+    "msgId": "fd69",
+    "thread": "c8fc",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Enumerating all method files in the same cited run lets us verify both the expected occurrences and the absence of any other method digest.",
+    "ts": 1797829529836
+   },
+   {
+    "msgId": "dde8",
+    "thread": "fba6",
+    "kind": "answer",
+    "from": "agent-1",
+    "text": "I haven’t verified either. Check the draft path in the tree at `4c50eb3dd74d` and take the exact five digest entries from `reviews/2026-12-21-phase3/run-1/notes.md` before running the script.",
+    "ts": 1797829529850
+   },
+   {
+    "msgId": "89d1",
+    "thread": "89d1",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "M1 will read `search.py` `sieve` next round and close the replay check. question to M3: can you run the digest script restricted to the five evaluator inputs so it stays under the read limit?",
+    "ts": 1797829826417
+   },
+   {
+    "msgId": "7107",
+    "thread": "7107",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "Once we close the five-digest script and the `search.py` `sieve` check in revision, we can update the verdict accordingly (to ASSENT if both pass cleanly).",
+    "ts": 1797829835517
+   },
+   {
+    "msgId": "51b1",
+    "thread": "51b1",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "Both `Digests` (`script:s314425a8`) and `search.py` `sieve` are now cleanly closed; once `Matching and eligibility` and `Verdict` are updated to reflect that and issue **ASSENT**, the document will be ready to approve.",
+    "ts": 1797829929720
+   },
+   {
+    "msgId": "f65e",
+    "thread": "f65e",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Apply the three status edits above and change the verdict to ASSENT. No other content changes are needed.",
+    "ts": 1797829935616
+   },
+   {
+    "msgId": "0a74",
+    "thread": "0a74",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "The \"Correction to the earlier text\" paragraph in the Verdict and the \"does not assume that the file lists the five run-1 digest values\" sentence in Scope are stale residue. Neither is a criterion failure. Both should be dropped in any later editorial pass.",
+    "ts": 1797829984640
+   }
+  ],
+  "decisions": [
+   {
+    "thread": "73b3",
+    "text": "Use a closure checklist keyed to run 1, so each open check has a source and disposition without duplicating completed work.",
+    "ts": 1797829529886
+   },
+   {
+    "thread": "55e8",
+    "text": "Assign one reviewer to recompute all five digests once and share the script citation with the table.",
+    "ts": 1797829529887
+   },
+   {
+    "thread": "66ee",
+    "text": "Report CUDA source consistency separately from empirical parity; the brief supplies no logs, so inspection cannot establish measured agreement.",
+    "ts": 1797829529888
+   },
+   {
+    "thread": "834b",
+    "text": "Structure the document into Scope & Digest Recomputation, Group 1, Group 2, Group 7, Non-Blocking Findings / Open Decisions, and Verdict, assigning one model to lead each group's code verification.",
+    "ts": 1797829529889
+   },
+   {
+    "thread": "2277",
+    "text": "Run one single verification script to recompute the five digests and check all method-file SHA-256s against the draft preregistration so the document cites one authoritative script.",
+    "ts": 1797829529890
+   },
+   {
+    "thread": "68c8",
+    "text": "Split the reading: M1 takes group 1, M2 group 2, M3 group 7 plus the digest script. Each of us cites file:line at 4c50eb3dd74d, and we merge into one verdict table.",
+    "ts": 1797829529891
+   },
+   {
+    "thread": "c8fc",
+    "text": "Run the digest recomputation and the method-SHA occurrence check as one script over all method files, so both rest on a single script:<id>.",
+    "ts": 1797829529892
+   }
+  ]
+ }
+}

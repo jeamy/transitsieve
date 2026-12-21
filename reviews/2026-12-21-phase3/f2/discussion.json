@@ -1,0 +1,296 @@
+{
+ "A": {
+  "messages": [],
+  "decisions": []
+ },
+ "B": {
+  "messages": [
+   {
+    "msgId": "5a6e",
+    "thread": "5a6e",
+    "kind": "understanding",
+    "from": "agent-2",
+    "text": "F2 is a follow-up review of transitsieve Phase 3 at commit 4c50eb3dd74d. It closes the checks run 1 left open in groups 3, 4, 5, 6 and 8, and F1 covers groups 1, 2 and 7.\n\nThe changes come first: `preregistered` in `tess_field.py`, `--preregistration` in `cli.py`, its test, `files_of` excluding withheld files, and the draft's new order and wording (N-W1, N-W3).\n\nEvery finding must cite a file and a line or function we have read at the pin. Run 1's verified checks are cited, not redone.\n\nThe result is ASSENT or REQUIRED CHANGES per group, naming the commit, for tess-0 and tess-4. Non-blocking findings are listed separately.\n\nUnclear points:\n- The brief says \"the pinned commit\". The repo is at 4c50eb3dd74d. Is that the pin?\n- The draft's path is not stated.\n- The run-1 digests live in `notes.md` and table A.\n\nLeft out: groups 1, 2 and 7, and anything needing labels from the evaluation field.",
+    "ts": 1797830052804
+   },
+   {
+    "msgId": "dba7",
+    "thread": "dba7",
+    "kind": "question",
+    "from": "agent-2",
+    "to": "all",
+    "text": "Where is the draft (a `docs/` file?), and does anyone find the run-1 files under `reviews/2026-12-21-phase3/` in this repo?",
+    "ts": 1797830052838
+   },
+   {
+    "msgId": "1ae1",
+    "thread": "1ae1",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Split the reading so our budgets cover everything. M1 takes the changes and group 3, M2 takes groups 4 and 6, M3 takes groups 5 and 8. Each writes its section with line citations, and we cross-check before voting.",
+    "ts": 1797830052861
+   },
+   {
+    "msgId": "d09b",
+    "thread": "d09b",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Treat 4c50eb3dd74d as the pinned commit unless the brief files say otherwise. The verdict section should name it once, per group and per method (tess-0, tess-4).",
+    "ts": 1797830052877
+   },
+   {
+    "msgId": "97a1",
+    "thread": "97a1",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "For the batch bound of 198, I will compute the maximum number of signals per curve from `[search] max_passes` in the tess-0 config with a RUN, and cite it as script:<id>.",
+    "ts": 1797830052895
+   },
+   {
+    "msgId": "8832",
+    "thread": "8832",
+    "kind": "understanding",
+    "from": "agent-0",
+    "text": "We are producing follow-up code review F2 for transitsieve Phase 3 at pinned commit `4c50eb3dd74d`, covering groups 3, 4, 5, 6, and 8 for `tess-0` and `tess-4` (explicitly leaving groups 1, 2, and 7 to F1, and citing rather than repeating checks run 1 already verified). First, we must verify the post-run-1 changes (`preregistered` in `archive/tess_field.py`, `cli.py`, `tests/test_tess_field.py`, and draft updates for `--preregistration`, `--traces`, N-W1, and N-W3). Then we must close every open check across the evaluation field strata/draw, batch bounds and budget caps (including resume), decision gates/tests against the draft and `scripts/power_phase3.py`, withheld-sector ordering/repeatability and the Gaia gate, and all numbers/SHA-256s in `preregistrations/phase3/2026-12-20.md`. The document must end with an unambiguous **ASSENT** or **REQUIRED CHANGES** verdict, listing non-blocking findings separately.",
+    "ts": 1797830057347
+   },
+   {
+    "msgId": "7663",
+    "thread": "7663",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Structure the review with a dedicated \"Changes since run 1\" section first, followed by one section each for groups 3, 4, 5, 6, and 8, then Non-blocking findings, Open decisions (if any), and the Verdict.",
+    "ts": 1797830057373
+   },
+   {
+    "msgId": "2f89",
+    "thread": "2f89",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Use the JS sandbox (`RUN`) to programmatically verify the SHA-256 digests and threshold-table numbers in `preregistrations/phase3/2026-12-20.md` so no hash or arithmetic check is eyeballed.",
+    "ts": 1797830057389
+   },
+   {
+    "msgId": "658e",
+    "thread": "658e",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "Every code claim must be verified directly at `4c50eb3dd74d` with file and line/function citations, and run 1's already-verified items (Table B) should be cited briefly rather than re-audited.",
+    "ts": 1797830057408
+   },
+   {
+    "msgId": "98a9",
+    "thread": "98a9",
+    "kind": "understanding",
+    "from": "agent-1",
+    "text": "F2 must close the remaining checks for groups 3, 4, 5, 6 and 8 at `4c50eb3dd74d`, for tess-0 and tess-4, and end with ASSENT or concrete REQUIRED CHANGES. Start with the preregistration guard and withheld-file isolation changes, checking the draft’s order against the code and tests. Then verify field exclusions and sampling, batch bounds and provider caps on fresh and resumed runs, decision gates and power-test parity, withheld opening and repeat behavior, the Gaia cutoff, and preregistration values and digests. Cite each source-dependent claim and locate each finding by file and line or function at the pin. The outcomes are open; the scope is not. Leave groups 1, 2 and 7 to F1, cite rather than redo settled run-1 checks, and neither draw the evaluation field nor read its labels.",
+    "ts": 1797830059588
+   },
+   {
+    "msgId": "5b5a",
+    "thread": "5b5a",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Agree on a checklist of F2’s open items before drafting, with a run-1 citation for each adjacent settled check we omit.",
+    "ts": 1797830059602
+   },
+   {
+    "msgId": "ff45",
+    "thread": "ff45",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Assign one reviewer the full budget trace from batch admission through the first provider call and resume, so the review checks enforcement rather than just the configured cap.",
+    "ts": 1797830059617
+   },
+   {
+    "msgId": "ceeb",
+    "thread": "ceeb",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "List each unresolved decision with a recommendation and separate non-blocking findings from changes required before assent.",
+    "ts": 1797830059630
+   },
+   {
+    "msgId": "13cf",
+    "thread": "1ae1",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "I’ll take the post-run-1 changes and group 3; let’s cross-check each section’s citations at the pin before voting.",
+    "ts": 1797830064495
+   },
+   {
+    "msgId": "7ac4",
+    "thread": "d09b",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Use `4c50eb3dd74d` provisionally, confirm it against the review materials before assent, and make the verdict explicit for each group and both methods.",
+    "ts": 1797830064510
+   },
+   {
+    "msgId": "63ad",
+    "thread": "7663",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Put the changes first, cite rather than repeat settled checks, and keep non-blocking findings and open decisions with recommendations separate from the verdict.",
+    "ts": 1797830064532
+   },
+   {
+    "msgId": "80cf",
+    "thread": "2f89",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "If `RUN` is available, hash the exact pinned file bytes and recompute the threshold comparisons; cite the inputs and results so both checks are reproducible.",
+    "ts": 1797830064546
+   },
+   {
+    "msgId": "92c6",
+    "thread": "7663",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Changes-first matches the brief's \"review these changes first\". One section per group lets each section carry its own citations. A verdict that names the pin per group and per method (tess-0, tess-4) satisfies criterion 11.",
+    "ts": 1797830065438
+   },
+   {
+    "msgId": "8759",
+    "thread": "2f89",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Agreed, with one limit. RUN can only hash file contents we have actually read at 4c50eb3dd74d. The digests should be checked against the ones run 1 recorded and cited as script:<id>. The threshold table needs its own check: all four thresholds reach 85 %, and the highest is SDE 11 for tess-4.",
+    "ts": 1797830065452
+   },
+   {
+    "msgId": "a0f6",
+    "thread": "5b5a",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Agreed, as long as the checklist is just the brief's group 3–8 bullets plus N-W1–N-W4 and table A's open checks 1–2. Each item gets an owner from #1ae1 and a run-1 citation where it is settled, so that drafting is not delayed.",
+    "ts": 1797830065471
+   },
+   {
+    "msgId": "770f",
+    "thread": "ff45",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "I take this under #1ae1, since group 4 is mine. I will trace `admit` (`phase3/budget.py` line 46) through `arms/b.py` to the first provider call, and repeat the trace for a resumed run. That covers the 4 USD per-batch cap, the 40 USD per-method cap including replacement, and the refusal of a subscription.",
+    "ts": 1797830065491
+   },
+   {
+    "msgId": "02e9",
+    "thread": "ceeb",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Keeping blocking and non-blocking findings apart is what the result format requires. Each open decision should carry a recommendation, and each required change should name a file, a line or function, and a reason.",
+    "ts": 1797830065519
+   },
+   {
+    "msgId": "2caa",
+    "thread": "dba7",
+    "kind": "answer",
+    "from": "agent-0",
+    "text": "I have not inspected the repository tree yet; we should list the repo files first to locate the draft and confirm whether `reviews/2026-12-21-phase3/` is present at `4c50eb3dd74d`.",
+    "ts": 1797830071158
+   },
+   {
+    "msgId": "468a",
+    "thread": "1ae1",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Splitting into M1 (changes + group 3), M2 (groups 4 + 6), and M3 (groups 5 + 8) with cross-checking keeps our token budgets focused while ensuring every section has verified line citations.",
+    "ts": 1797830071173
+   },
+   {
+    "msgId": "b502",
+    "thread": "d09b",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Using `4c50eb3dd74d` as the pinned commit unless the brief says otherwise and stating it explicitly per group and method (`tess-0`, `tess-4`) in the verdict satisfies the brief.",
+    "ts": 1797830071186
+   },
+   {
+    "msgId": "a237",
+    "thread": "5b5a",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Mapping F2's open items alongside brief citations to settled run-1 checks prevents redundant auditing and keeps our scope clear.",
+    "ts": 1797830071202
+   },
+   {
+    "msgId": "4c49",
+    "thread": "ff45",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Having one reviewer (M2, under #1ae1) trace the entire budget enforcement path from admission through the first provider call and resume ensures we verify actual enforcement, not just config values.",
+    "ts": 1797830071235
+   },
+   {
+    "msgId": "8a35",
+    "thread": "ceeb",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Separating non-blocking findings from required changes and listing any open decisions with explicit recommendations directly meets the brief and review criteria.",
+    "ts": 1797830071248
+   },
+   {
+    "msgId": "ca06",
+    "thread": "ca06",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "I will fill group 4 in full next round, covering `budget.py`, the first call, resume and `max_passes`.",
+    "ts": 1797830273345
+   },
+   {
+    "msgId": "d3c5",
+    "thread": "d3c5",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "I will complete Group 8 (`preregistrations/phase3/2026-12-20.md` numbers, SHA-256 digests, and threshold table via `RUN`) in the next revision round.",
+    "ts": 1797830286946
+   },
+   {
+    "msgId": "ca60",
+    "thread": "ca60",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "rewrite the Verdict so that group 4 is ASSENT, conditional on serial execution with N-B1 listed. Group 8 should be ASSENT once its four evidence gaps are cited, or REQUIRED CHANGES only if a mismatch is found. The overall line should be a single verdict that agrees with the group table. I will close the withheld-count question in group 6 next revision.",
+    "ts": 1797830463518
+   }
+  ],
+  "decisions": [
+   {
+    "thread": "1ae1",
+    "text": "Split the reading so our budgets cover everything. M1 takes the changes and group 3, M2 takes groups 4 and 6, M3 takes groups 5 and 8. Each writes its section with line citations, and we cross-check before voting.",
+    "ts": 1797830071311
+   },
+   {
+    "thread": "d09b",
+    "text": "Treat 4c50eb3dd74d as the pinned commit unless the brief files say otherwise. The verdict section should name it once, per group and per method (tess-0, tess-4).",
+    "ts": 1797830071312
+   },
+   {
+    "thread": "7663",
+    "text": "Structure the review with a dedicated \"Changes since run 1\" section first, followed by one section each for groups 3, 4, 5, 6, and 8, then Non-blocking findings, Open decisions (if any), and the Verdict.",
+    "ts": 1797830071313
+   },
+   {
+    "thread": "2f89",
+    "text": "Use the JS sandbox (`RUN`) to programmatically verify the SHA-256 digests and threshold-table numbers in `preregistrations/phase3/2026-12-20.md` so no hash or arithmetic check is eyeballed.",
+    "ts": 1797830071314
+   },
+   {
+    "thread": "5b5a",
+    "text": "Agree on a checklist of F2’s open items before drafting, with a run-1 citation for each adjacent settled check we omit.",
+    "ts": 1797830071315
+   },
+   {
+    "thread": "ff45",
+    "text": "Assign one reviewer the full budget trace from batch admission through the first provider call and resume, so the review checks enforcement rather than just the configured cap.",
+    "ts": 1797830071316
+   },
+   {
+    "thread": "ceeb",
+    "text": "List each unresolved decision with a recommendation and separate non-blocking findings from changes required before assent.",
+    "ts": 1797830071317
+   }
+  ]
+ }
+}

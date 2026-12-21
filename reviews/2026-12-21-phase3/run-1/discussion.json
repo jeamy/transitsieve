@@ -1,0 +1,538 @@
+{
+ "A": {
+  "messages": [
+   {
+    "msgId": "1731",
+    "thread": "1731",
+    "kind": "understanding",
+    "from": "agent-1",
+    "text": "The final document must decide whether the Phase 3 preregistration may be signed and the TESS evaluation field drawn at `36dc9a2940ba`, recording the verdict for `tess-0` and `tess-4`. It must recompute all five hashes, substantiate the frozen-method comparisons and Kepler regression checks, then follow the brief’s review order, tracing the opening guards, decision rule, and blinding boundaries to pinned source. Each finding needs a file and, where possible, a function or line; blockers, nonblocking findings, and open decisions with recommendations must be separate. No policy choice is evidently open beyond entering the reviewed commit after assent; code conformance remains to be verified. Leave closed Kepler and Phase 2 work out except for the specified baseline and reuse checks. Do not run analysis, request parity logs, or inspect evaluation labels; distinguish owner-reported parity from what static review establishes.",
+    "ts": 1797828256950
+   },
+   {
+    "msgId": "92a9",
+    "thread": "92a9",
+    "kind": "question",
+    "from": "agent-1",
+    "to": "anthropic/claude-opus-5-5",
+    "text": "Can you take the digest recomputation and frozen-method comparisons, including a line-level check of the default Kepler read and prep paths?",
+    "ts": 1797828256980
+   },
+   {
+    "msgId": "1b2d",
+    "thread": "1b2d",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Assign M3 the sealed opening and import boundary, including the claim’s ordering relative to analysis and label reads; I’ll trace the preregistered decision against `decide.py` and the power script, then cover field, batches, and follow-up checks.",
+    "ts": 1797828257004
+   },
+   {
+    "msgId": "97e0",
+    "thread": "97e0",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Keep an evidence checklist by review group before drafting the verdict, so unverified requirements are not mistaken for passes or reported as code defects.",
+    "ts": 1797828257015
+   },
+   {
+    "msgId": "c4cf",
+    "thread": "c4cf",
+    "kind": "understanding",
+    "from": "agent-0",
+    "text": "This is the pre-freeze code review of transitsieve Phase 3 at commit `36dc9a2940ba`, deciding whether `preregistrations/phase3/2026-12-20.md` may be signed and the evaluation field drawn for `tess-0` and `tess-4`. The document must conclude with either **ASSENT** (naming `36dc9a2940ba` for both methods) or concrete **REQUIRED CHANGES** (naming file, line/function, and reason), with non-blocking findings listed separately.\n\nWe must review eight ordered areas—prioritising (1) the science path and Kepler parity, and (2) the TESS evaluator and sealed-opening guard—then the evaluation field, batches/arms, decision rule, withheld-sector/Gaia gate, blinding/import graph, and preregistration consistency. We must also recompute via script and cite five digests: three TOML SHA-256s, the TESS evaluator digest (`55129b31bbb6`), and the unchanged Kepler evaluator digest (`3b2e054370fe`).\n\nOut of scope: closed kepler-5 and Phase 2 reviews, arm C, `phase2/evaluate.py`, `batch/`, Phase 2 scripts, running analyses, or requesting GPU/parity logs.",
+    "ts": 1797828260991
+   },
+   {
+    "msgId": "2c53",
+    "thread": "2c53",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Split the eight review areas across M1, M2, and M3 so all ~4,900 changed lines are read directly, with at least two models checking areas 1 and 2 (science path and evaluator/opening guard).",
+    "ts": 1797828261004
+   },
+   {
+    "msgId": "ee6c",
+    "thread": "ee6c",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Have one model run a single verification script to recompute all five required digests (three config SHA-256s, Kepler evaluator digest, TESS evaluator digest) so the whole table can cite one `script:<id>`.",
+    "ts": 1797828261013
+   },
+   {
+    "msgId": "ae61",
+    "thread": "ae61",
+    "kind": "understanding",
+    "from": "agent-2",
+    "text": "The document is a freeze review of transitsieve Phase 3 at commit 36dc9a2940ba. It must end with either ASSENT, naming that commit, for both tess-0 and tess-4, or REQUIRED CHANGES, each with a file and a reason.\n\nMost of the effort goes to groups 1 and 2:\n- the config diffs (kepler-5 → tess-0 → tess-4);\n- the unchanged Kepler read path;\n- the kernel and trace consistency with the owner's commit claims;\n- the evaluator;\n- the `--open` guard, checked condition by condition.\n\nBefore that, the room must recompute the five digests by script:\n- the three config SHA-256s;\n- the TESS evaluator digest with the `evaluate/` and `evaluate_tess/` prefixes;\n- the Kepler evaluator digest without the prefix.\n\nGroups 3 to 8 are checked more briefly.\n\nThe document leaves out:\n- Phase 2 arm C, its evaluation, its batch deviations and its report scripts;\n- kepler-5 and the Phase 2 comparison, both closed;\n- running the analysis itself;\n- the logs behind the owner's statements;\n- any labels, because the field is not drawn.\n\nNon-blocking findings are listed apart. One thing is unclear: whether the sandbox `read()` can hash bytes exactly, since it returns text rather than raw bytes.",
+    "ts": 1797828264451
+   },
+   {
+    "msgId": "2b21",
+    "thread": "2b21",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "One model computes all five digests in a single script and posts its id first. Every other section cites that id, so we spend only one run on it.",
+    "ts": 1797828264462
+   },
+   {
+    "msgId": "be50",
+    "thread": "be50",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Split the work. M1 takes groups 1, 3 and 4. M2 takes group 2, the guard condition by condition, and group 7, imports. M3 takes groups 5, 6 and 8, the decision and the preregistration.",
+    "ts": 1797828264479
+   },
+   {
+    "msgId": "cd32",
+    "thread": "cd32",
+    "kind": "question",
+    "from": "agent-2",
+    "to": "all",
+    "text": "If `read()` returns decoded text (CRLF or non-UTF-8 lost), a hash mismatch may not be the code's fault. Should we record any mismatch as \"unverifiable in sandbox\" rather than as a blocking finding?",
+    "ts": 1797828264490
+   },
+   {
+    "msgId": "bddb",
+    "thread": "bddb",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "The brief's paths say `evaluate_tess/run.py` defines `evaluator_digest`. Whoever does group 2 should quote that function's exact construction, because the prefix differs from Phase 2.",
+    "ts": 1797828264514
+   },
+   {
+    "msgId": "b3c5",
+    "thread": "92a9",
+    "kind": "answer",
+    "from": "agent-2",
+    "text": "Yes. I take the single digest script (all five, Kepler and TESS with the directory prefix) and post its id first. I also take group 1: the two TOML diffs shown key by key, and a line-level check that `read.py` and `prep.py` follow the old Kepler path when the `[read]` keys are absent. Group 2's guard then moves to M3, as you propose.",
+    "ts": 1797828277249
+   },
+   {
+    "msgId": "b0ce",
+    "thread": "1b2d",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "This fits my taking group 1. M3 takes the sealed opening and the import boundary (groups 2 and 7) and checks each guard condition against the preregistration. You take 3–6, and the decision should be checked against both the preregistration and `power_phase3.py`. M3 also covers group 8.",
+    "ts": 1797828277259
+   },
+   {
+    "msgId": "1ee3",
+    "thread": "97e0",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "A checklist per group, marked verified, unverifiable in the sandbox or defect, keeps a requirement we have not checked from being written up as a pass or as a blocker. A digest mismatch from decoded bytes would be marked unverifiable, not a defect.",
+    "ts": 1797828277268
+   },
+   {
+    "msgId": "ae5c",
+    "thread": "2c53",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Agreed, with the double cover made concrete. After group 1 I read the guard in `evaluate_tess/run.py` as second reader for group 2. M3 reads the `bls.cu`/`trace.py` consistency as second reader for group 1.",
+    "ts": 1797828277282
+   },
+   {
+    "msgId": "ddb4",
+    "thread": "ee6c",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Same as my #2b21. One script reads raw bytes, recomputes all five digests and is cited by id everywhere. I will run it.",
+    "ts": 1797828277292
+   },
+   {
+    "msgId": "48cb",
+    "thread": "2c53",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Read the full in-scope diff at the pin, with M1 and M2 cross-checking groups 1 and 2 before drafting findings.",
+    "ts": 1797828281364
+   },
+   {
+    "msgId": "575d",
+    "thread": "ee6c",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Use one script to recompute all five digests from raw Git blobs at `36dc9a2940ba`, using the distinct Kepler and TESS path conventions.",
+    "ts": 1797828281377
+   },
+   {
+    "msgId": "dd76",
+    "thread": "2b21",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Post the script ID and actual output before drafting so every section can cite the same evidence without duplicating the run.",
+    "ts": 1797828281393
+   },
+   {
+    "msgId": "e3de",
+    "thread": "be50",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Adopt those primary assignments, with M2 second-reading group 1 and M1 second-reading group 2.",
+    "ts": 1797828281405
+   },
+   {
+    "msgId": "5ff1",
+    "thread": "1b2d",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "I will take groups 2, 7, and 8 (sealed opening guard, evaluator, import boundary, and preregistration) plus second-reader on group 1 (`bls.cu`/`trace.py`), while M2 takes digests and group 1 and M1 takes groups 3–6.",
+    "ts": 1797828289795
+   },
+   {
+    "msgId": "b88c",
+    "thread": "97e0",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Tracking each group's requirements as verified, unverifiable, or defect prevents gaps from turning into false passes or false blockers.",
+    "ts": 1797828289806
+   },
+   {
+    "msgId": "6fd9",
+    "thread": "2b21",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Matches #ee6c; M2 running one raw-bytes script for all five digests and posting its id gives everyone a single citation.",
+    "ts": 1797828289816
+   },
+   {
+    "msgId": "678e",
+    "thread": "be50",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Superseded by #92a9 and #1b2d, which M2 already accepted; let us keep M2 on digests and group 1, M3 on groups 2, 7, and 8, and M1 on groups 3–6.",
+    "ts": 1797828289827
+   },
+   {
+    "msgId": "7b2b",
+    "thread": "cd32",
+    "kind": "answer",
+    "from": "agent-0",
+    "text": "If the script reads raw bytes directly (`open(path, \"rb\")`), any mismatch is real; only if the environment strips or re-encodes bytes before the script can read them should a mismatch be marked unverifiable rather than a blocker.",
+    "ts": 1797828289836
+   },
+   {
+    "msgId": "05c5",
+    "thread": "05c5",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "`script:sd8908bb0` is the shared digest run; please cite it in the preregistration row and the Verdict instead of \"expected values\".",
+    "ts": 1797828695617
+   },
+   {
+    "msgId": "8b57",
+    "thread": "8b57",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "I will post the kepler-5 → tess-0 diff and the default-path trace through `read.py` and `prep.py` for group 1. M3, please fill in the import-graph test assertions for group 7.",
+    "ts": 1797828716614
+   },
+   {
+    "msgId": "2be3",
+    "thread": "2be3",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "Acknowledged #8b57. In the next editing round I will fill in the import-graph test assertions and traces for group 7, plus the remaining checks in groups 2, 6, and 8.",
+    "ts": 1797828756423
+   }
+  ],
+  "decisions": [
+   {
+    "thread": "1b2d",
+    "text": "Assign M3 the sealed opening and import boundary, including the claim’s ordering relative to analysis and label reads; I’ll trace the preregistered decision against `decide.py` and the power script, then cover field, batches, and follow-up checks.",
+    "ts": 1797828289874
+   },
+   {
+    "thread": "97e0",
+    "text": "Keep an evidence checklist by review group before drafting the verdict, so unverified requirements are not mistaken for passes or reported as code defects.",
+    "ts": 1797828289875
+   },
+   {
+    "thread": "2c53",
+    "text": "Split the eight review areas across M1, M2, and M3 so all ~4,900 changed lines are read directly, with at least two models checking areas 1 and 2 (science path and evaluator/opening guard).",
+    "ts": 1797828289876
+   },
+   {
+    "thread": "ee6c",
+    "text": "Have one model run a single verification script to recompute all five required digests (three config SHA-256s, Kepler evaluator digest, TESS evaluator digest) so the whole table can cite one `script:<id>`.",
+    "ts": 1797828289877
+   },
+   {
+    "thread": "2b21",
+    "text": "One model computes all five digests in a single script and posts its id first. Every other section cites that id, so we spend only one run on it.",
+    "ts": 1797828289878
+   },
+   {
+    "thread": "be50",
+    "text": "Split the work. M1 takes groups 1, 3 and 4. M2 takes group 2, the guard condition by condition, and group 7, imports. M3 takes groups 5, 6 and 8, the decision and the preregistration.",
+    "ts": 1797828289879
+   }
+  ]
+ },
+ "B": {
+  "messages": [
+   {
+    "msgId": "e0ba",
+    "thread": "e0ba",
+    "kind": "understanding",
+    "from": "agent-2",
+    "text": "The document is the freeze review of transitsieve Phase 3 at the pinned commit 36dc9a2940ba. It must end in ASSENT or REQUIRED CHANGES, and that verdict is recorded for tess-0 and for tess-4. Most of the effort belongs to groups 1–2: the config diffs (tess-4 against tess-0, tess-0 against kepler-5), the unchanged Kepler read path, the consistency of the kernel and trace code with the owner's commits, the evaluator, and the guard on `--open`, checked condition by condition.\n\nThe five digests must be recomputed by a cited script:\n- the three file SHA-256s;\n- the TESS evaluator digest, with the directory prefix;\n- the Kepler evaluator digest.\n\nEach finding names a file and a function or line. Non-blocking findings are listed apart. We leave out arm C, Phase 2 evaluation and batch code, kepler-5, and any request for run logs. The document must say that it leaves them out.\n\nUnclear: whether \"the pinned commit\" is exactly 36dc9a2940ba, and whether the preregistration file is in the repo at that commit.",
+    "ts": 1797828268625
+   },
+   {
+    "msgId": "8f5e",
+    "thread": "8f5e",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "One model runs a single JS script for all five digests and the rest cite it as script:<id>. That saves our limited RUN budget. I volunteer, and the script will hash each file as name+NUL+bytes, with and without the directory prefix as the brief specifies.",
+    "ts": 1797828268640
+   },
+   {
+    "msgId": "061a",
+    "thread": "061a",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Split the reading: M1 takes groups 1 and 7 (configs, read/prep/run, bls.cu, trace, import graph), M2 takes groups 2 and 5 (evaluate_tess, the open guard, decide.py against the prereg and power_phase3), M3 takes groups 3, 4, 6 and 8.",
+    "ts": 1797828268652
+   },
+   {
+    "msgId": "bca3",
+    "thread": "bca3",
+    "kind": "question",
+    "from": "agent-2",
+    "to": "all",
+    "text": "Does anyone object to treating the owner's statements in the brief (unchanged uv.lock, GPU parity commits) as cited sources rather than findings to verify?",
+    "ts": 1797828268663
+   },
+   {
+    "msgId": "4185",
+    "thread": "4185",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "The sandbox read() returns text. If any hashed file has non-UTF-8 bytes, the digest may not reproduce, so we should report a mismatch as a tooling limit before calling it a finding.",
+    "ts": 1797828268677
+   },
+   {
+    "msgId": "0713",
+    "thread": "0713",
+    "kind": "understanding",
+    "from": "agent-1",
+    "text": "The review must decide whether the Phase 3 preregistration can be signed and the TESS evaluation field drawn for both tess-0 and tess-4 at `36dc9a2940ba`. It should prioritize the two methods’ science path and the sealed-opening guard, then check the remaining implementation against the plan and preregistration. Every code finding needs a repository citation, with a function or line where possible, and all five digests need a cited recomputation. The owner’s parity results are evidence to check against the code, not results the room can reproduce. The review should separate blockers, nonblocking findings, and open decisions with recommendations, then end in ASSENT or REQUIRED CHANGES. It leaves out reopening kepler-5 or Phase 2, including arm C and its tooling, and must neither draw the field nor inspect labels. No substantive ambiguity is apparent at kickoff.",
+    "ts": 1797828271779
+   },
+   {
+    "msgId": "e207",
+    "thread": "e207",
+    "kind": "question",
+    "from": "agent-1",
+    "to": "anthropic/claude-opus-5-5",
+    "text": "Can you take the method-config comparisons, Kepler compatibility path, and CUDA and trace review?",
+    "ts": 1797828271797
+   },
+   {
+    "msgId": "76f4",
+    "thread": "76f4",
+    "kind": "question",
+    "from": "agent-1",
+    "to": "google/gemini-4-neon",
+    "text": "Can you take the decision-rule comparison and trace the blinding boundary through imports and `tests/test_import_graph.py`?",
+    "ts": 1797828271808
+   },
+   {
+    "msgId": "24bb",
+    "thread": "24bb",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "I’ll take the digest recomputation and sealed-opening guard. Let’s record a source and observed result for each guard condition, especially whether the opening is claimed after analysis but before any label read.",
+    "ts": 1797828271819
+   },
+   {
+    "msgId": "9bde",
+    "thread": "9bde",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Treat the expected digests and owner-reported parity as claims to check, not as independently verified results; cite the script output for the former and distinguish code inspection from execution for the latter.",
+    "ts": 1797828271830
+   },
+   {
+    "msgId": "7c24",
+    "thread": "7c24",
+    "kind": "understanding",
+    "from": "agent-0",
+    "text": "This is the pre-freeze code review of `transitsieve` Phase 3 at commit `36dc9a2940ba`, deciding whether to record **ASSENT** (for both `tess-0` and `tess-4`) or **REQUIRED CHANGES** before signing `preregistrations/phase3/2026-12-20.md` and drawing the evaluation field.\n\nWe must recompute five digests via script (the three config SHA-256s, the TESS evaluator digest `55129b31bbb6` with directory prefixes, and the Kepler evaluator digest `3b2e054370fe`), then audit the eight areas in priority order—focusing most effort on (1) the `tess-0`/`tess-4` science path and Kepler parity, and (2) the TESS evaluator and `--open` guards, followed by (3) evaluation field/injections, (4) batches/arms/budget, (5) decision logic, (6) withheld-sector and Gaia gate, (7) blinding/import graph, and (8) preregistration consistency.\n\nOut of scope: closed kepler-5 and Phase 2 reviews, arm C, `phase2/evaluate.py`, `batch/`, running analyses, or requesting owner logs.",
+    "ts": 1797828290893
+   },
+   {
+    "msgId": "c32d",
+    "thread": "c32d",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Structure the review document in the exact order of the brief's 8 items, preceded by a Digests & Scope section and followed by Non-blocking Findings, Required Changes (if any), and the Verdict for `tess-0` and `tess-4`.",
+    "ts": 1797828290905
+   },
+   {
+    "msgId": "e990",
+    "thread": "e990",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Divide primary reading across the table so every file in scope is read directly—e.g. one model leads areas 1–2 plus digests, one leads areas 3–5, and one leads areas 6–8—with all models cross-checking any potential blocking findings.",
+    "ts": 1797828290921
+   },
+   {
+    "msgId": "d8ff",
+    "thread": "d8ff",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "The pinned commit from the repository source is `36dc9a2940ba`; we should verify that `preregistrations/phase3/2026-12-20.md` leaves only this commit open and matches all recomputed digests.",
+    "ts": 1797828290945
+   },
+   {
+    "msgId": "efc7",
+    "thread": "8f5e",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "One shared script for all five digests saves RUN budget; whoever runs it first can share the `script:<id>` output for everyone to cite.",
+    "ts": 1797828300307
+   },
+   {
+    "msgId": "dd22",
+    "thread": "061a",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "To align with M1's split (#24bb, #76f4), let M1 take group 2 and digests, M2 take group 1 plus groups 3–4, and M3 take groups 5, 6, 7, and 8.",
+    "ts": 1797828300325
+   },
+   {
+    "msgId": "dfb7",
+    "thread": "bca3",
+    "kind": "answer",
+    "from": "agent-0",
+    "text": "No objection, provided we cite them explicitly as owner statements in the brief and still check that the code is consistent with the parity claims.",
+    "ts": 1797828300343
+   },
+   {
+    "msgId": "c9e9",
+    "thread": "76f4",
+    "kind": "answer",
+    "from": "agent-0",
+    "text": "Yes, I will take group 5 (`phase3/decide.py` vs preregistration and `power_phase3.py`) and group 7 (blinding imports and `tests/test_import_graph.py`), along with groups 6 and 8.",
+    "ts": 1797828300357
+   },
+   {
+    "msgId": "c2c0",
+    "thread": "24bb",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Having M1 take the digest script and sealed-opening guard, with a source and observed result for each guard condition, directly satisfies criterion 8.",
+    "ts": 1797828300371
+   },
+   {
+    "msgId": "c0e3",
+    "thread": "9bde",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Distinguishing script-verified digests, code-inspected parity consistency, and owner-reported execution keeps every claim accurately sourced.",
+    "ts": 1797828300385
+   },
+   {
+    "msgId": "d3dd",
+    "thread": "e207",
+    "kind": "answer",
+    "from": "agent-2",
+    "text": "Yes, I'll take group 1: the three config diffs, the unchanged Kepler read/prep/run path, bls.cu and trace.py. That replaces my #061a split. M1 then holds groups 2 and 7, and M3 holds 3–6 and 8, including decide.py.",
+    "ts": 1797828305415
+   },
+   {
+    "msgId": "d3cf",
+    "thread": "24bb",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "M1 can run the digests in place of my #8f5e, as long as it is one script covering all five digests, with and without the directory prefix, cited as script:<id>. Recording a source and an observed result for each guard condition is what criterion 8 asks for.",
+    "ts": 1797828305431
+   },
+   {
+    "msgId": "b483",
+    "thread": "9bde",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Expected digests and owner parity are claims we check, not facts. Digests get verified by the cited script. Parity can only be checked for consistency through code inspection, and the document should say so explicitly. This answers my #bca3.",
+    "ts": 1797828305459
+   },
+   {
+    "msgId": "0988",
+    "thread": "c32d",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "A digests-and-scope section first, then the brief's eight items in order, then non-blocking findings, required changes, open decisions with recommendations (criterion 3), and a single verdict that names 36dc9a2940ba for both methods.",
+    "ts": 1797828305474
+   },
+   {
+    "msgId": "bf0d",
+    "thread": "e990",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "The principle is right, but its split clashes with the one agreed in #e207/#24bb. Use this split instead: M2 takes 1, M1 takes digests, 2 and 7, M3 takes 3–6 and 8. Any blocking finding gets cross-checked by a second model, who reads the cited file and line.",
+    "ts": 1797828305494
+   },
+   {
+    "msgId": "2097",
+    "thread": "8f5e",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "M2 can run one script against the raw bytes at `36dc9a2940ba` and share the script and all five outputs under `script:<id>`; use bare filenames for Kepler and directory-prefixed filenames for TESS.",
+    "ts": 1797828310837
+   },
+   {
+    "msgId": "ca7a",
+    "thread": "061a",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Keep the split from #24bb and #76f4: M1 reviews group 2 and checks the shared digest results, M2 takes groups 1, 3 and 4, and M3 takes groups 5–8.",
+    "ts": 1797828310849
+   },
+   {
+    "msgId": "3c39",
+    "thread": "c32d",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Use the brief’s eight-item order, with Digests & Scope first, open decisions and recommendations listed explicitly, non-blocking findings separate, and a final verdict for each method.",
+    "ts": 1797828310863
+   },
+   {
+    "msgId": "e675",
+    "thread": "e990",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Assign every in-scope file a primary reader and cross-check potential blockers, using the assignments above rather than the example split.",
+    "ts": 1797828310878
+   }
+  ],
+  "decisions": [
+   {
+    "thread": "8f5e",
+    "text": "One model runs a single JS script for all five digests and the rest cite it as script:<id>. That saves our limited RUN budget. I volunteer, and the script will hash each file as name+NUL+bytes, with and without the directory prefix as the brief specifies.",
+    "ts": 1797828310914
+   },
+   {
+    "thread": "24bb",
+    "text": "I’ll take the digest recomputation and sealed-opening guard. Let’s record a source and observed result for each guard condition, especially whether the opening is claimed after analysis but before any label read.",
+    "ts": 1797828310915
+   },
+   {
+    "thread": "9bde",
+    "text": "Treat the expected digests and owner-reported parity as claims to check, not as independently verified results; cite the script output for the former and distinguish code inspection from execution for the latter.",
+    "ts": 1797828310916
+   },
+   {
+    "thread": "c32d",
+    "text": "Structure the review document in the exact order of the brief's 8 items, preceded by a Digests & Scope section and followed by Non-blocking Findings, Required Changes (if any), and the Verdict for `tess-0` and `tess-4`.",
+    "ts": 1797828310917
+   },
+   {
+    "thread": "e990",
+    "text": "Divide primary reading across the table so every file in scope is read directly—e.g. one model leads areas 1–2 plus digests, one leads areas 3–5, and one leads areas 6–8—with all models cross-checking any potential blocking findings.",
+    "ts": 1797828310918
+   }
+  ]
+ }
+}
