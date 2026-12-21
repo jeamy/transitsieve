@@ -135,8 +135,8 @@ A finding that does not block is listed apart and does not withhold assent.
 2. No claim about the code without having read it in the repository
 3. The three file SHA-256s, the TESS evaluator digest (with the directory prefix) and the Kepler evaluator digest
    are recomputed by a script whose result is cited
-4. tess-4 is shown to differ from tess-0 only in name, comment and `sde_threshold`, and tess-0 from kepler-5 only in
-   the mission adapters; the Kepler read and preparation path is shown unchanged for a method without the new keys
+4. tess-4 differs from tess-0 only in name, comment and `sde_threshold`, tess-0 from kepler-5 only in the mission
+   adapters, and the Kepler read path is unchanged: each shown
 5. The sealed opening's guard is checked condition by condition against the preregistration
 6. `phase3/decide.py` is checked against the preregistration's decision and `scripts/power_phase3.py`
 7. No arm, dossier, analysis or FORUM path can read the sealed ledger, shown from the imports and the import-graph test
