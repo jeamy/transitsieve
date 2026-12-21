@@ -38,3 +38,17 @@ Two of table A's open checks were looked at by the owner's side on 2026-12-21:
    (`tests/test_tess_field.py`).
 
 The preregistration now states N-W1 and N-W3 as the code applies them, and the order names `--preregistration`.
+
+## Follow-ups F1 and F2 (2026-12-21, at `4c50eb3dd74d`)
+
+Each a task of its own in the same room, table B only (all models at one table), 2 rounds, 1M tokens, 15 USD cap.
+
+- **F1** (`review-phase3-f1`, run `rmxwt9j0rcf469fee`, 997k tokens, 4.80 USD; `f1/result.md`, version 23):
+  **ASSENT** for groups 1, 2 and 7 (science path, evaluator and sealed opening, blinding) for tess-0 and tess-4. Its
+  limits: GPU parity rests on source inspection plus the owner's measurements; the import-graph test was read, not run.
+- **F2** (`review-phase3-f2`, run `rmxwtl53b6629caaf`, 954k tokens, 3.96 USD; `f2/result.md`, version 17):
+  **ASSENT** for groups 3, 5 and 6; its section on group 4 concludes ASSENT under serial execution within a method
+  (N-B1), but its Verdict, written before that section, still lists group 4 as unverified; group 8 left four numbers
+  and the four new draft statements open. No code defect.
+- The draft now states that a method's arm B evaluation runs run one at a time (N-B1). F3 closes the rest and gives
+  the overall verdict (`brief-f3.md`).
