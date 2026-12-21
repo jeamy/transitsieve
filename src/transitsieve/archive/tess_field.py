@@ -178,9 +178,29 @@ def host_rows(tic: int, toi: list[dict], eb_rows: list[dict]) -> dict[str, Any]:
             "eb": [r for r in eb_rows if r.get("TIC") and int(r["TIC"]) == tic]}
 
 
-def cmd_field(cache: Path, config: Path, max_gb: float | None = None, draw_only: bool = False) -> int:
+def preregistered(store: Any, cfg: dict[str, Any], config_sha: str, preregistration: Path | None) -> None:
+    """The evaluation field (a config with `withhold_last`) is drawn only after the Phase 3 preregistration is recorded
+    and pins this configuration: the record `Preregistration phase3` holds the given file's SHA-256, and the file names
+    the configuration's SHA-256. Development samples are not held to it."""
+    if not cfg.get("withhold_last"):
+        return
+    if preregistration is None:
+        raise SystemExit(f"{cfg['name']} is an evaluation field: --preregistration names the recorded preregistration")
+    pre = store.get("Preregistration", "phase3")
+    if pre is None:
+        raise SystemExit("the Phase 3 preregistration is not recorded: the evaluation field is not drawn before it")
+    raw = preregistration.read_bytes()
+    if pre.payload.get("sha256") != hashlib.sha256(raw).hexdigest():
+        raise SystemExit(f"{preregistration} is not the recorded preregistration")
+    if config_sha not in raw.decode():
+        raise SystemExit(f"the preregistration does not name this configuration's SHA-256 {config_sha}")
+
+
+def cmd_field(cache: Path, config: Path, max_gb: float | None = None, draw_only: bool = False,
+              preregistration: Path | None = None) -> int:
     """`transitsieve fetch tess-field`: the sector scripts, the TIC rows of every star with enough sectors (chunks of
-    1,000, each pinned), the draw (write-once), then the light curves of the drawn stars' sectors, the reserve not."""
+    1,000, each pinned), the draw (write-once), then the light curves of the drawn stars' sectors, the reserve not.
+    An evaluation field is refused until the preregistration pins its configuration (`preregistered`)."""
     from ..records import RecordStore
     from ..records.sealed import SealedLedger
     from . import tess
@@ -195,6 +215,7 @@ def cmd_field(cache: Path, config: Path, max_gb: float | None = None, draw_only:
     first, last = cfg["sectors"]
     store, sealed = RecordStore(cache / "records"), SealedLedger(cache / "sealed")
     say = lambda **kw: print(json.dumps(kw, sort_keys=True), flush=True)
+    preregistered(store, cfg, config_sha, preregistration)
     held = store.get("Sample", tess.key(name))
     if held is not None and held.payload.get("config") != config_sha:
         raise SystemExit(f"the sample {name} was drawn with another configuration; a draw is written once")

@@ -92,3 +92,39 @@ def test_the_evaluation_field_names_its_last_sector_withheld_and_does_not_search
     sectors = {1: (14, 15, 16, 17), 2: (14, 15, 16, 17, 18)}
     assert tf.pools(sectors, [], set(), set(), set(), {}).members["scr"] == [1, 2]
     assert tf.pools(sectors, [], set(), set(), set(), {}, withheld=1).members["scr"] == [2]  # four searched sectors
+
+
+def test_the_evaluation_field_is_drawn_only_after_the_preregistration_pins_its_configuration(tmp_path):
+    # review of 2026-12-21: `fetch tess-field` itself refuses the evaluation field before the record
+    from transitsieve.records import RecordStore
+
+    store = RecordStore(tmp_path / "records")
+    cfg, sha = {"name": "tess/eval", "withhold_last": True}, "ab" * 32
+    with pytest.raises(SystemExit, match="--preregistration"):
+        tf.preregistered(store, cfg, sha, None)
+    pre = tmp_path / "pre.md"
+    pre.write_text(f"the field `{sha}`\n")
+    with pytest.raises(SystemExit, match="not recorded"):
+        tf.preregistered(store, cfg, sha, pre)
+    store.put("Preregistration", "phase3", {"sha256": "00" * 32})
+    with pytest.raises(SystemExit, match="not the recorded"):
+        tf.preregistered(store, cfg, sha, pre)
+    other = RecordStore(tmp_path / "records2")
+    import hashlib
+    other.put("Preregistration", "phase3", {"sha256": hashlib.sha256(pre.read_bytes()).hexdigest()})
+    tf.preregistered(other, cfg, sha, pre)
+    with pytest.raises(SystemExit, match="does not name"):
+        tf.preregistered(other, cfg, "cd" * 32, pre)
+    tf.preregistered(store, {"name": "tess/dev-pilot"}, sha, None)  # a development sample is not held to it
+
+
+def test_a_withheld_sector_never_reaches_the_searched_files(tmp_path):
+    # the withheld-sector test keys its files under tess/withheld/, which the reader of a star's files never takes
+    from transitsieve.analysis.read import PRODUCT, files_of
+    from transitsieve.records import RecordStore
+
+    store = RecordStore(tmp_path / "records")
+    item = {"product": PRODUCT["tess"], "path": "x", "sha256": "0" * 64}
+    store.put("ManifestItem", "tess/lc/7/s14.fits", item | {"path": "lc/7/s14.fits"})
+    store.put("ManifestItem", "tess/withheld/7/s20.fits", item | {"path": "withheld/7/s20.fits"})
+    assert [f["key"] for f in files_of(store, 7, "tess")] == ["tess/lc/7/s14.fits"]

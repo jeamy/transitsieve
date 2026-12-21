@@ -39,7 +39,7 @@ def _fetch(a: argparse.Namespace) -> int:
         return tess.cmd_inject_fixture(a.cache, a.config)
     if a.stage == "tess-field":  # Phase 3, P3.7: a field sample drawn by strata, then its capped sectors fetched
         from .archive import tess_field
-        return tess_field.cmd_field(a.cache, a.config, a.max_gb, a.draw_only)
+        return tess_field.cmd_field(a.cache, a.config, a.max_gb, a.draw_only, a.preregistration)
     if a.stage == "tess-catalogs":  # Phase 3, P3.2: ExoMiner++ v1.0.0 and the TESS EB catalogue (decision 5)
         from .archive import tess
         return tess.cmd_catalogs(a.cache, a.config)
@@ -315,6 +315,8 @@ def main(argv: list[str] | None = None) -> int:
         if name == "tess-field":
             p.add_argument("--max-gb", type=float, default=None, help="stop admitting files past this many GB")
             p.add_argument("--draw-only", action="store_true", help="draw and record the sample, fetch no light curve")
+            p.add_argument("--preregistration", type=Path, default=None,
+                           help="the recorded Phase 3 preregistration (needed for an evaluation field)")
         if name == "catalogs":
             p.add_argument("--scripts", action="store_true")
         if name == "sample":
