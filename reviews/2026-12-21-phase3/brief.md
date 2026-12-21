@@ -26,49 +26,17 @@ each as name + NUL + bytes, is `3b2e054370fe`.
   example `evaluate/run.py`) + NUL + bytes (`evaluate_tess/run.py`, `evaluator_digest`). Note the prefix: it is not
   Phase 2's construction.
 
-**What changed since `617a5d352f5b` and is reviewed here** (`git diff --stat 617a5d352f5b..<pin>`, the in-scope
-files):
-
-```
- config/arm-b-t3eval-tess-0.toml                |  24 ++++
- config/arm-b-t3eval-tess-4.toml                |  25 +++++
- config/method-tess-0.toml                      |  73 ++++++++++++
- config/method-tess-4.toml                      |  68 +++++++++++
- config/sample-tess-eval.toml                   |  31 ++++++
- config/tess-catalogs.toml                      |  42 +++++++
- config/tess-inject.toml                        |  21 ++++
- scripts/arm_b_dev_yield_tess.py                |  91 +++++++++++++++
- scripts/power_phase3.py                        | 202 +++++++++++++++++++++++++++++++++
- src/transitsieve/analysis/backends/cuda_bls.py |  29 -----
- src/transitsieve/analysis/bls.cu               | 365 ++++++++++++++++++++++++++++++++++++++++++-----------------
- src/transitsieve/analysis/prep.py              |   2 +-
- src/transitsieve/analysis/read.py              |  33 ++++--
- src/transitsieve/analysis/run.py               | 108 ++++++++++++++----
- src/transitsieve/analysis/trace.py             |  98 ++++++++++++++++
- src/transitsieve/archive/tess.py               | 396 ++++++++++++++++++++++++++++++++++++++++++++
- src/transitsieve/archive/tess_field.py         | 267 ++++++++++++++++++++++++++++++++++++++++
- src/transitsieve/arms/a.py                     |   3 +-
- src/transitsieve/arms/b.py                     |  13 ++-
- src/transitsieve/blinding/run.py               |  21 ++--
- src/transitsieve/cli.py                        | 160 ++++++++++++++++++++++++--
- src/transitsieve/controls/run.py               |  33 +++++-
- src/transitsieve/controls/tess_inject.py       | 290 +++++++++++++++++++++++++++++++++++++++
- src/transitsieve/controls/transforms.py        |  22 +++-
- src/transitsieve/dossier/checks.py             |   4 +-
- src/transitsieve/dossier/sheet.py              |  36 +++++-
- src/transitsieve/evaluate_tess/__init__.py     |   1 +
- src/transitsieve/evaluate_tess/references.py   |  88 +++++++++++++++
- src/transitsieve/evaluate_tess/run.py          | 317 ++++++++++++++++++++++++++++++++++++++
- src/transitsieve/phase2/draw.py                |  13 +++
- src/transitsieve/phase3/__init__.py            |   1 +
- src/transitsieve/phase3/budget.py              |  68 +++++++++++
- src/transitsieve/phase3/decide.py              | 130 ++++++++++++++++++++++
- src/transitsieve/phase3/dev_batches.py         | 132 ++++++++++++++++++++++
- src/transitsieve/phase3/eval_batches.py        | 141 +++++++++++++++++++++++
- src/transitsieve/phase3/gaia.py                | 149 +++++++++++++++++++++++++
- src/transitsieve/phase3/withheld.py            | 181 ++++++++++++++++++++++++++++++
- tests/test_analysis.py, test_arms.py, test_phase3_*.py, test_tess.py, test_tess_evaluate.py, test_tess_field.py
-```
+**What changed since `617a5d352f5b` and is reviewed here** (the in-scope files of
+`git diff --stat 617a5d352f5b..<pin>`, about 4,900 lines):
+- configs: `method-tess-0.toml`, `method-tess-4.toml`, `sample-tess-eval.toml`, `tess-catalogs.toml`,
+  `tess-inject.toml`, `arm-b-t3eval-tess-0.toml`, `arm-b-t3eval-tess-4.toml`;
+- `src/transitsieve/`: `analysis/` (`bls.cu`, `read.py`, `prep.py`, `run.py`, new `trace.py`; `backends/cuda_bls.py`
+  removed), `archive/tess.py`, `archive/tess_field.py`, `controls/` (`run.py`, `transforms.py`, `tess_inject.py`),
+  `dossier/checks.py`, `dossier/sheet.py`, `blinding/run.py`, `evaluate_tess/` (`run.py`, `references.py`),
+  `arms/a.py`, `arms/b.py`, `phase2/draw.py` (`batch_stars`), `phase3/` (`budget`, `decide`, `dev_batches`,
+  `eval_batches`, `gaia`, `withheld`), `cli.py`;
+- `scripts/power_phase3.py`, `scripts/arm_b_dev_yield_tess.py`; tests `test_analysis`, `test_arms`, `test_phase3_*`,
+  `test_tess`, `test_tess_evaluate`, `test_tess_field`.
 
 `uv.lock`, `pyproject.toml` and `scripts/build-cuda.sh` did not change since `617a5d352f5b` (owner's statement).
 
@@ -99,7 +67,7 @@ Review it in this order; the first two groups carry the frozen methods, so spend
    a public record at full precision.
 4. **The batches and the arms.** `phase3/eval_batches.py` (refused before the preregistration is recorded and a
    second time; star-whole, 140 to 198 signals, the named streams; the stars only in the sealed ledger, counts only
-   public), `phase3/dev_batches.py` (the development batches, already run), `arms/a.py` (the `tess/` key prefix),
+   public), `arms/a.py` (the `tess/` key prefix),
    `arms/b.py` with `phase3/budget.py` and the two `arm-b-t3eval-*.toml` (4 USD a batch, 40 USD over a method's
    evaluation batches and its replacement, checked before the first call, a subscription refused; a run file for
    one method refuses the other's batches).
@@ -115,9 +83,7 @@ Review it in this order; the first two groups carry the frozen methods, so spend
    `phase3/budget.py` imports only `records`). The `phase3` modules that read the sealed ledger (`dev_batches`,
    `eval_batches`, `decide`, `withheld`, `gaia`) do so only inside functions the evaluator's commands call.
 8. **The preregistration** as a document: each number it states is consistent with the code and configs it names;
-   the owner's decisions of 20 December (adjusted method by the Phase 1 threshold rule, minimum net gain 16, cap 4
-   USD a batch and 40 USD a method, evaluation field of about 1,750 stars without a magnitude limit, FFI later) are
-   stated as made. Its development numbers are development data and may be used. The only item open in it is the
+   the owner's decisions of 20 December are stated as made. Its development numbers are development data and may be used. The only item open in it is the
    reviewed commit; it is filled in after this review and does not touch the code.
 
 The room never sees a label of the evaluation field (it is not drawn), and no sealed file is in the repository.
