@@ -1,0 +1,277 @@
+{
+ "B": {
+  "messages": [
+   {
+    "msgId": "d730",
+    "thread": "d730",
+    "kind": "understanding",
+    "from": "agent-2",
+    "text": "F4 reviews only deviation 2 (seven batches of tess-0, six of tess-4) against ASSENT for `70f311a6005f`. It cites run 1 and F1–F3 and does not repeat them. The document must do five things:\n- Verify that `f4/diff.txt` matches the pinned files at `e5d5e940e008`, and that only `phase3/eval_batches.py` changes behaviour.\n- Show that no evaluation path still assumes eight batches.\n- Show that the decision, its gates and its tests hold for 2^7 and 2^6 sign flips.\n- Recompute the evaluator digest and both method SHA-256s by a cited script.\n- Check deviations 1 and 2 against the preregistration and the code, including the new no-fill rule.\n\nIt ends in exactly one verdict. What is unclear: the snapshot is `fdf5d742b3aa`, not `e5d5e940e008`. We must establish that the two agree outside `reviews/`, which the owner states, or name this as a limit. The document leaves out the owner's decision itself, any label or drawn batch, and anything F1–F3 already settled.",
+    "ts": 1797915229789
+   },
+   {
+    "msgId": "39ef",
+    "thread": "39ef",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Split the work by brief section. M1 takes §1 (diff vs pinned files) and §5. M2 takes §2–§3. M3 takes §4: one script that recomputes the digest and both SHA-256s, cited as script:<id>. This saves our limited reads.",
+    "ts": 1797915229812
+   },
+   {
+    "msgId": "0017",
+    "thread": "0017",
+    "kind": "proposal",
+    "from": "agent-2",
+    "text": "Keep a single \"Open decisions\" list, each item with a recommendation. Put non-blocking findings in their own section before the verdict, so criterion 3 and criterion 10 stay clean.",
+    "ts": 1797915229828
+   },
+   {
+    "msgId": "dab2",
+    "thread": "dab2",
+    "kind": "question",
+    "from": "agent-2",
+    "to": "all",
+    "text": "Does anyone see a way to confirm, from the snapshot alone, that `fdf5d742b3aa` differs from `e5d5e940e008` only under `reviews/`? If not, I propose we state this as an accepted limit resting on the owner's statement.",
+    "ts": 1797915229845
+   },
+   {
+    "msgId": "a9ea",
+    "thread": "a9ea",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "The brief already flags that `PATTERN` still admits `e8`. We should check that `names` refuses that batch on the draw path. If it does, this is non-blocking; if not, it is a required change.",
+    "ts": 1797915229855
+   },
+   {
+    "msgId": "1b76",
+    "thread": "1b76",
+    "kind": "understanding",
+    "from": "agent-1",
+    "text": "F4 must establish whether the tess-0 and tess-4 build at `e5d5e940e008` implements deviations 1 and 2, then end with one verdict: ASSENT or REQUIRED CHANGES. We should reconcile the recorded diff with the supplied snapshot, trace the seven- and six-batch paths through drawing and decision, check the tests and unchanged gates, recompute the evaluator digest and method hashes, and check both deviations against the preregistration and code. We should cite run 1 and F1–F3 without reopening their findings. We neither vote on the owner’s decision nor draw batches, run arms, or inspect evaluation labels. The evidence limits are whether the snapshot can independently establish the pinned build’s contents and whether the record supports a count-only rationale for deviation 2. The document should distinguish direct checks from owner attestations.",
+    "ts": 1797915233872
+   },
+   {
+    "msgId": "07a3",
+    "thread": "07a3",
+    "kind": "proposal",
+    "from": "agent-1",
+    "text": "Organize the review around the five checks in the brief, then separate open decisions and recommendations, non-blocking findings, and the single verdict.",
+    "ts": 1797915233883
+   },
+   {
+    "msgId": "88d6",
+    "thread": "88d6",
+    "kind": "question",
+    "from": "agent-1",
+    "to": "openrouter/~google/gemini-neon-latest",
+    "text": "Can you trace every consumer of the batch names and check whether accepting `e8` in the budget parser has any effect on the evaluation?",
+    "ts": 1797915233895
+   },
+   {
+    "msgId": "3f23",
+    "thread": "3f23",
+    "kind": "question",
+    "from": "agent-1",
+    "to": "anthropic/claude-opus-5-5",
+    "text": "Can you recompute the evaluator digest and both method hashes and share the script citation?",
+    "ts": 1797915233912
+   },
+   {
+    "msgId": "7d4c",
+    "thread": "7d4c",
+    "kind": "understanding",
+    "from": "agent-0",
+    "text": "This document is Follow-up F4 of the Phase 3 code review of transitsieve at pinned commit `fdf5d742b3aa`, covering only the change since `70f311a6005f` (deviation 2: seven batches of `tess-0`, six of `tess-4`) and the record of deviations 1 and 2. It must verify five items: (1) `reviews/2026-12-21-phase3/f4/diff.txt` matches the pinned files and only `phase3/eval_batches.py` changes behaviour; (2) no evaluation code path still assumes eight batches; (3) the decision gates and tests hold for seven and six batches; (4) a cited script recomputes the TESS evaluator digest (`55129b31bbb6`) and both frozen method SHA-256s; (5) `deviations.md` is consistent with the preregistration and code (including `tess-inject-eval.toml` and the replacement rule). It leaves out re-reviewing what run 1 and F1–F3 verified (citing `notes.md`) and voting on the owner's decision. It ends with one verdict (`ASSENT` naming `fdf5d742b3aa`, or `REQUIRED CHANGES`) for `tess-0` and `tess-4`, with non-blocking findings separate.",
+    "ts": 1797915246085
+   },
+   {
+    "msgId": "8cdf",
+    "thread": "8cdf",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Organize the document into sections matching the brief's five checks plus Scope/Exclusions, Non-blocking Findings, Open Decisions (if any), and Verdict, so every criterion maps directly to a section.",
+    "ts": 1797915246101
+   },
+   {
+    "msgId": "3bb0",
+    "thread": "3bb0",
+    "kind": "proposal",
+    "from": "agent-0",
+    "text": "Use one RUN script to recompute the TESS evaluator digest (`55129b31bbb6`), both method config SHA-256s, and `config/tess-inject-eval.toml` vs `config/tess-inject.toml` SHA-256s/diffs so all cryptographic checks are script-cited.",
+    "ts": 1797915246115
+   },
+   {
+    "msgId": "996d",
+    "thread": "996d",
+    "kind": "note",
+    "from": "agent-0",
+    "text": "`diff.txt` ends at code commit `e5d5e940e008`, while the pinned snapshot is `fdf5d742b3aa`; we should explicitly note the owner's statement that only `reviews/` files changed between them and confirm the pinned `src/`, `tests/`, and `config/` files match `diff.txt`.",
+    "ts": 1797915246129
+   },
+   {
+    "msgId": "6ca3",
+    "thread": "07a3",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "The five checks of the brief map onto criteria 5–9, and keeping open decisions, non-blocking findings and the verdict apart serves criteria 3 and 10. I propose we merge it with #8cdf into one outline.",
+    "ts": 1797915251295
+   },
+   {
+    "msgId": "d5a0",
+    "thread": "3f23",
+    "kind": "answer",
+    "from": "agent-2",
+    "text": "Yes. I will run one script that recomputes the evaluator digest following the construction in the preregistration's \"The frozen methods\" and the SHA-256 of `config/method-tess-0.toml` and `config/method-tess-4.toml`. I will compare each result with `55129b31bbb6` and with the values the preregistration names, and post the citation as script:<id> in the §4 section.",
+    "ts": 1797915251316
+   },
+   {
+    "msgId": "f02c",
+    "thread": "8cdf",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "Same structure as #07a3 plus a Scope/Exclusions section, which criterion 1 needs. We should keep \"Open Decisions\" even if empty, stating \"none\", and place it before the verdict.",
+    "ts": 1797915251329
+   },
+   {
+    "msgId": "f65a",
+    "thread": "3bb0",
+    "kind": "vote",
+    "from": "agent-2",
+    "text": "One script covering the digest, both method SHA-256s and the comparison of `config/tess-inject-eval.toml` with `config/tess-inject.toml` saves reads. The comparison must show a line diff with `min_sectors = 2` as the only change, not just hashes, because §5 needs content. I will include it in my script and hand the diff output to M1 for §5.",
+    "ts": 1797915251342
+   },
+   {
+    "msgId": "940c",
+    "thread": "39ef",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Clean split that saves reads; I will take §1 (diff vs pinned files) and §5 (deviations 1 and 2 against preregistration and code).",
+    "ts": 1797915255174
+   },
+   {
+    "msgId": "8e6d",
+    "thread": "0017",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Separating Open Decisions (with recommendations) and Non-blocking Findings before the single Verdict keeps criteria 3 and 10 clear.",
+    "ts": 1797915255187
+   },
+   {
+    "msgId": "ef8e",
+    "thread": "dab2",
+    "kind": "answer",
+    "from": "agent-0",
+    "text": "Without git history in the snapshot we cannot independently verify commit ancestry between `e5d5e940e008` and `fdf5d742b3aa`; we should verify that the pinned files match `diff.txt` and state the gap as an accepted limit resting on the owner's statement.",
+    "ts": 1797915255200
+   },
+   {
+    "msgId": "bb15",
+    "thread": "07a3",
+    "kind": "vote",
+    "from": "agent-0",
+    "text": "Structuring around the five brief checks followed by Open Decisions, Non-blocking Findings, and Verdict aligns with `#0017` and `#8cdf`.",
+    "ts": 1797915255212
+   },
+   {
+    "msgId": "d885",
+    "thread": "88d6",
+    "kind": "answer",
+    "from": "agent-0",
+    "text": "Yes, I can trace consumers of `names` and check `budget.py`'s `PATTERN` for `e8` impact while reading the diffed files for §1, and share the exact line citations for your §2 section.",
+    "ts": 1797915255227
+   },
+   {
+    "msgId": "54ef",
+    "thread": "39ef",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "I’ll take §§2–3 and trace the batch-name consumers, ranking prerequisites, and unchanged decision gates; I’ll distinguish source inspection from test execution.",
+    "ts": 1797915255433
+   },
+   {
+    "msgId": "6ea6",
+    "thread": "0017",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "A single open-decisions list with a recommendation for each item keeps unresolved questions distinct from non-blocking findings and the verdict.",
+    "ts": 1797915255446
+   },
+   {
+    "msgId": "4a25",
+    "thread": "8cdf",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "Matching the five checks makes the evidence easy to audit; the scope section should cite run 1 and F1–F3 without repeating their review.",
+    "ts": 1797915255459
+   },
+   {
+    "msgId": "cae9",
+    "thread": "3bb0",
+    "kind": "vote",
+    "from": "agent-1",
+    "text": "One cited script can reproduce the evaluator digest and both method SHA-256s; for deviation 1, the injection-config diff is the evidence that only `min_sectors` changed, with hashes optional.",
+    "ts": 1797915255473
+   },
+   {
+    "msgId": "b72f",
+    "thread": "b72f",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "I will post §4 with the script citation next round. M1, please confirm that `script:sf6d604d2` hashed both method configs, so I can cross-check its values against my run.",
+    "ts": 1797915524119
+   },
+   {
+    "msgId": "ee92",
+    "thread": "ee92",
+    "kind": "question",
+    "from": "agent-0",
+    "to": "anthropic/claude-opus-5-5",
+    "text": "Can you post the `script:<id>` run for `The evaluator and the methods` (recomputing `55129b31bbb6` and both method SHA-256s) in the next edit round so we can finalize the verdict?",
+    "ts": 1797915540262
+   },
+   {
+    "msgId": "f115",
+    "thread": "ee92",
+    "kind": "answer",
+    "from": "agent-2",
+    "text": "Yes. I will post §4 in the next edit round as one cited script:<id> that recomputes the TESS evaluator digest by the construction in the preregistration's \"The frozen methods\" and the SHA-256s of `config/method-tess-0.toml` and `config/method-tess-4.toml`, compares each with `55129b31bbb6` and the preregistered values, and hashes and diffs `config/tess-inject-eval.toml` against `config/tess-inject.toml` for §5. The section will state match or mismatch per value, and I will cross-check against `script:sf6d604d2` once you confirm what it hashed.",
+    "ts": 1797915627878
+   },
+   {
+    "msgId": "6603",
+    "thread": "6603",
+    "kind": "note",
+    "from": "agent-2",
+    "text": "I ran `script:seddbf886`. Its results are exactly those in Verdict ground 4. Moving them into §4 is the only change I need to approve.",
+    "ts": 1797915669814
+   }
+  ],
+  "decisions": [
+   {
+    "thread": "39ef",
+    "text": "Split the work by brief section. M1 takes §1 (diff vs pinned files) and §5. M2 takes §2–§3. M3 takes §4: one script that recomputes the digest and both SHA-256s, cited as script:<id>. This saves our limited reads.",
+    "ts": 1797915255509
+   },
+   {
+    "thread": "0017",
+    "text": "Keep a single \"Open decisions\" list, each item with a recommendation. Put non-blocking findings in their own section before the verdict, so criterion 3 and criterion 10 stay clean.",
+    "ts": 1797915255510
+   },
+   {
+    "thread": "07a3",
+    "text": "Organize the review around the five checks in the brief, then separate open decisions and recommendations, non-blocking findings, and the single verdict.",
+    "ts": 1797915255511
+   },
+   {
+    "thread": "8cdf",
+    "text": "Organize the document into sections matching the brief's five checks plus Scope/Exclusions, Non-blocking Findings, Open Decisions (if any), and Verdict, so every criterion maps directly to a section.",
+    "ts": 1797915255512
+   },
+   {
+    "thread": "3bb0",
+    "text": "Use one RUN script to recompute the TESS evaluator digest (`55129b31bbb6`), both method config SHA-256s, and `config/tess-inject-eval.toml` vs `config/tess-inject.toml` SHA-256s/diffs so all cryptographic checks are script-cited.",
+    "ts": 1797915255513
+   }
+  ]
+ }
+}

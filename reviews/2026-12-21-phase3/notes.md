@@ -99,3 +99,12 @@ The non-blocking findings stay open as the results list them (run 1 table B N1â€
 in `bls.cu`, `rglob` in the import-graph test, the notes path, the Kepler digest's place; F2: N-C1, N-B1 (now in the
 draft), N-D1â€“N-D3; F3-N1, F2's stale group-4 line). F3 also asks that the confirmed and TOI shortfall be confirmed
 after the draw from the draw's report.
+
+## Follow-up F4: deviation 2 (2026-12-22, at `fdf5d742b3aa`)
+
+- Task `review-phase3-f4`, run `rmxy8aqv6d0bcfdf8`, table B only, Gemini through OpenRouter; 722k tokens, 3.93 USD,
+  version 20 **accepted**: **ASSENT** for tess-0 and tess-4 with seven and six evaluation batches (`f4/result.md`).
+- Non-blocking: `phase3/budget.py` `PATTERN` still admits `e7`/`e8` names that cannot be drawn (left until after the
+  evaluation). Taken: the power table's command and the deletion of the rehearsal copy are in `deviations.md`; if the
+  replacement rule applies, the report states "no decision, arm A kept".
+- Reviews in all: 19.23 USD.

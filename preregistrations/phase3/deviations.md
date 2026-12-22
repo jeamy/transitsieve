@@ -71,9 +71,22 @@ fourteen for tess-0, six and twelve for tess-4.
 **The code.** `phase3/eval_batches.py` `BATCHES` and `names`; the texts of `decide.py`, `budget.py` and `cli.py`;
 tests in `tests/test_phase3_dev_batches.py` and `tests/test_phase3_decide.py`. The evaluator digest stays
 `55129b31bbb6`. `src/transitsieve` changes, so the assent for `70f311a6005f` no longer covers the running build: a
-FORUM follow-up (F4) reviews the change, and its assent is recorded for each method before any label is read. The draw
+FORUM follow-up (F4) reviews the change before any batch is drawn or label read. The draw
 was rehearsed on a throwaway copy of the records: both methods fill, the first batch of each renders without a failure;
 its output (counts only) was not used for the choice.
+
+**The review and the records** (22 December 2026). F4 ended in ASSENT for `fdf5d742b3aa` (code commit `e5d5e940e008`)
+for both methods, without a condition (`reviews/2026-12-21-phase3/f4/result.md`). `ReviewAssent` records are written once,
+and those of tess-0 and tess-4 name `70f311a6005f`; they stay. F4's assent is recorded beside them as
+`ReviewAssentFollowup`. So the steps run on two reviewed builds: the draw, the dossiers, the arms, `decide`, `withheld`
+and `gaia` on F4's; `evaluate --open`, whose guard demands the commit of `ReviewAssent`, from a checkout at
+`70f311a6005f`. No file the evaluator uses differs between the two (only `cli.py` and `phase3/`), and its digest is
+`55129b31bbb6` in both. The guard was tried without opening anything: it passes both methods at `70f311a6005f` and refuses
+them on the later build.
+
+**The power table's command.** `reviews/2026-12-21-phase3/f4/power-eval-short.py <batches> --batch-signals <n> --min-gain
+16`, which loads `scripts/power_phase3.py` and sets only the number of batches. The rehearsal copy, with the dossiers
+rendered in it, was deleted on 22 December before the real draw; no dossier in it was looked at.
 
 **The replacement batch.** It needs 140 signals from the reserve split, 176 stars that are not fetched. At the sealed
 split's rate that is about 115 signals of tess-0 and 98 of tess-4, so a replacement probably cannot be drawn. The
