@@ -1,0 +1,226 @@
+# git diff --name-status 70f311a6005f..e5d5e940e008
+A	config/tess-inject-eval.toml
+M	preregistrations/phase3/2026-12-20.md
+A	preregistrations/phase3/deviations.md
+A	reviews/2026-12-21-phase3/f1/discussion.json
+A	reviews/2026-12-21-phase3/f2/discussion.json
+A	reviews/2026-12-21-phase3/f3/discussion.json
+A	reviews/2026-12-21-phase3/f3/result.md
+M	reviews/2026-12-21-phase3/notes.md
+A	reviews/2026-12-21-phase3/run-1/discussion.json
+M	src/transitsieve/cli.py
+M	src/transitsieve/phase3/budget.py
+M	src/transitsieve/phase3/decide.py
+M	src/transitsieve/phase3/eval_batches.py
+M	tests/test_phase3_decide.py
+M	tests/test_phase3_dev_batches.py
+
+# git diff 70f311a6005f..e5d5e940e008 -- src tests config scripts pyproject.toml uv.lock
+diff --git a/config/tess-inject-eval.toml b/config/tess-inject-eval.toml
+new file mode 100644
+index 0000000..02db084
+--- /dev/null
++++ b/config/tess-inject-eval.toml
+@@ -0,0 +1,26 @@
++# Phase 3 evaluation field only (deviation 1, preregistrations/phase3/deviations.md, the owner's word of 21 December
++# 2026): config/tess-inject.toml (SHA-256 05b1dee070bbf2b88996debaf64129507ee967ea5a54d98fab38c0c28c48f813) with
++# min_sectors = 2. controls/tess_inject.py counts a host's fetched sectors, and the evaluation field fetches a star's
++# sectors without the withheld last one, so a star of three sectors has two; plan section 5's three sectors hold for
++# the field's draw (config/sample-tess-eval.toml min_sectors = 3). Nothing else differs.
++# Phase 3, P3.4: blind flux-level injections into TESS 2-minute light curves (controls/tess_inject.py; phi-spaces
++# docs/transitsieve-phase3-tess-plan-2026-12-18.en.md). The distributions are inject.draw's: period and Rp/R*
++# log-uniform, b uniform below b_max, the first epoch uniform in the first period, a/R* from the TIC radius and mass.
++kind = "tess-inject"
++period = [0.5, 100.0]  # days; kepler-5's search range, cut per host by period_span_fraction
++period_span_fraction = 0.3333333333333333  # the upper end at most T/3, T the span of the host's data, so nearly every
++                                           # injection can show three transits; those that still fall below three by
++                                           # gaps are counted, not dropped (decided 19 December 2026, plan decision 8).
++                                           # On the evaluation field T is the span the search reads, without the
++                                           # withheld sector (plan section 6)
++min_sectors = 2  # the searched sectors of a three-sector star of the evaluation field (deviation 1)
++ror = [0.01, 0.1]  # below 0.01 (depths under about 100 ppm) almost never eligible on TESS (decided 19 December 2026)
++b_max = 0.9
++supersample = 5  # 24 s sub-steps over a 120 s cadence
++
++# Quadratic limb darkening in the TESS band: Claret (2017) per host, at the grid point nearest to its TIC T_eff and
++# log g (archive/tess.py claret_pair; the table pinned by `transitsieve fetch tess-catalogs`, config/tess-catalogs.toml
++# [claret]). The provisional Sun-like pair (0.33, 0.22) stays in the fixture configurations only.
++limb_darkening_table = "claret2017"
++claret_model = "PC"  # PHOENIX-COND, 2300-12000 K
++claret_type = "r"  # the r-method
+diff --git a/src/transitsieve/cli.py b/src/transitsieve/cli.py
+index 147caec..2e30829 100644
+--- a/src/transitsieve/cli.py
++++ b/src/transitsieve/cli.py
+@@ -436,13 +436,13 @@ def main(argv: list[str] | None = None) -> int:
+     p3.add_argument("action", choices=("dev-draw", "dev-dossiers", "eval-draw", "eval-replace", "eval-dossiers",
+                                        "withheld", "decide", "gaia"),
+                     help="draw the eight development batches once, or render one's dossiers with tess-0; after the "
+-                         "preregistration: draw a frozen method's eight evaluation batches (or its one replacement "
++                         "preregistration: draw a frozen method's evaluation batches (or its one replacement "
+                          "from the reserve), render one's dossiers, run the withheld-sector test on the frozen "
+                          "rankings (sealed rows, public counts), decide B against A on them (aggregates only), or run the Gaia gate on their shortlist")
+-    p3.add_argument("--batch", help="for dev-dossiers (t3dev-1 to t3dev-8) and eval-dossiers (<method>-e1 to -e8, -r1)")
++    p3.add_argument("--batch", help="for dev-dossiers (t3dev-1 to t3dev-8) and eval-dossiers (<method>-e1 on, -r1)")
+     p3.add_argument("--method", type=Path, help="the frozen method file (evaluation steps)")
+     p3.add_argument("--preregistration", type=Path, help="the Phase 3 preregistration file (eval-draw, eval-replace)")
+-    p3.add_argument("--batches", help="withheld, gaia: the evaluation batches, comma-separated (default <method>-e1 to -e8)")
++    p3.add_argument("--batches", help="withheld, gaia: the evaluation batches, comma-separated (default all of the method's)")
+     p3.add_argument("--template", default="b4421eecc379", help="withheld, decide: the dossier template of the rankings")
+     p3.add_argument("--evaluator", help="decide: the evaluator digest the preregistration fixes")
+     p3.add_argument("--replaced", help="decide: the evaluation batch replaced by <method>-r1, if any")
+diff --git a/src/transitsieve/phase3/budget.py b/src/transitsieve/phase3/budget.py
+index 675312e..c390263 100644
+--- a/src/transitsieve/phase3/budget.py
++++ b/src/transitsieve/phase3/budget.py
+@@ -1,9 +1,9 @@
+ """The cap of arm B on the Phase 3 evaluation field (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md,
+ decision 10 of 20 December 2026): 4 USD a batch (each run file's `cap_usd`) and at most `CAP_USD` (40 USD) over a
+-method's eight evaluation batches and its one replacement, through the installation's API key, not a subscription's
++method's evaluation batches and its one replacement, through the installation's API key, not a subscription's
+ sign-in.
+ 
+-Before the first call of a run on an evaluation batch (`<method>-e1` to `-e8`, `-r1`), `admit` sums what the method's
++Before the first call of a run on an evaluation batch (`<method>-e1` on, `-r1`), `admit` sums what the method's
+ evaluation runs of arm B have booked (`ArmBCall` records of their ledgers) and adds what this run may still spend; a run
+ that would pass the cap writes a `Phase3BudgetStop` record and never starts, one that fits writes a
+ `Phase3BudgetCheck` first.
+diff --git a/src/transitsieve/phase3/decide.py b/src/transitsieve/phase3/decide.py
+index 2e726ca..5b46579 100644
+--- a/src/transitsieve/phase3/decide.py
++++ b/src/transitsieve/phase3/decide.py
+@@ -1,12 +1,13 @@
+ """The Phase 3 decision on AI review for TESS (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, section 7;
+-the preregistration preregistrations/phase3/): arm B against arm A on a frozen method's eight evaluation batches.
++the preregistration preregistrations/phase3/): arm B against arm A on a frozen method's evaluation batches
++(seven of tess-0, six of tess-4: `eval_batches.BATCHES`, deviation 2).
+ 
+ What it reads, in this order, and refuses on:
+ 
+-1. the rankings `A/<method>/<batch>/<template>` and `B/<method>/<batch>/<template>` of the eight batches `<method>-e1`
+-   to `-e8`, one of them replaced by `<method>-r1` where the preregistration's replacement rule applied
++1. the rankings `A/<method>/<batch>/<template>` and `B/<method>/<batch>/<template>` of the batches `<method>-e1`
++   to `-e<n>`, one of them replaced by `<method>-r1` where the preregistration's replacement rule applied
+    (`--replaced`); each pair the same signals;
+-2. the opening: a `Phase3ArmOpening` record `<method>` in the sealed ledger with the digests of the sixteen rankings,
++2. the opening: a `Phase3ArmOpening` record `<method>` in the sealed ledger with the digests of all these rankings,
+    written before any label is read; written once, a later run is refused unless the rankings are the same ones;
+ 3. the labels: the evaluation field's `EvaluationRow`s of the method under the evaluator `--evaluator` (the digest the
+    preregistration fixes), the batches' pseudonyms.
+@@ -16,10 +17,10 @@ star of the confirmed stratum; an **injection positive** the former alone. **Unc
+ curve of a field-stratum star, taken by no train, strict or alias) are counted apart, in the first 20 of each arm.
+ 
+ The decision (decision 10 of 20 December 2026): Phase 2's `decide` at 20 on the reference positives, one-sided
+-alpha 0.05, exact McNemar and the 2^8 batch-swap test, a net gain of at least `MIN_GAIN` (16), no batch with B 3 or
+-more below A; and Phase 3's added gate, no batch in which B places 3 or more fewer injection positives than A. B is
+-adopted for routine TESS use only if all hold; the injection-only test is reported beside it. Out: aggregates only,
+-the public `Phase3Result <method>`.
++alpha 0.05, exact McNemar and the 2^n batch-swap test over the n batches, a net gain of at least `MIN_GAIN` (16), no
++batch with B 3 or more below A; and Phase 3's added gate, no batch in which B places 3 or more fewer injection
++positives than A. B is adopted for routine TESS use only if all hold; the injection-only test is reported beside it.
++Out: aggregates only, the public `Phase3Result <method>`.
+ """
+ 
+ from __future__ import annotations
+diff --git a/src/transitsieve/phase3/eval_batches.py b/src/transitsieve/phase3/eval_batches.py
+index fc041c9..ab9388f 100644
+--- a/src/transitsieve/phase3/eval_batches.py
++++ b/src/transitsieve/phase3/eval_batches.py
+@@ -1,10 +1,12 @@
+-"""The evaluation batches of Phase 3 (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, P3.10): eight
+-dossier batches of a frozen method's signals on the evaluation field's sealed split, on which arms A and B are compared.
++"""The evaluation batches of Phase 3 (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, P3.10): the
++dossier batches of a frozen method's signals on the evaluation field's sealed split, on which arms A and B are compared:
++seven of tess-0, six of tess-4 (`BATCHES`; the preregistration's eight do not fill at 140 signals, deviation 2 of
++preregistrations/phase3/deviations.md, decided on the signal counts before the draw and before any label was read).
+ 
+ The rule is the development batches' (`dev_batches.py`), itself Phase 2's: by star, from a named stream of the
+ evaluation field's master seed (`config/sample-tess-eval.toml`), at least `MIN_SIGNALS` and at most `MAX_SIGNALS`
+ signals a batch, a star's signals in one batch, what is left the spare. Each frozen method has its own batches,
+-named `<method>-e1` to `<method>-e8` (a pseudonym is keyed by its batch, so the names differ between methods), drawn
++named `<method>-e1` to `<method>-e<n>` (a pseudonym is keyed by its batch, so the names differ between methods), drawn
+ from the stream `phase3/eval/<method>`. A failed batch is replaced once from the reserve split, `<method>-r1`, by the
+ same rule from the stream `phase3/eval-spare/<method>`, once the reserve has been fetched and analysed with the
+ method.
+@@ -31,10 +33,13 @@ from .dev_batches import MAX_SIGNALS, MIN_SIGNALS, counts_of, draw_sample
+ SAMPLE = "tess/eval"
+ SEED_FILE = Path("config/sample-tess-eval.toml")
+ SPLIT, RESERVE = "sealed", "reserve"
++BATCHES = {"tess-0": 7, "tess-4": 6}  # deviation 2, 22 December 2026; no other method has evaluation batches
+ 
+ 
+ def names(method: str) -> list[str]:
+-    return [f"{method}-e{i}" for i in range(1, 9)]
++    if method not in BATCHES:
++        raise ValueError(f"{method} is no frozen method of Phase 3: it has no evaluation batches")
++    return [f"{method}-e{i}" for i in range(1, BATCHES[method] + 1)]
+ 
+ 
+ def replacement(method: str) -> str:
+@@ -62,7 +67,7 @@ def _counts(cache: Path, store: RecordStore, method: str, split: str) -> dict[in
+ 
+ 
+ def run(cache: Path, method_path: Path, preregistration: Path) -> dict[str, Any]:
+-    """Draws and records the method's eight batches; returns the public counts."""
++    """Draws and records the method's batches (`names`); returns the public counts."""
+     from ..records.sealed import SealedLedger
+ 
+     method = load_method(method_path)[0]["name"]
+diff --git a/tests/test_phase3_decide.py b/tests/test_phase3_decide.py
+index 4de08a5..55c1eb2 100644
+--- a/tests/test_phase3_decide.py
++++ b/tests/test_phase3_decide.py
+@@ -10,3 +10,20 @@ def test_the_injection_gate_and_the_outcome():
+     assert d.outcome({"passed": True}, g) == "keep A"
+     assert d.outcome({"passed": True}, {"passed": True}) == "adopt B"
+     assert d.outcome({"passed": False}, {"passed": True}) == "keep A"
++
++
++def test_the_gates_hold_for_seven_and_six_batches():
++    # deviation 2: the exact batch-swap test over 2^7 and 2^6 sign flips, the other gates as with eight
++    from transitsieve.phase2.decide import decide
++
++    def batches(n, gain):
++        order = [f"s{i}" for i in range(40)]
++        pos = {f"s{i}" for i in range(20, 20 + gain)}
++        lifted = [f"s{i}" for i in range(20, 20 + gain)] + [s for s in order if s not in pos]
++        return [lifted] * n, [order] * n, [pos] * n
++
++    for n in (7, 6):
++        r = decide(*batches(n, 3), min_gain=d.MIN_GAIN, max_batch_loss=d.MAX_BATCH_LOSS)
++        assert r["p_permutation"] == 1 / 2 ** n and r["net_gain"] == 3 * n and r["passed"]
++        r = decide(*batches(n, 2), min_gain=d.MIN_GAIN, max_batch_loss=d.MAX_BATCH_LOSS)
++        assert r["net_gain"] == 2 * n and not r["gates"]["net_gain"] and not r["passed"]
+diff --git a/tests/test_phase3_dev_batches.py b/tests/test_phase3_dev_batches.py
+index fa8d655..d6b61cd 100644
+--- a/tests/test_phase3_dev_batches.py
++++ b/tests/test_phase3_dev_batches.py
+@@ -35,7 +35,11 @@ def test_evaluation_batches_are_named_by_method_and_need_the_preregistration(tmp
+     from transitsieve.phase3 import eval_batches as e
+     from transitsieve.records import RecordStore
+ 
+-    assert e.names("tess-0")[0] == "tess-0-e1" and e.names("tess-2")[-1] == "tess-2-e8"
++    # deviation 2: seven batches of tess-0, six of tess-4, none of any other method
++    assert e.names("tess-0") == [f"tess-0-e{i}" for i in range(1, 8)]
++    assert e.names("tess-4") == [f"tess-4-e{i}" for i in range(1, 7)]
++    with pytest.raises(ValueError, match="no frozen method"):
++        e.names("tess-2")
+     assert e.replacement("tess-0") == "tess-0-r1"
+     pre = tmp_path / "pre.md"
+     pre.write_text("x")
+@@ -46,3 +50,15 @@ def test_evaluation_batches_are_named_by_method_and_need_the_preregistration(tmp
+     store.put("Preregistration", "phase3", {"sha256": hashlib.sha256(b"y").hexdigest()})
+     with pytest.raises(PermissionError, match="not the recorded"):
+         e._preregistered(store, pre)
++
++
++def test_the_evaluation_draw_fills_the_methods_own_number_of_batches():
++    from transitsieve.phase3 import eval_batches as e
++
++    counts = {s: 1 + s % 3 for s in range(520)}  # 1,039 signals: seven batches of 140 fill, eight do not
++    out = e._draw(counts, 7, e.names("tess-0"), "phase3/eval/tess-0")
++    assert list(out) == [*e.names("tess-0"), "spare"]
++    assert all(140 <= sum(counts[s] for s in out[n]) <= 198 for n in e.names("tess-0"))
++    assert sorted(s for stars in out.values() for s in stars) == sorted(counts)
++    with pytest.raises(ValueError, match="run out"):
++        e._draw(counts, 7, [f"x{i}" for i in range(8)], "phase3/eval/tess-0")
