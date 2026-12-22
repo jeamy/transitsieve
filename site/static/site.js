@@ -27,3 +27,29 @@
     play.onclick = () => { if (timer) return stop();
       show(n === 4 ? 0 : n + 1); label(true); timer = setInterval(() => { if (n === 4) stop(); else show(n + 1); }, 3000); }; });
 })();
+
+// the menu keeps its scroll position from page to page; the current entry stays in view
+(function () {
+  var side = document.getElementById('side');
+  if (!side) return;
+  var groups = side.querySelectorAll('details.grp');
+  try {  // the groups stay as the reader left them; the one of this page is open anyway
+    var open = JSON.parse(sessionStorage.getItem('sideOpen') || 'null');
+    if (open) groups.forEach(function (d, i) { if (open[i]) d.open = true; });
+  } catch (e) {}
+  groups.forEach(function (d) { d.addEventListener('toggle', function () {
+    try { sessionStorage.setItem('sideOpen', JSON.stringify([].map.call(groups, function (g) { return g.open; }))); } catch (e) {}
+  }); });
+  try {
+    var y = sessionStorage.getItem('sideY');
+    if (y !== null) side.scrollTop = +y;
+  } catch (e) {}
+  var cur = side.querySelector('a[aria-current=page]');
+  if (cur) {
+    var r = cur.getBoundingClientRect(), s = side.getBoundingClientRect();
+    if (r.top < s.top || r.bottom > s.bottom) cur.scrollIntoView({ block: 'center' });
+  }
+  var keep = function () { try { sessionStorage.setItem('sideY', side.scrollTop); } catch (e) {} };
+  side.addEventListener('click', keep);
+  window.addEventListener('pagehide', keep);
+})();
