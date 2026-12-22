@@ -1,0 +1,34 @@
+{
+ "method": "beff59438f601385825b9a26a287cd1966321bb29adfd340409f78de2bd28fe6",
+ "sample": "tess/eval",
+ "template": "b4421eecc379",
+ "batches": [
+  "tess-4-e1",
+  "tess-4-e2",
+  "tess-4-e3",
+  "tess-4-e4",
+  "tess-4-e5",
+  "tess-4-e6"
+ ],
+ "top": 20,
+ "rule": {
+  "min_coverage": 0.5,
+  "detect_sigma": 3.0,
+  "centroid_sigma": 3.0
+ },
+ "counts": {
+  "A/inj/plausible neighbouring source": 2,
+  "A/inj/reproduced on target": 67,
+  "A/tess/covered but missing dip": 1,
+  "A/tess/insufficient coverage": 2,
+  "A/tess/plausible neighbouring source": 35,
+  "A/tess/reproduced on target": 13,
+  "B/inj/covered but missing dip": 1,
+  "B/inj/insufficient coverage": 6,
+  "B/inj/plausible neighbouring source": 5,
+  "B/inj/reproduced on target": 93,
+  "B/tess/insufficient coverage": 1,
+  "B/tess/plausible neighbouring source": 2,
+  "B/tess/reproduced on target": 12
+ }
+}

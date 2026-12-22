@@ -1,10 +1,11 @@
 # Phase 3, the evaluation field: results (22 December 2026)
 
 Aggregates only, as the commands returned them (`evaluate-<method>.json`, `decide-<method>.json`). Preregistration
-`preregistrations/phase3/2026-12-20.md` with deviations 1 and 2 (`preregistrations/phase3/deviations.md`). The sealed split
+`preregistrations/phase3/2026-12-20.md` with deviations 1 to 4 (`preregistrations/phase3/deviations.md`). The sealed split
 was opened once per method, after all 26 rankings were frozen, by evaluator `55129b31bbb6` from a checkout at
 `70f311a6005f`; `decide` ran on the build F4 reviewed. The Gaia gate ran on the same build
-(`gaia-<method>.json`). The withheld-sector test is not in here yet.
+(`gaia-<method>.json`). The withheld-sector test
+(`withheld-<method>.json`) ran with deviations 3 and 4, two fixes no review has read.
 
 ## The search
 
@@ -59,3 +60,61 @@ at Gaia DR4's middle epoch to half a duration, not that the signal is a planet.
 | Passes, injected curves | 75 | 117 | 69 | 103 |
 | Ephemeris too uncertain | 1 | 2 | 0 | 3 |
 | Fit singular | 3 | 0 | 1 | 0 |
+
+The four singular fits: the normal matrix is not invertible. Distinct signals: 237 of tess-0, 214 of tess-4.
+
+## The withheld-sector test
+
+The same signals, measured with their frozen ephemeris on the sector kept back.
+
+| | tess-0: A | B | tess-4: A | B |
+|---|---|---|---|---|
+| **Own curves** | 65 | 22 | 51 | 15 |
+| Reproduced on target | 19 | 19 | 13 | 12 |
+| Plausible neighbouring source | 39 | 3 | 35 | 2 |
+| Covered but missing dip | 3 | 0 | 1 | 0 |
+| Insufficient coverage | 4 | 0 | 2 | 1 |
+| **Injected curves** (the test's control) | 75 | 118 | 69 | 105 |
+| Reproduced on target | 72 | 106 | 67 | 93 |
+| Plausible neighbouring source | 3 | 6 | 2 | 5 |
+| Covered but missing dip | 0 | 1 | 0 | 1 |
+| Insufficient coverage | 0 | 5 | 0 | 6 |
+
+- An injected transit moves no light, so "neighbouring source" on an injected curve is a false alarm of the centroid rule:
+  9 of 193 entries of tess-0, 7 of 174 of tess-4.
+- "Reproduced on target" includes dips whose centroid shift cannot be measured: 12 of arm B's (10 injected) for tess-0, 13
+  (10 injected) for tess-4, none of arm A's.
+- The outcome says that a dip repeats, not that it is a planet: an eclipsing binary repeats as well.
+
+## What the own-curve signals are (descriptive, not preregistered as a comparison)
+
+| By the star's stratum | tess-0: A | B | tess-4: A | B |
+|---|---|---|---|---|
+| Confirmed planet systems | 7 | 17 | 3 | 15 |
+| Planet candidates (PC TOI) | 0 | 5 | 0 | 0 |
+| Catalogued eclipsing binaries | 48 | 0 | 42 | 0 |
+| Field stars | 10 | 0 | 6 | 0 |
+
+**ExoMiner++ v1.0.0** as a second reference, not ground truth (`exominer.json`, `scripts/exominer_reference_tess.py`; its
+labels come partly from TOI dispositions, so it is not independent of them): the highest score of the star's TCEs with the
+same period to 0.5 %.
+
+| | tess-0: A | B | tess-4: A | B |
+|---|---|---|---|---|
+| Score 0.5 or more | 7 | 22 | 3 | 14 |
+| Score below 0.5 | 28 | 0 | 24 | 0 |
+| No TCE at this period | 30 | 0 | 24 | 1 |
+
+## Cost
+
+Search: 6.3 and 6.0 CPU seconds a curve on average (CUDA), 3 h 36 min and 3 h 5 min wall for 1,574 curves and controls;
+download 10.69 GB. Arm B 21.65 USD, 105 calls. FORUM code reviews 19.23 USD.
+
+## Limits
+
+- The injections are most of the reference positives, and arm B is compared with a ranking by SDE and SNR only, not with a
+  classifier or an expert.
+- Both methods and all batches use one field: 2-minute targets of year 2, which are not a random sample of stars.
+- The preregistered number of batches was not reached (deviation 2). Transits shorter than 1 h are outside the search.
+- Whether a model has met a known planet system before cannot be excluded; the dossiers are pseudonymous, and the gain
+  holds on injections alone.

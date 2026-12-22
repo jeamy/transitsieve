@@ -1,0 +1,23 @@
+{
+ "tess-0": {
+  "A": {
+   "no TCE at this period": 30,
+   "score < 0.5": 28,
+   "score >= 0.5": 7
+  },
+  "B": {
+   "score >= 0.5": 22
+  }
+ },
+ "tess-4": {
+  "A": {
+   "no TCE at this period": 24,
+   "score < 0.5": 24,
+   "score >= 0.5": 3
+  },
+  "B": {
+   "no TCE at this period": 1,
+   "score >= 0.5": 14
+  }
+ }
+}

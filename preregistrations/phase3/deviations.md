@@ -132,6 +132,10 @@ cadences". A sector with no cadence in any predicted event is that case, without
 whether any cadence is in transit, and returns "insufficient coverage" with the reason if none is, or if no cadence passes
 the quality cuts. Every other signal is measured as before, so the 138 rows stay as they are (a repeat writes the same
 payload or stops on a conflict). Checked: the end-to-end test holds both cases; a rehearsal on the open development field
-(`tess-0`'s 1,464 signals, each on its star's last searched sector alone) ended without a crash, 29 of them this case. 
+(`tess-0`'s 1,464 signals, each on its star's last searched sector alone) ended without a crash, 29 of them this case.
+
 **Decision (owner, 22 December 2026).** The withheld-sector test runs to its end for both methods with this fix, again
 without a FORUM review.
+
+**Result** (22 December 2026). The test ran to its end for both methods at `c5eae44`; the 138 earlier rows came out the
+same. "No cadence in a predicted event" applied to 5 of tess-0's 237 signals and 7 of tess-4's 214.
