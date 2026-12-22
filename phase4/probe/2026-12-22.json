@@ -1,0 +1,130 @@
+{
+ "when": "2026-12-22T17:40:46+00:00",
+ "tap": "https://gea.esac.esa.int/tap-server/tap",
+ "data": "https://gea.esac.esa.int/data-server/data",
+ "tables_sha256": "365d80f76b82eef6ae89b7c40115905b7ed6fb8a323f653f6a9844a5c8ce2a54",
+ "dr4_tables": 120,
+ "schema": {
+  "gaiadr4.gaia_source": {
+   "present": true,
+   "columns": 123,
+   "missing": []
+  },
+  "gaiadr4.dr3_neighbourhood": {
+   "present": true,
+   "columns": 6,
+   "missing": []
+  },
+  "gaiadr3.dr2_neighbourhood": {
+   "present": true,
+   "columns": 5,
+   "missing": []
+  },
+  "gaiadr4.gaia_exoplanet_candidates": {
+   "present": true,
+   "columns": 7,
+   "missing": []
+  },
+  "gaiadr4.vari_planetary_transit": {
+   "present": true,
+   "columns": 7,
+   "missing": []
+  }
+ },
+ "cone": [
+  {
+   "source_id": "1779546757669063552",
+   "ra": "330.79503934148136",
+   "dec": "18.88423197982222",
+   "ref_epoch": "2017.5",
+   "phot_g_mean_mag": "7.5361533",
+   "phot_g_n_obs": "556",
+   "d": "1.6647554252678873E-4"
+  },
+  {
+   "source_id": "1779546757668706816",
+   "ra": "330.79982141585083",
+   "dec": "18.885210604489732",
+   "ref_epoch": "2017.5",
+   "phot_g_mean_mag": "21.066954",
+   "phot_g_n_obs": "91",
+   "d": "0.004750200505221425"
+  }
+ ],
+ "epoch_photometry": {
+  "source_id": "1779546757669063552",
+  "rows": 86,
+  "columns": [
+   "solution_id",
+   "source_id",
+   "transit_id",
+   "g_n_obs",
+   "g_obs_time",
+   "g_flux",
+   "g_flux_error",
+   "g_flux_over_error",
+   "g_mag",
+   "bp_obs_time",
+   "bp_flux",
+   "bp_flux_error",
+   "bp_flux_over_error",
+   "bp_mag",
+   "rp_obs_time",
+   "rp_flux",
+   "rp_flux_error",
+   "rp_flux_over_error",
+   "rp_mag",
+   "transit_acq_flags",
+   "transit_proc_flags",
+   "phot_ccd_proc_flags",
+   "xp_ccd_info_flags"
+  ],
+  "sha256": "1d9215e4581705228a54c45b123d5bfe8c04a5050bb0b8507f4b3cf4d25f647e",
+  "g_time_span": [
+   1766.3506112260081,
+   3670.147069776877
+  ]
+ },
+ "ephemeris": {
+  "pl_name": "HD 209458 b",
+  "pl_orbper": "3.52474859000",
+  "pl_tranmid": "2451659.93742000",
+  "pl_trandur": "3.0720000",
+  "pl_trandep": "1.50000000",
+  "pl_tranmid_reflink": "<a refstr=ALBRECHT_ET_AL__2012 href=https://ui.adsabs.harvard.edu/abs/2012ApJ...757...18A/abstract target=ref>Albrecht et al. 2012</a>"
+ },
+ "fold": {
+  "visits": 86,
+  "outside": 83,
+  "robust_scatter": 0.0012495470489383212,
+  "in_transit": [
+   {
+    "phase_h": 0.094,
+    "rel": -0.01756497886228381,
+    "err": 0.000895766834157283,
+    "g_n_obs": 9,
+    "sigma": -14.057076824124318
+   }
+  ],
+  "outside_beyond_5_sigma": [
+   {
+    "phase_h": 20.257,
+    "rel": -0.006747585541513446,
+    "err": 0.004689419454335408,
+    "g_n_obs": 9
+   },
+   {
+    "phase_h": -8.474,
+    "rel": -0.5405838214401958,
+    "err": 0.11551316060892641,
+    "g_n_obs": 8
+   },
+   {
+    "phase_h": -28.32,
+    "rel": -0.879014332624164,
+    "err": 0.02184002085134777,
+    "g_n_obs": 6
+   }
+  ]
+ }
+}
