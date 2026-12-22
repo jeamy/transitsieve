@@ -33,3 +33,29 @@ preregistered).
 
 **Effect on the report.** Recovery is reported, as preregistered, on the sectors searched; the report states the
 injections by number of searched sectors beside it.
+
+## Finding 2: too few signals for eight batches of 140 (22 December 2026; decision open)
+
+**What the preregistration says.** Per frozen method eight batches of at least 140 and at most 198 signals.
+
+**What happened.** The sealed split was injected (526 hosts, `config/tess-inject-eval.toml`) and analysed with both
+methods by the full search: 1,574 curves and controls each, 0 failed. `phase3 eval-draw` then refused both methods:
+the stars run out in `tess-0-e8` (42 of 140 signals) and in `tess-4-e7` (33 of 140). The split holds, controls
+excluded, 1,022 signals of tess-0 on 696 stars and 874 of tess-4 on 633; eight batches need at least 1,120. The
+field's size was planned from the development field's 0.86 signals a fetched star.
+
+**State when it was found.** No batch is recorded (the draw raises before it writes), no dossier is rendered, no arm
+has run and no label was read. Only the total signal counts and the batch sizes that would fill were looked at.
+
+**Power of the ways out**, simulated on the open development field only (`scripts/power_phase3.py` unchanged but for
+the number of batches; 2,000 simulations, seed 20261220, minimum net gain 16; pooled gates, mean net gain):
+
+| Batches x signals | Fills for | gain 0.4, loss 0.4 | gain 0.5, loss 0.4 | gain 0.5, loss 0.5 |
+|---|---|---|---|---|
+| 8 x 140 (preregistered) | neither | 0.86 (37.7) | 0.96 (51.0) | 0.90 (45.1) |
+| 7 x 140 | tess-0 | 0.84 (32.7) | 0.96 (44.3) | 0.89 (38.9) |
+| 6 x 140 | tess-0, tess-4 | 0.81 (28.1) | 0.96 (38.1) | 0.89 (33.5) |
+| 8 x 125 | tess-0 | 0.71 (28.6) | 0.91 (42.3) | 0.77 (35.0) |
+| 8 x 105 | tess-0, tess-4 | 0.35 (16.9) | 0.73 (28.9) | 0.41 (20.9) |
+
+The simulation uses tess-0's development signals for every row; tess-4's higher threshold is not modelled.
