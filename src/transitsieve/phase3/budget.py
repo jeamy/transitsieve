@@ -1,9 +1,9 @@
 """The cap of arm B on the Phase 3 evaluation field (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md,
 decision 10 of 20 December 2026): 4 USD a batch (each run file's `cap_usd`) and at most `CAP_USD` (40 USD) over a
-method's eight evaluation batches and its one replacement, through the installation's API key, not a subscription's
+method's evaluation batches and its one replacement, through the installation's API key, not a subscription's
 sign-in.
 
-Before the first call of a run on an evaluation batch (`<method>-e1` to `-e8`, `-r1`), `admit` sums what the method's
+Before the first call of a run on an evaluation batch (`<method>-e1` on, `-r1`), `admit` sums what the method's
 evaluation runs of arm B have booked (`ArmBCall` records of their ledgers) and adds what this run may still spend; a run
 that would pass the cap writes a `Phase3BudgetStop` record and never starts, one that fits writes a
 `Phase3BudgetCheck` first.

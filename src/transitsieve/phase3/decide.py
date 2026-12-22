@@ -1,12 +1,13 @@
 """The Phase 3 decision on AI review for TESS (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, section 7;
-the preregistration preregistrations/phase3/): arm B against arm A on a frozen method's eight evaluation batches.
+the preregistration preregistrations/phase3/): arm B against arm A on a frozen method's evaluation batches
+(seven of tess-0, six of tess-4: `eval_batches.BATCHES`, deviation 2).
 
 What it reads, in this order, and refuses on:
 
-1. the rankings `A/<method>/<batch>/<template>` and `B/<method>/<batch>/<template>` of the eight batches `<method>-e1`
-   to `-e8`, one of them replaced by `<method>-r1` where the preregistration's replacement rule applied
+1. the rankings `A/<method>/<batch>/<template>` and `B/<method>/<batch>/<template>` of the batches `<method>-e1`
+   to `-e<n>`, one of them replaced by `<method>-r1` where the preregistration's replacement rule applied
    (`--replaced`); each pair the same signals;
-2. the opening: a `Phase3ArmOpening` record `<method>` in the sealed ledger with the digests of the sixteen rankings,
+2. the opening: a `Phase3ArmOpening` record `<method>` in the sealed ledger with the digests of all these rankings,
    written before any label is read; written once, a later run is refused unless the rankings are the same ones;
 3. the labels: the evaluation field's `EvaluationRow`s of the method under the evaluator `--evaluator` (the digest the
    preregistration fixes), the batches' pseudonyms.
@@ -16,10 +17,10 @@ star of the confirmed stratum; an **injection positive** the former alone. **Unc
 curve of a field-stratum star, taken by no train, strict or alias) are counted apart, in the first 20 of each arm.
 
 The decision (decision 10 of 20 December 2026): Phase 2's `decide` at 20 on the reference positives, one-sided
-alpha 0.05, exact McNemar and the 2^8 batch-swap test, a net gain of at least `MIN_GAIN` (16), no batch with B 3 or
-more below A; and Phase 3's added gate, no batch in which B places 3 or more fewer injection positives than A. B is
-adopted for routine TESS use only if all hold; the injection-only test is reported beside it. Out: aggregates only,
-the public `Phase3Result <method>`.
+alpha 0.05, exact McNemar and the 2^n batch-swap test over the n batches, a net gain of at least `MIN_GAIN` (16), no
+batch with B 3 or more below A; and Phase 3's added gate, no batch in which B places 3 or more fewer injection
+positives than A. B is adopted for routine TESS use only if all hold; the injection-only test is reported beside it.
+Out: aggregates only, the public `Phase3Result <method>`.
 """
 
 from __future__ import annotations

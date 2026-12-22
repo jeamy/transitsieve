@@ -34,7 +34,7 @@ preregistered).
 **Effect on the report.** Recovery is reported, as preregistered, on the sectors searched; the report states the
 injections by number of searched sectors beside it.
 
-## Finding 2: too few signals for eight batches of 140 (22 December 2026; decision open)
+## Deviation 2: seven batches of tess-0 and six of tess-4 instead of eight (22 December 2026)
 
 **What the preregistration says.** Per frozen method eight batches of at least 140 and at most 198 signals.
 
@@ -59,3 +59,28 @@ the number of batches; 2,000 simulations, seed 20261220, minimum net gain 16; po
 | 8 x 105 | tess-0, tess-4 | 0.35 (16.9) | 0.73 (28.9) | 0.41 (20.9) |
 
 The simulation uses tess-0's development signals for every row; tess-4's higher threshold is not modelled.
+
+**Decision (owner, 22 December 2026).** Seven evaluation batches of tess-0 (`tess-0-e1` to `-e7`) and six of tess-4
+(`tess-4-e1` to `-e6`), each still of 140 to 198 signals, by the same rule from the same streams; what is left is the
+spare and is not used. Every gate stays: the exact McNemar test, the exact batch-swap test (now over 2^7 and 2^6 sign
+flips), a net gain of at least 16, no batch with B 3 or more reference positives or 3 or more injection positives below
+A. The minimum gain is not lowered in proportion, so it is slightly harder to reach than with eight. The caps stay (4
+USD a batch, 40 USD a method). Where the preregistration says eight batches and sixteen rankings, read seven and
+fourteen for tess-0, six and twelve for tess-4.
+
+**The code.** `phase3/eval_batches.py` `BATCHES` and `names`; the texts of `decide.py`, `budget.py` and `cli.py`;
+tests in `tests/test_phase3_dev_batches.py` and `tests/test_phase3_decide.py`. The evaluator digest stays
+`55129b31bbb6`. `src/transitsieve` changes, so the assent for `70f311a6005f` no longer covers the running build: a
+FORUM follow-up (F4) reviews the change, and its assent is recorded for each method before any label is read. The draw
+was rehearsed on a throwaway copy of the records: both methods fill, the first batch of each renders without a failure;
+its output (counts only) was not used for the choice.
+
+**The replacement batch.** It needs 140 signals from the reserve split, 176 stars that are not fetched. At the sealed
+split's rate that is about 115 signals of tess-0 and 98 of tess-4, so a replacement probably cannot be drawn. The
+rule for that case, fixed now: a batch whose run stops for an outside reason is resumed; if a batch fails for good
+and the replacement does not fill, there is no decision for that method and arm A is kept.
+
+**Alternatives not taken.** Smaller batches (the power falls to 0.77 at 8 x 125 and 0.41 at 8 x 105); a second field of
+further stars (a new sample, download and analysis, and more code to review).
+
+**Effect on the report.** The report names both deviations beside the decision, with the number of batches.

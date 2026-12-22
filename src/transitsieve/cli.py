@@ -436,13 +436,13 @@ def main(argv: list[str] | None = None) -> int:
     p3.add_argument("action", choices=("dev-draw", "dev-dossiers", "eval-draw", "eval-replace", "eval-dossiers",
                                        "withheld", "decide", "gaia"),
                     help="draw the eight development batches once, or render one's dossiers with tess-0; after the "
-                         "preregistration: draw a frozen method's eight evaluation batches (or its one replacement "
+                         "preregistration: draw a frozen method's evaluation batches (or its one replacement "
                          "from the reserve), render one's dossiers, run the withheld-sector test on the frozen "
                          "rankings (sealed rows, public counts), decide B against A on them (aggregates only), or run the Gaia gate on their shortlist")
-    p3.add_argument("--batch", help="for dev-dossiers (t3dev-1 to t3dev-8) and eval-dossiers (<method>-e1 to -e8, -r1)")
+    p3.add_argument("--batch", help="for dev-dossiers (t3dev-1 to t3dev-8) and eval-dossiers (<method>-e1 on, -r1)")
     p3.add_argument("--method", type=Path, help="the frozen method file (evaluation steps)")
     p3.add_argument("--preregistration", type=Path, help="the Phase 3 preregistration file (eval-draw, eval-replace)")
-    p3.add_argument("--batches", help="withheld, gaia: the evaluation batches, comma-separated (default <method>-e1 to -e8)")
+    p3.add_argument("--batches", help="withheld, gaia: the evaluation batches, comma-separated (default all of the method's)")
     p3.add_argument("--template", default="b4421eecc379", help="withheld, decide: the dossier template of the rankings")
     p3.add_argument("--evaluator", help="decide: the evaluator digest the preregistration fixes")
     p3.add_argument("--replaced", help="decide: the evaluation batch replaced by <method>-r1, if any")

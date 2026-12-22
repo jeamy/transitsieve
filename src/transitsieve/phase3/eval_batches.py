@@ -1,10 +1,12 @@
-"""The evaluation batches of Phase 3 (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, P3.10): eight
-dossier batches of a frozen method's signals on the evaluation field's sealed split, on which arms A and B are compared.
+"""The evaluation batches of Phase 3 (phi-spaces docs/transitsieve-phase3-tess-plan-2026-12-18.en.md, P3.10): the
+dossier batches of a frozen method's signals on the evaluation field's sealed split, on which arms A and B are compared:
+seven of tess-0, six of tess-4 (`BATCHES`; the preregistration's eight do not fill at 140 signals, deviation 2 of
+preregistrations/phase3/deviations.md, decided on the signal counts before the draw and before any label was read).
 
 The rule is the development batches' (`dev_batches.py`), itself Phase 2's: by star, from a named stream of the
 evaluation field's master seed (`config/sample-tess-eval.toml`), at least `MIN_SIGNALS` and at most `MAX_SIGNALS`
 signals a batch, a star's signals in one batch, what is left the spare. Each frozen method has its own batches,
-named `<method>-e1` to `<method>-e8` (a pseudonym is keyed by its batch, so the names differ between methods), drawn
+named `<method>-e1` to `<method>-e<n>` (a pseudonym is keyed by its batch, so the names differ between methods), drawn
 from the stream `phase3/eval/<method>`. A failed batch is replaced once from the reserve split, `<method>-r1`, by the
 same rule from the stream `phase3/eval-spare/<method>`, once the reserve has been fetched and analysed with the
 method.
@@ -31,10 +33,13 @@ from .dev_batches import MAX_SIGNALS, MIN_SIGNALS, counts_of, draw_sample
 SAMPLE = "tess/eval"
 SEED_FILE = Path("config/sample-tess-eval.toml")
 SPLIT, RESERVE = "sealed", "reserve"
+BATCHES = {"tess-0": 7, "tess-4": 6}  # deviation 2, 22 December 2026; no other method has evaluation batches
 
 
 def names(method: str) -> list[str]:
-    return [f"{method}-e{i}" for i in range(1, 9)]
+    if method not in BATCHES:
+        raise ValueError(f"{method} is no frozen method of Phase 3: it has no evaluation batches")
+    return [f"{method}-e{i}" for i in range(1, BATCHES[method] + 1)]
 
 
 def replacement(method: str) -> str:
@@ -62,7 +67,7 @@ def _counts(cache: Path, store: RecordStore, method: str, split: str) -> dict[in
 
 
 def run(cache: Path, method_path: Path, preregistration: Path) -> dict[str, Any]:
-    """Draws and records the method's eight batches; returns the public counts."""
+    """Draws and records the method's batches (`names`); returns the public counts."""
     from ..records.sealed import SealedLedger
 
     method = load_method(method_path)[0]["name"]
