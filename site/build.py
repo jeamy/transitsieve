@@ -40,6 +40,7 @@ CHAPTERS = [
     ("tess-result", "phase3", None, False), ("tess-checks", "phase3", None, False), ("tess-deviations", "phase3", None, False),
     ("limitations", "ref", None, False), ("glossary", "ref", None, False), ("sources", "ref", None, False),
 ]
+FOLD = ("phase2", "phase3")  # sidebar groups shown folded, but open on their own pages
 GROUPS = {"overview": ("Überblick", "Overview"), "search": ("Die Suche", "The search"), "forum": ("FORUM", "FORUM"),
           "phase2": ("Der Vergleich (Phase 2)", "The comparison (Phase 2)"),
           "phase3": ("Übertragung auf TESS (Phase 3)", "Transfer to TESS (Phase 3)"), "ref": ("Nachschlagen", "Reference")}
@@ -398,16 +399,24 @@ def page(lang, slug, pages):
     meta, body = pages[slug]
     t, order = T[lang], [c[0] for c in CHAPTERS if c[0] in pages]
     side, group, n = [], None, 0
+    here = next(c[1] for c in CHAPTERS if c[0] == slug)
     for s, g, step, sub in CHAPTERS:
         if s not in pages:
             continue
         if g != group:
-            side.append(f"<h2>{GROUPS[g][LANGS.index(lang)]}</h2>")
+            if group in FOLD:
+                side.append("</details>")
+            title = GROUPS[g][LANGS.index(lang)]
+            # the phases fold; a group opens by itself where the page belongs to it
+            side.append(f'<details class="grp"{" open" if g == here else ""}><summary><h2>{title}</h2></summary>' if g in FOLD
+                        else f"<h2>{title}</h2>")
             group = g
         num_ = "" if sub or g == "ref" else str(n)
         n += 0 if sub or g == "ref" else 1
         tag = '<span class="tag">FORUM</span>' if step and not sub else ""
         side.append(f'<a href="{s}.html" class="{"sub" if sub else ""}"{" aria-current=page" if s == slug else ""}><span class="n">{num_}</span>{esc(pages[s][0].get("nav", pages[s][0].get("title", s)))}{tag}</a>')
+    if group in FOLD:
+        side.append("</details>")
     i = order.index(slug)
     pn = (f'<a class="btn btn--secondary" href="{order[i - 1]}.html">{t["prev"]} {esc(pages[order[i - 1]][0].get("nav", ""))}</a>' if i else "<span></span>") + \
          (f'<a class="btn btn--primary" href="{order[i + 1]}.html">{esc(pages[order[i + 1]][0].get("nav", ""))} {t["next"]}</a>' if i + 1 < len(order) else "")

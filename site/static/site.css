@@ -36,6 +36,11 @@ code { font: 0.92em var(--font-mono); background: var(--code-bg); border: 1px so
 .side h2 { font: 650 10px/1 var(--font-mono); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
 .side a { display: flex; gap: 8px; padding: 5px 8px; color: var(--text); text-decoration: none; font-size: 13.5px; border-left: 2px solid transparent; }
 .side a:hover { background: var(--surface); } .side a[aria-current="page"] { border-left-color: var(--accent); background: var(--surface); color: var(--text-strong); }
+.side details.grp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.side details.grp > summary::-webkit-details-marker { display: none; }
+.side details.grp > summary::before { content: "▸"; color: var(--muted); font-size: 10px; margin-top: 10px; transition: transform .15s; }
+.side details.grp[open] > summary::before { transform: rotate(90deg); }
+.side details.grp > summary h2 { display: inline; } .side details.grp > summary:hover h2 { color: var(--text); }
 .side .n { color: var(--muted); font: 12px/1.7 var(--font-mono); min-width: 18px; } .side a.sub { padding-left: 34px; font-size: 13px; }
 .tag { margin-left: auto; align-self: start; font: 650 9px/1.7 var(--font-mono); letter-spacing: 0.08em; padding: 0 5px; border: 1px solid var(--line-strong); color: var(--accent-readable); }
 main { padding: 26px clamp(16px, 3vw, 40px) 80px; min-width: 0; }
