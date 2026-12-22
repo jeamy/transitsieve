@@ -1,0 +1,21 @@
+<!-- title: The evaluation field | nav: The evaluation field | kicker: Phase 3 · 21 December 2026 -->
+<p class="lead">1,750 stars of the second year of TESS (northern sky), so that none is shared with the development data, drawn in strata fixed before, after the preregistration was signed.</p>
+<h2>The strata</h2>
+<ul>
+<li><b>Injections</b> (30%): stars into whose light curves we put a simulated transit.</li>
+<li><b>Confirmed</b> (5%): hosts of confirmed planets in the table of TESS Objects of Interest (TOI).</li>
+<li><b>Candidates</b> (5%): stars with planet candidates but no confirmed planet.</li>
+<li><b>Eclipsing binaries</b> (10%): stars of the TESS catalogue of eclipsing binaries.</li>
+<li><b>Field</b> (30%): ordinary stars.</li>
+<li><b>Controls</b> (10%): light curves turned upside down, or with their sectors shuffled (only stars with at least four searched sectors). Both are made to break up any transit; their signals are counted as empirical false alarms.</li>
+<li><b>Reserve</b> (10%): never downloaded.</li>
+</ul>
+<p>Injections, field stars and controls come from a <b>free pool</b>: stars with no TOI of any disposition, no confirmed planet, no entry in the binary catalogue and no event that the classifier ExoMiner++ scores 0.5 or more. Field stars are therefore stars that neither the catalogues nor that classifier mark. Without the reserve: 1,574 stars, their light curves made from 5,690 sector files, 10.7 GB.</p>
+<h2>The withheld sector</h2>
+<p>The last sector of every star was named in the public record of the draw, not downloaded and not searched. It serves as a later second look at the shortlisted signals (<a href="@tess-checks">withheld-sector test</a>). A star with three sectors is therefore searched on two.</p>
+<h2>Blind injections</h2>
+<p>526 simulated transits were multiplied into the 2-minute flux of the sealed stars: periods evenly in the logarithm from 0.5 days to a third of the observed span, planet radii evenly in the logarithm from 1 to 10% of the star's, impact parameters evenly from 0 to 0.9, circular orbits, the limb darkening of the star's type. The seed is secret; the values lie in a sealed ledger that neither the search nor the arms can read, and the public record holds a hash of each. An injection is <em>eligible</em> when the star's data could show it: three observed transits, an expected signal-to-noise ratio of at least 10, at most 30 hours long. 280 of 526 are.</p>
+<h2>Batches and arms</h2>
+<p>The signals of each method were drawn into batches star by star, 140 each (one of 141): seven batches for tess-0, six for tess-4 (<a href="@tess-deviations">deviation 2</a>). <b>Arm A</b> sorts by detection strength (SDE), then by the signal-to-noise ratio. <b>Arm B</b> is Claude Opus 5.5 through FORUM's single calls, as in Phase 2: groups of 20 plot sheets with two fixed examples, a clear planet and a clear eclipsing binary from the development data, then the 40 best in one last call. The plot sheets cut gaps longer than 20 days, as between sectors a year apart.</p>
+<h2>The decision rule</h2>
+<p>A reference positive is a signal that strictly matches an injected transit or a catalogued event on a star of the confirmed stratum. Arm B is adopted only if all five gates hold: the exact one-sided McNemar test and the exact batch sign-flip test each below 0.05, a net gain of at least 16, no batch with B three or more positives below A, and no batch with B three or more injections below A.</p>

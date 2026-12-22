@@ -1,0 +1,14 @@
+<!-- title: Prüfung vor dem Einfrieren und Unterschrift | nav: Prüfung und Unterschrift | kicker: Phase 3 · 21.–22. Dezember 2026 -->
+<p class="lead">Wie in Phase 1 und 2 haben Runden aus Modellen in FORUM den Code und den Entwurf der Präregistrierung geprüft, bevor etwas gezogen wurde. Das Urteil musste eine Zustimmung zum Commit sein, der dann läuft.</p>
+<h2>Fünf Aufgaben in einem Raum</h2>
+<p>Der Raum <code>transitsieve-review-phase3</code> enthielt fünf Prüfaufgaben. Die Protokolle liegen im Repository unter <code>reviews/2026-12-21-phase3/</code>.</p>
+<ol class="path">
+<li class="forum"><time>21. Dez.</time><span class="dot"></span><div><b>Erster Lauf, beide Tische</b><span class="pill">kein Urteil</span><br>Er endete an seinem Token-Budget. Kein Codefehler, aber offene Prüfungen. Eine davon war ein echter Fehler: Das Programm, das das Feld zieht, prüfte nicht selbst, ob eine Präregistrierung aufgezeichnet ist. Jetzt verweigert es ohne sie.</div></li>
+<li class="forum"><time>21. Dez.</time><span class="dot"></span><div><b>Folgeprüfung F1</b><span class="pill pill--ok">ASSENT</span><br>Die Suche von tess-0 und tess-4, der Evaluator mit seiner einmaligen Öffnung, die Abschirmung der Arme.</div></li>
+<li class="forum"><time>21. Dez.</time><span class="dot"></span><div><b>Folgeprüfung F2</b><span class="pill pill--ok">ASSENT</span><br>Das Evaluationsfeld, die Entscheidung, der Withheld-Test und das Gaia-Gate.</div></li>
+<li class="forum"><time>21. Dez.</time><span class="dot"></span><div><b>Folgeprüfung F3</b><span class="pill pill--ok">ASSENT</span><br>Stapel und Arme, die Zahlen der Präregistrierung. Ihre einzige Bedingung, der Diff seit F1 und F2, wurde festgehalten.</div></li>
+<li class="forum"><time>22. Dez.</time><span class="dot"></span><div><b>Folgeprüfung F4</b><span class="pill pill--ok">ASSENT</span><br>Sieben und sechs Stapel statt acht (Abweichung 2).</div></li>
+</ol>
+<p>Die Prüfungen kosteten 19,23 USD. Sie ersetzen keine Prüfung durch eine Person außerhalb des Projekts: Sie übersahen den Widerspruch hinter Abweichung 1 und beide Fehler im Programm des Withheld-Tests.</p>
+<h2>Unterschrift und Ziehung</h2>
+<p>Die Präregistrierung wurde am 21. Dezember 2026 um 17:08 UTC unterschrieben (<code>preregistrations/phase3/2026-12-20.md</code>), ihr Hash um 17:09 aufgezeichnet und das Feld gleich danach gezogen – von einem Programm, das nur läuft, wenn der unterschriebene Text aufgezeichnet ist und die Konfiguration des Feldes nennt.</p>

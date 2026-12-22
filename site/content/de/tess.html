@@ -1,0 +1,25 @@
+<!-- title: Phase 3: Suche und Rangfolge auf TESS übertragen | nav: Die Frage | kicker: Phase 3 · TESS · 18.–22. Dezember 2026 -->
+<p class="lead">Phase 2 hat auf Kepler-Daten die Rangfolge durch ein Sprachmodell übernommen. Phase 3 fragt, ob die Suche und diese Rangfolge auf eine andere Mission übertragbar sind: den Transiting Exoplanet Survey Satellite (TESS), der jedes Feld etwa 27 Tage lang beobachtet statt vier Jahre, mit fünfmal so breiten Pixeln.</p>
+<div class="tiles">
+<div class="tile"><b>86,1 %</b><span>auswertbare blinde Injektionen, die tess-0 wiederfindet (241 von 280)</span></div>
+<div class="tile"><b>81 → 131</b><span><i class="sw" style="background:var(--arm-a)"></i><i class="sw" style="background:var(--arm-b)"></i>Referenztreffer auf 140 Prüfplätzen, Arm A → Arm B (tess-0)</span></div>
+<div class="tile"><b>71 → 115</b><span>dasselbe auf 120 Plätzen mit tess-4</span></div>
+<div class="tile"><b>21,65 $</b><span>Arm B für alle 13 Stapel</span></div>
+</div>
+<h2>Drei Fragen</h2>
+<ol>
+<li><b>Unveränderte Übertragung.</b> Wie schlägt sich das Kepler-Verfahren auf TESS, wenn sich keine wissenschaftliche Entscheidung darin ändert? Das ist die Methode <code>tess-0</code>: kepler-5, nur an die Mission angepasst.</li>
+<li><b>Angepasste Übertragung.</b> Was ändert sich, wenn die Methode auf TESS-Entwicklungsdaten angepasst wird? Das ist <code>tess-4</code>: tess-0 mit von 9,5 auf 11 angehobener Nachweisschwelle.</li>
+<li><b>KI-Prüfung.</b> Schlägt Arm B auch auf TESS den Arm A?</li>
+</ol>
+<p>Ein vierter Schritt bereitet Phase 4 vor: Bei welchen Kandidaten der Auswahl sind die Transitzeiten genau genug bekannt, um sie mit der Gaia-Mission zu vergleichen?</p>
+<h2>Die Antwort in Kürze</h2>
+<p>Die unveränderte Suche lässt sich übertragen: Sie findet sechs von sieben auswertbaren blinden Injektionen wieder. Die Rangfolge lässt sich ebenfalls übertragen: Arm B liegt mit beiden Methoden in jedem Stapel vorn, und alle vorab festgelegten Schwellen sind erfüllt. <b>Entscheidung: Arm B wird für TESS übernommen.</b> Der Vorsprung hängt eng mit Bedeckungsveränderlichen zusammen, die ein Drittel der Plätze von Arm A füllen und keinen von Arm B. Die <a href="@tess-deviations">Grenzen</a> zählen so viel wie die Zahlen.</p>
+<div class="actions">
+<a class="btn btn--primary" href="@tess-field">Das Evaluationsfeld →</a>
+<a class="btn btn--secondary" href="@paper3">Paper zu Phase 3 als PDF (10 Seiten, Englisch)</a>
+<a class="btn btn--secondary" href="https://doi.org/10.5281/zenodo.25536880" target="_blank" rel="noopener">Zenodo: doi:10.5281/zenodo.25536880</a>
+</div>
+<h2>Entwicklung, auf Sternen mit offenen Labels</h2>
+<p>Entwickelt wurde auf Sternen aus dem ersten TESS-Jahr (Südhimmel): ein Pilot mit 894 Sternen, ein Schwellen-Split mit 840 und 200 kleine Sterne mit kurzen injizierten Transits. Eine Version, die auch nach Transits unter einer Stunde suchte (tess-1), fand 39 statt 36 von 41 solchen Injektionen – ein Unterschied, der mit Zufall vereinbar ist (exakter McNemar p = 0,38) – und verlor längere; sie wurde nicht übernommen. Nach der Regel, die auf Kepler die Schwelle gesetzt hatte, wurde die höchste der SDE-Schwellen 9,5, 10, 10,5 und 11 gewählt, die noch mindestens 85 % der auswertbaren Injektionen des Schwellen-Splits findet. Das schafften alle vier, also 11: tess-4.</p>
+<p>Arm A und B haben außerdem acht Entwicklungsstapel von tess-0 geordnet (A 92, B 147 von 281 Referenztreffern unter den ersten 20). Das gab die Erwartung und die Teststärke vor; zum Ergebnis gehört es nicht.</p>

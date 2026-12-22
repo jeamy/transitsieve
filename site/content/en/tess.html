@@ -1,0 +1,25 @@
+<!-- title: Phase 3: carrying the search and the ranking to TESS | nav: The question | kicker: Phase 3 · TESS · 18–22 December 2026 -->
+<p class="lead">Phase 2 adopted the ranking by one language model on Kepler data. Phase 3 asks whether the search and that ranking carry over to another mission: the Transiting Exoplanet Survey Satellite (TESS), which watches each field for about 27 days instead of four years, with pixels five times as wide.</p>
+<div class="tiles">
+<div class="tile"><b>86.1%</b><span>eligible blind injections recovered by tess-0 (241 of 280)</span></div>
+<div class="tile"><b>81 → 131</b><span><i class="sw" style="background:var(--arm-a)"></i><i class="sw" style="background:var(--arm-b)"></i>reference positives in 140 review places, arm A → arm B (tess-0)</span></div>
+<div class="tile"><b>71 → 115</b><span>the same in 120 places with tess-4</span></div>
+<div class="tile"><b>$21.65</b><span>arm B on all 13 batches</span></div>
+</div>
+<h2>Three questions</h2>
+<ol>
+<li><b>Frozen transfer.</b> How does the Kepler procedure perform on TESS when no scientific decision in it changes? That is the method <code>tess-0</code>: kepler-5 with nothing changed but its adapters to the mission.</li>
+<li><b>Adjusted transfer.</b> What changes when the method is adjusted on TESS development data? That is <code>tess-4</code>: tess-0 with the detection threshold raised from 9.5 to 11.</li>
+<li><b>AI review.</b> Does arm B still beat arm A on TESS?</li>
+</ol>
+<p>A fourth step prepares Phase 4: which shortlisted signals have transit times known well enough to compare them with the Gaia mission?</p>
+<h2>The answer in short</h2>
+<p>The frozen search carries over: it recovers six of seven eligible blind injections. The ranking carries over too: arm B is ahead in every batch, with both methods, and every preregistered gate is met. <b>Decision: arm B is adopted for TESS.</b> The gain is closely associated with eclipsing binaries, which fill a third of arm A's places and none of arm B's. The <a href="@tess-deviations">limits</a> matter as much as the numbers.</p>
+<div class="actions">
+<a class="btn btn--primary" href="@tess-field">The evaluation field →</a>
+<a class="btn btn--secondary" href="@paper3">Phase 3 paper as PDF (10 pages, English)</a>
+<a class="btn btn--secondary" href="https://doi.org/10.5281/zenodo.25536880" target="_blank" rel="noopener">Zenodo: doi:10.5281/zenodo.25536880</a>
+</div>
+<h2>Development, on stars with open labels</h2>
+<p>Development used stars of the first year of TESS (southern sky): a pilot of 894 stars, a threshold split of 840, and 200 small stars with short injected transits. A version that also searched for transits shorter than one hour (tess-1) found 39 instead of 36 of 41 such injections, a difference consistent with chance (exact McNemar p = 0.38), and lost longer ones; it was not kept. By the rule that had set the threshold on Kepler, the highest of the SDE thresholds 9.5, 10, 10.5 and 11 that still recovers at least 85% of the eligible injections of the threshold split was chosen. All four did, so 11 it was: tess-4.</p>
+<p>Arms A and B also ranked eight development batches of tess-0 (A 92, B 147 of 281 reference positives in the first 20). That set the expectation and the power analysis; it is not part of the result.</p>

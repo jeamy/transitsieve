@@ -7,7 +7,7 @@ every step that took place in FORUM. Plan and decisions: `docs/website/plan-2026
 
 | Path | What it is |
 |---|---|
-| `build.py` | builds `out/` (standard library only): pages, navigation, the six charts as SVG from `docs/zenodo-phase2-0.1.0/phase2_run_summary.json` |
+| `build.py` | builds `out/` (standard library only): pages, navigation, the six charts as SVG from `docs/zenodo-phase2-0.1.0/phase2_run_summary.json`; the Phase 3 chapters (`tess*`) take the paper (`paper-phase3.pdf`) and the four figures (`img/phase3_*.png`, `{{fig:name\|German caption\|English caption}}`) from `docs/zenodo-phase3-0.1.0/` |
 | `content/<lang>/<slug>.html` | one chapter per file, an HTML fragment; the first line is `<!-- title: … \| nav: … \| kicker: … -->` |
 | `static/site.css`, `static/site.js` | design (the tokens of spaces.eibrain.org) and the little script (mode, menu, tooltips, video format) |
 | `examples.json` | the three recorded examples of the FORUM introduction on spaces.eibrain.org, German and English, taken from `help-site/client/components/AppIntro.tsx` of phi-spaces |

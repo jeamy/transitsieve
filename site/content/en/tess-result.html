@@ -1,0 +1,22 @@
+<!-- title: The result | nav: Result | kicker: Phase 3 · 22 December 2026 -->
+<p class="lead">At 06:27 UTC all 26 rankings were frozen. Only then were the labels opened, once per method. The decision followed at 07:21.</p>
+<h2>The search</h2>
+<table><thead><tr><th></th><th>tess-0</th><th>tess-4</th></tr></thead><tbody>
+<tr><td>Eligible injections recovered, of 280</td><td>241 (86.1%)</td><td>237 (84.6%)</td></tr>
+<tr><td>95% interval (Wilson)</td><td>81.5–89.6%</td><td>80.0–88.4%</td></tr>
+<tr><td>Confirmed planets recovered, of 67 eligible</td><td>50</td><td>49</td></tr>
+<tr><td>Controls with a signal, of 174</td><td>29</td><td>18</td></tr>
+<tr><td>Signals on 525 field stars</td><td>159</td><td>113</td></tr>
+</tbody></table>
+<p>The higher threshold cost four injections and raised fewer false alarms. Which version is better depends on what a false alarm costs; the preregistration sets no rule for choosing. tess-4's 84.6% lies below the 85% by which it was chosen; the rule picks a threshold on development data and is no target for the evaluation. The 41 injections shorter than one hour are found too: 14 of the 15 eligible.</p>
+{{fig:phase3_recovery_by_sectors|Wiedergefundene auswertbare Injektionen nach Zahl der durchsuchten Sektoren, mit 95-%-Intervallen.|Eligible injections recovered strictly, by the number of sectors searched, with 95% Wilson intervals.}}
+<h2>Arm B against arm A</h2>
+{{fig:phase3_top20_by_batch|Referenztreffer unter den ersten 20 Signalen jedes Arms, je Stapel.|Reference positives among the first 20 signals of each arm, per batch. The dashed line marks the 20 places.}}
+<table><thead><tr><th></th><th>A</th><th>B</th><th>net gain</th><th>sign-flip p</th><th>McNemar p</th></tr></thead><tbody>
+<tr><td>tess-0, 7 batches</td><td>81</td><td>131</td><td>50</td><td>0.0078</td><td>4.9·10⁻⁶</td></tr>
+<tr><td>tess-4, 6 batches</td><td>71</td><td>115</td><td>44</td><td>0.0156</td><td>9.0·10⁻⁵</td></tr>
+</tbody></table>
+<p>No batch went against arm B; the smallest lead was four. The sign-flip p-values are the smallest seven and six batches allow. We give that test more weight than McNemar's, because the signals of a batch compete for the same 20 places. The gain holds for injections alone (net 40 and 33), and it would hold if every signal on a field star were a real planet. <b>The outcome is: adopt arm B.</b> The two results share most of their stars (578 of 603) and are not independent.</p>
+<h2>What fills the first 20 places</h2>
+{{fig:phase3_top20_composition|Was die ersten 20 Plätze füllt. Die beiden blauen Klassen sind die Referenztreffer.|What fills the first 20 places of all batches. The two blue classes are the reference positives.}}
+<p>Arm A gives 48 of 140 and 42 of 120 places to known eclipsing binaries: eclipses are deep and regular, and a statistic that measures how clearly a dip repeats ranks them high. Arm B gives them none. This is an association; a causal statement would need ranking the batches again without the binaries. The plot sheet shows a second dip half a period later and odd and even transits of different depth, both marks of a binary; an ordinary vetting program could use them too.</p>

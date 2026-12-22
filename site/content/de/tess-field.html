@@ -1,0 +1,21 @@
+<!-- title: Das Evaluationsfeld | nav: Das Evaluationsfeld | kicker: Phase 3 · 21. Dezember 2026 -->
+<p class="lead">1.750 Sterne aus dem zweiten TESS-Jahr (Nordhimmel), damit keiner mit den Entwicklungsdaten geteilt wird, gezogen in vorab festgelegten Schichten, nachdem die Präregistrierung unterschrieben war.</p>
+<h2>Die Schichten</h2>
+<ul>
+<li><b>Injektionen</b> (30 %): Sterne, in deren Lichtkurven wir einen simulierten Transit eingefügt haben.</li>
+<li><b>Bestätigt</b> (5 %): Sterne mit bestätigten Planeten in der Tabelle der TESS Objects of Interest (TOI).</li>
+<li><b>Kandidaten</b> (5 %): Sterne mit Planetenkandidaten, aber ohne bestätigten Planeten.</li>
+<li><b>Bedeckungsveränderliche</b> (10 %): Sterne aus dem TESS-Katalog der Bedeckungsveränderlichen.</li>
+<li><b>Feld</b> (30 %): gewöhnliche Sterne.</li>
+<li><b>Kontrollen</b> (10 %): Lichtkurven, auf den Kopf gestellt oder mit vertauschten Sektoren (nur Sterne mit mindestens vier durchsuchten Sektoren). Beides soll jeden Transit zerstören; ihre Signale zählen als empirische Fehlalarme.</li>
+<li><b>Reserve</b> (10 %): nie heruntergeladen.</li>
+</ul>
+<p>Injektionen, Feldsterne und Kontrollen stammen aus einem <b>freien Pool</b>: Sterne ohne TOI jeder Art, ohne bestätigten Planeten, ohne Eintrag im Doppelsternkatalog und ohne ein Ereignis, das der Klassifikator ExoMiner++ mit 0,5 oder mehr bewertet. Feldsterne sind also Sterne, die weder die Kataloge noch dieser Klassifikator markieren. Ohne Reserve: 1.574 Sterne, ihre Lichtkurven aus 5.690 Sektordateien, 10,7 GB.</p>
+<h2>Der zurückgehaltene Sektor</h2>
+<p>Der letzte Sektor jedes Sterns wurde im öffentlichen Protokoll der Ziehung benannt, aber weder heruntergeladen noch durchsucht. Er dient als späterer zweiter Blick auf die ausgewählten Signale (<a href="@tess-checks">Withheld-Test</a>). Ein Stern mit drei Sektoren wird daher auf zweien durchsucht.</p>
+<h2>Blinde Injektionen</h2>
+<p>526 simulierte Transits wurden in den 2-Minuten-Fluss der versiegelten Sterne eingerechnet: Perioden logarithmisch gleichverteilt von 0,5 Tagen bis zu einem Drittel der Beobachtungsspanne, Planetenradien logarithmisch gleichverteilt von 1 bis 10 % des Sternradius, Stoßparameter gleichverteilt von 0 bis 0,9, Kreisbahnen, die Randverdunkelung des Sterntyps. Der Seed ist geheim; die Werte liegen in einem versiegelten Register, das weder die Suche noch die Arme lesen können, und das öffentliche Protokoll enthält für jede einen Hash. Eine Injektion ist <em>auswertbar</em>, wenn die Daten des Sterns sie zeigen könnten: drei beobachtete Transits, ein erwartetes Signal-Rausch-Verhältnis von mindestens 10, höchstens 30 Stunden Dauer. 280 der 526 sind es.</p>
+<h2>Stapel und Arme</h2>
+<p>Die Signale jeder Methode wurden Stern für Stern in Stapel zu 140 gezogen (einer mit 141): sieben Stapel für tess-0, sechs für tess-4 (<a href="@tess-deviations">Abweichung 2</a>). <b>Arm A</b> sortiert nach Nachweisstärke (SDE), dann nach Signal-Rausch-Verhältnis. <b>Arm B</b> ist Claude Opus 5.5 über Einzelaufrufe in FORUM, wie in Phase 2: Gruppen von 20 Kurvenblättern mit zwei festen Beispielen – einem klaren Planeten und einem klaren Bedeckungsveränderlichen aus den Entwicklungsdaten –, dann die besten 40 in einem letzten Aufruf. Die Kurvenblätter schneiden Lücken über 20 Tage heraus, etwa zwischen Sektoren im Abstand eines Jahres.</p>
+<h2>Die Entscheidungsregel</h2>
+<p>Ein Referenztreffer ist ein Signal, das streng zu einem injizierten Transit passt oder zu einem katalogisierten Ereignis auf einem Stern der Schicht „bestätigt“. Arm B wird nur übernommen, wenn alle fünf Schwellen halten: der exakte einseitige McNemar-Test und der exakte Sign-Flip-Test über die Stapel je unter 0,05, ein Nettogewinn von mindestens 16, kein Stapel mit B drei oder mehr Treffer unter A und kein Stapel mit B drei oder mehr Injektionen unter A.</p>

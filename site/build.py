@@ -17,6 +17,10 @@ ROOT = HERE.parent
 OUT = HERE / "out"
 BUNDLE = ROOT / "docs" / "zenodo-phase2-0.1.0"
 PAPER = "paper-transitsieve_phase2_ai_review_comparison_20261218_en.pdf"
+BUNDLE3 = ROOT / "docs" / "zenodo-phase3-0.1.0"  # Phase 3: its paper as paper-phase3.pdf, its figures under img/
+PAPER3 = "paper-transitsieve_phase3_tess_transfer_20261222_en.pdf"
+NARROW3 = ("phase3_recovery_by_sectors",)  # drawn for one column of the paper
+FIGS3 = ("phase3_top20_by_batch", "phase3_top20_composition", "phase3_recovery_by_sectors", "phase3_withheld")
 LANGS = ("de", "en")
 FORUM_URL = "https://codeforum.eibrain.org"
 FORUM_INTRO = "https://spaces.eibrain.org/?lang={lang}&view=intro&app=forum"
@@ -32,18 +36,21 @@ CHAPTERS = [
     ("preregistration", "phase2", None, False), ("arm-b", "phase2", 6, False), ("arm-c", "phase2", 7, False),
     *[(f"room-p2-{n}", "phase2", 6 + n, True) for n in range(1, 9)],
     ("deviations", "phase2", None, False), ("result", "phase2", None, False),
+    ("tess", "phase3", None, False), ("tess-field", "phase3", None, False), ("tess-review", "phase3", None, False),
+    ("tess-result", "phase3", None, False), ("tess-checks", "phase3", None, False), ("tess-deviations", "phase3", None, False),
     ("limitations", "ref", None, False), ("glossary", "ref", None, False), ("sources", "ref", None, False),
 ]
 GROUPS = {"overview": ("Überblick", "Overview"), "search": ("Die Suche", "The search"), "forum": ("FORUM", "FORUM"),
-          "phase2": ("Der Vergleich (Phase 2)", "The comparison (Phase 2)"), "ref": ("Nachschlagen", "Reference")}
+          "phase2": ("Der Vergleich (Phase 2)", "The comparison (Phase 2)"),
+          "phase3": ("Übertragung auf TESS (Phase 3)", "Transfer to TESS (Phase 3)"), "ref": ("Nachschlagen", "Reference")}
 T = {
     "de": dict(paper="Paper (PDF)", dark="Dunkel", light="Hell", lang="Sprache", mode="Darstellung", menu="Kapitel",
                prev="←", next="→", table="Als Tabelle", land="Querformat", port="Hochformat", fmt="Videoformat",
-               foot="transitsieve · Jeamy Lee · Stand des Papers: 18.12.2026 · Zahlen aus den Aufzeichnungen des Laufs",
+               foot="transitsieve · Jeamy Lee · Papers vom 18.12.2026 (Phase 2) und 22.12.2026 (Phase 3) · Zahlen aus den Aufzeichnungen der Läufe",
                step="FORUM-Schritt {n} von 14", repo="Protokoll des Raums im Repository", desc="transitsieve: KI-gestützte Rangfolge von Kepler-Transitsignalen bei festem Prüfbudget"),
     "en": dict(paper="Paper (PDF)", dark="Dark", light="Light", lang="Language", mode="Appearance", menu="Chapters",
                prev="←", next="→", table="As a table", land="Landscape", port="Portrait", fmt="Video format",
-               foot="transitsieve · Jeamy Lee · paper of 18 December 2026 · numbers from the run's records",
+               foot="transitsieve · Jeamy Lee · papers of 18 December 2026 (Phase 2) and 22 December 2026 (Phase 3) · numbers from the runs' records",
                step="FORUM step {n} of 14", repo="The room's record in the repository", desc="transitsieve: AI-assisted ranking of Kepler transit signals at a fixed review budget"),
 }
 S = json.loads((BUNDLE / "phase2_run_summary.json").read_text())
@@ -382,7 +389,9 @@ def fill(body, lang):
     body = re.sub(r"\{\{room:(p2-\d)\}\}", lambda m: room_facts(m.group(1), lang), body)
     body = re.sub(r"\{\{replay:([\w-]+)\|([^|}]*)\|([^|}]*)\}\}", lambda m: (f'<a class="btn btn--secondary" href="../media/{m.group(1)}-replay.html#{lang}" target="_blank" rel="noopener">{esc(m.group(2 if lang == "de" else 3))} →</a>' if (HERE / "media" / f"{m.group(1)}-replay.html").exists() else ""), body)
     body = body.replace("{{rooms}}", rooms(lang)).replace("{{forum}}", FORUM_URL).replace("{{forum-intro}}", FORUM_INTRO.format(lang=lang)).replace("{{repo}}", REPO)
-    return re.sub(r'href="@([\w-]+)(#[\w-]+)?"', lambda m: f'href="{"../paper.pdf" if m.group(1) == "paper" else m.group(1) + ".html"}{m.group(2) or ""}"', body)
+    body = re.sub(r"\{\{fig:(\w+)\|([^|}]*)\|([^|}]*)\}\}", lambda m: f'<figure{' style="max-width:520px"' if m.group(1) in NARROW3 else ''}><img src="../img/{m.group(1)}.png" alt="{esc(m.group(2 if lang == "de" else 3))}" loading="lazy"><figcaption>{m.group(2 if lang == "de" else 3)}</figcaption></figure>', body)
+    papers = {"paper": "../paper.pdf", "paper3": "../paper-phase3.pdf"}
+    return re.sub(r'href="@([\w-]+)(#[\w-]+)?"', lambda m: f'href="{papers.get(m.group(1), m.group(1) + ".html")}{m.group(2) or ""}"', body)
 
 
 def page(lang, slug, pages):
@@ -412,7 +421,7 @@ def page(lang, slug, pages):
 <link rel="alternate" hreflang="{other}" href="../{other}/{slug}.html"><link rel="stylesheet" href="../site.css?v={ver("site.css")}">
 <script>try{{document.documentElement.dataset.mode=localStorage.getItem('mode')||'dark'}}catch(e){{}}</script></head>
 <body><header class="bar"><a class="bar__brand" href="index.html">transit<span>sieve</span></a>
-<nav><a href="path.html">{esc(pages["path"][0].get("nav", "")) if "path" in pages else ""}</a><a href="forum.html">FORUM</a><a href="result.html">{esc(pages["result"][0].get("nav", "")) if "result" in pages else ""}</a><a href="../paper.pdf">{t["paper"]}</a><a href="{REPO}">GitHub</a></nav>
+<nav><a href="path.html">{esc(pages["path"][0].get("nav", "")) if "path" in pages else ""}</a><a href="forum.html">FORUM</a><a href="result.html">{esc(pages["result"][0].get("nav", "")) if "result" in pages else ""}</a><a href="../paper.pdf">{t["paper"]} 2</a><a href="../paper-phase3.pdf">{t["paper"]} 3</a><a href="{REPO}">GitHub</a></nav>
 <button class="seg menu" id="menu" type="button" aria-expanded="false"><span style="padding:0 10px;line-height:30px">☰ {t["menu"]}</span></button>
 <div class="seg" role="group" aria-label="{t["lang"]}"><a href="../de/{slug}.html"{" aria-current=true" if lang == "de" else ""}>DE</a><a href="../en/{slug}.html"{" aria-current=true" if lang == "en" else ""}>EN</a></div>
 <div class="seg" role="group" aria-label="{t["mode"]}"><button type="button" data-mode-set="dark">{t["dark"]}</button><button type="button" data-mode-set="light">{t["light"]}</button></div></header>
@@ -445,6 +454,9 @@ def main():
     shutil.copy(BUNDLE / PAPER, OUT / "paper.pdf")
     (OUT / "img").mkdir()
     shutil.copy(BUNDLE / "example_plot_sheet.jpg", OUT / "img" / "plot-sheet.jpg")
+    shutil.copy(BUNDLE3 / PAPER3, OUT / "paper-phase3.pdf")
+    for f in FIGS3:
+        shutil.copy(BUNDLE3 / f"{f}.png", OUT / "img" / f"{f}.png")
     if (HERE / "media").exists():
         shutil.copytree(HERE / "media", OUT / "media")
     if (OUT / "replay").exists():  # replays built by site/replay/build.py
