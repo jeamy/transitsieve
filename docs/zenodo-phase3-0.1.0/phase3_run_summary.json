@@ -1326,6 +1326,26 @@
    }
   }
  },
+ "search-cost": {
+  "tess-0": {
+   "curves_and_controls": 1574,
+   "cpu_s_mean": 6.31,
+   "cpu_s_median": 5.4,
+   "wall_s": 12912.7
+  },
+  "tess-4": {
+   "curves_and_controls": 1574,
+   "cpu_s_mean": 5.98,
+   "cpu_s_median": 5.2,
+   "wall_s": 11118.0
+  },
+  "download": {
+   "files": 5690,
+   "bytes": 10688797440,
+   "stars": 1574
+  },
+  "source": "cache-tess/logs/eval-field-analyse.log and eval-field-fetch.log (analyse --backend cuda, one worker)"
+ },
  "secondary": {
   "tess-0": {
    "centroid": {
@@ -1361,6 +1381,29 @@
      "tess/plausible neighbouring source": 42,
      "tess/reproduced on target": 35
     }
+   },
+   "withheld_own": {
+    "A/confirmed/covered but missing dip": 1,
+    "A/confirmed/reproduced on target": 6,
+    "A/eb/covered but missing dip": 1,
+    "A/eb/insufficient coverage": 2,
+    "A/eb/plausible neighbouring source": 36,
+    "A/eb/reproduced on target": 9,
+    "A/field/covered but missing dip": 1,
+    "A/field/insufficient coverage": 2,
+    "A/field/plausible neighbouring source": 3,
+    "A/field/reproduced on target": 4,
+    "B/confirmed/plausible neighbouring source": 3,
+    "B/confirmed/reproduced on target": 14,
+    "B/toi/reproduced on target": 5
+   },
+   "unmeasurable": {
+    "events in the sector: at most 1": 12,
+    "period: 13.5 d or less": 2,
+    "period: over 13.5 d": 10
+   },
+   "catalogue_positives": {
+    "confirmed": 55
    },
    "short": {
     "injected": 41,
@@ -1418,6 +1461,27 @@
      "tess/plausible neighbouring source": 37,
      "tess/reproduced on target": 24
     }
+   },
+   "withheld_own": {
+    "A/confirmed/reproduced on target": 3,
+    "A/eb/covered but missing dip": 1,
+    "A/eb/insufficient coverage": 1,
+    "A/eb/plausible neighbouring source": 34,
+    "A/eb/reproduced on target": 6,
+    "A/field/insufficient coverage": 1,
+    "A/field/plausible neighbouring source": 1,
+    "A/field/reproduced on target": 4,
+    "B/confirmed/insufficient coverage": 1,
+    "B/confirmed/plausible neighbouring source": 2,
+    "B/confirmed/reproduced on target": 12
+   },
+   "unmeasurable": {
+    "events in the sector: at most 1": 13,
+    "period: 13.5 d or less": 2,
+    "period: over 13.5 d": 11
+   },
+   "catalogue_positives": {
+    "confirmed": 52
    },
    "short": {
     "injected": 41,

@@ -109,7 +109,7 @@ same period to 0.5 %.
 
 ## Cost
 
-Search: 6.3 and 6.0 CPU seconds a curve on average (CUDA), 3 h 36 min and 3 h 5 min wall for 1,574 curves and controls;
+Search: 6.3 and 6.0 CPU seconds a curve on average (CUDA), 3 h 35 min and 3 h 5 min wall for 1,574 curves and controls;
 download 10.69 GB. Arm B 21.65 USD, 105 calls. FORUM code reviews 19.23 USD.
 
 ## Limits
