@@ -1,0 +1,160 @@
+{
+ "inj": {
+  "trains": 526,
+  "eligible": 280,
+  "strict": 241,
+  "alias": 9,
+  "losses": {
+   "preprocessing": 1,
+   "search": 29,
+   "alias": 9
+  },
+  "ineligible_strict": 14,
+  "ineligible": 246,
+  "fraction": 0.8607142857142858,
+  "clopper_pearson": [
+   0.8145451731256182,
+   0.8990435872905688
+  ],
+  "wilson": [
+   0.8152573656133445,
+   0.896407522381773
+  ]
+ },
+ "toi": {
+  "confirmed": {
+   "trains": 105,
+   "strict": 55,
+   "alias": 3,
+   "eligible": 67,
+   "strict_eligible": 50,
+   "fraction": 0.746268656716418,
+   "clopper_pearson": [
+    0.6251273323835717,
+    0.8447151128347403
+   ],
+   "wilson": [
+    0.6307080546049991,
+    0.8351208618142104
+   ]
+  },
+  "pc": {
+   "trains": 96,
+   "strict": 23,
+   "alias": 1,
+   "eligible": 27,
+   "strict_eligible": 17,
+   "fraction": 0.6296296296296297,
+   "clopper_pearson": [
+    0.42367957250429594,
+    0.8059928412848649
+   ],
+   "wilson": [
+    0.4422923441210239,
+    0.784674870390344
+   ]
+  },
+  "other": {
+   "trains": 2,
+   "strict": 0,
+   "alias": 1,
+   "eligible": 1,
+   "strict_eligible": 0,
+   "fraction": 0.0,
+   "clopper_pearson": [
+    0.0,
+    0.975
+   ],
+   "wilson": [
+    0.0,
+    0.7934506856227626
+   ]
+  }
+ },
+ "eb": {
+  "trains": 179,
+  "strict": 45,
+  "alias": 88
+ },
+ "host": {
+  "trains": 0,
+  "strict": 0
+ },
+ "curves_by_stratum": {
+  "confirmed": {
+   "curves": 87,
+   "signals": 86,
+   "unmatched": 27,
+   "with_unmatched": 17,
+   "untrained": 1
+  },
+  "eb": {
+   "curves": 175,
+   "signals": 301,
+   "unmatched": 168,
+   "with_unmatched": 100,
+   "untrained": 0
+  },
+  "field": {
+   "curves": 525,
+   "signals": 159,
+   "unmatched": 159,
+   "with_unmatched": 95,
+   "untrained": 0
+  },
+  "inj": {
+   "curves": 526,
+   "signals": 434,
+   "unmatched": 166,
+   "with_unmatched": 100,
+   "untrained": 0
+  },
+  "toi": {
+   "curves": 87,
+   "signals": 42,
+   "unmatched": 18,
+   "with_unmatched": 15,
+   "untrained": 11
+  }
+ },
+ "controls": {
+  "inv": {
+   "curves": 87,
+   "with_a_signal": 15,
+   "signals": 23,
+   "fraction": 0.1724137931034483,
+   "clopper_pearson": [
+    0.0998345245994304,
+    0.2683779077093829
+   ],
+   "wilson": [
+    0.10736292546557002,
+    0.26517026873919847
+   ]
+  },
+  "scr": {
+   "curves": 87,
+   "with_a_signal": 14,
+   "signals": 25,
+   "fraction": 0.16091954022988506,
+   "clopper_pearson": [
+    0.09086399849875161,
+    0.25523271499193323
+   ],
+   "wilson": [
+    0.09834644398625851,
+    0.2521703710678001
+   ]
+  }
+ },
+ "method": "69ab6b5ed61e6c297146ac8407af4400fef8c78b5c86eab3f3a6265d9c3aaf59",
+ "evaluator": "55129b31bbb6",
+ "sample": "tess/eval",
+ "split": "sealed",
+ "eligibility": {
+  "min_events": 3,
+  "min_expected_snr": 10.0,
+  "max_duration_hours": 30.0
+ },
+ "wall_s": 1590.1
+}

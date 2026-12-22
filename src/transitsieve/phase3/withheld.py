@@ -165,7 +165,8 @@ def run(cache: Path, method_path: Path, sample_key: str, batches: list[str], tem
                         path = cache / "withheld" / "inj" / str(tic) / r.path.name
                         path.parent.mkdir(parents=True, exist_ok=True)
                         path.write_bytes(injected_bytes(r.path, model))
-                    files.append({"key": k, "path": str(path.relative_to(cache))})
+                    files.append({"key": k, "path": str(path.relative_to(cache)),
+                                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
                 if not files:
                     row["outcome"] = "insufficient coverage"
                     row["reason"] = "withheld sector not available"

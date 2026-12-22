@@ -1,0 +1,312 @@
+{
+    "method": "tess-0",
+    "evaluator": "55129b31bbb6",
+    "template": "b4421eecc379",
+    "batches": [
+        "tess-0-e1",
+        "tess-0-e2",
+        "tess-0-e3",
+        "tess-0-e4",
+        "tess-0-e5",
+        "tess-0-e6",
+        "tess-0-e7"
+    ],
+    "min_gain": 16,
+    "per_batch": {
+        "tess-0-e1": {
+            "signals": 140,
+            "positives": 43,
+            "injection_positives": 34,
+            "unclassified": 22,
+            "top20": {
+                "A": {
+                    "positives": 13,
+                    "injections": 10,
+                    "unclassified": 3
+                },
+                "B": {
+                    "positives": 20,
+                    "injections": 18,
+                    "unclassified": 0
+                }
+            }
+        },
+        "tess-0-e2": {
+            "signals": 140,
+            "positives": 43,
+            "injection_positives": 39,
+            "unclassified": 28,
+            "top20": {
+                "A": {
+                    "positives": 13,
+                    "injections": 12,
+                    "unclassified": 0
+                },
+                "B": {
+                    "positives": 19,
+                    "injections": 16,
+                    "unclassified": 0
+                }
+            }
+        },
+        "tess-0-e3": {
+            "signals": 140,
+            "positives": 41,
+            "injection_positives": 33,
+            "unclassified": 26,
+            "top20": {
+                "A": {
+                    "positives": 12,
+                    "injections": 12,
+                    "unclassified": 2
+                },
+                "B": {
+                    "positives": 20,
+                    "injections": 17,
+                    "unclassified": 0
+                }
+            }
+        },
+        "tess-0-e4": {
+            "signals": 140,
+            "positives": 42,
+            "injection_positives": 36,
+            "unclassified": 27,
+            "top20": {
+                "A": {
+                    "positives": 10,
+                    "injections": 10,
+                    "unclassified": 1
+                },
+                "B": {
+                    "positives": 19,
+                    "injections": 16,
+                    "unclassified": 0
+                }
+            }
+        },
+        "tess-0-e5": {
+            "signals": 140,
+            "positives": 31,
+            "injection_positives": 26,
+            "unclassified": 19,
+            "top20": {
+                "A": {
+                    "positives": 11,
+                    "injections": 9,
+                    "unclassified": 1
+                },
+                "B": {
+                    "positives": 18,
+                    "injections": 15,
+                    "unclassified": 0
+                }
+            }
+        },
+        "tess-0-e6": {
+            "signals": 140,
+            "positives": 46,
+            "injection_positives": 34,
+            "unclassified": 9,
+            "top20": {
+                "A": {
+                    "positives": 10,
+                    "injections": 10,
+                    "unclassified": 1
+                },
+                "B": {
+                    "positives": 19,
+                    "injections": 17,
+                    "unclassified": 0
+                }
+            }
+        },
+        "tess-0-e7": {
+            "signals": 140,
+            "positives": 47,
+            "injection_positives": 38,
+            "unclassified": 22,
+            "top20": {
+                "A": {
+                    "positives": 12,
+                    "injections": 11,
+                    "unclassified": 2
+                },
+                "B": {
+                    "positives": 16,
+                    "injections": 15,
+                    "unclassified": 0
+                }
+            }
+        }
+    },
+    "pooled": {
+        "top": 20,
+        "alpha": 0.05,
+        "min_gain": 16,
+        "max_batch_loss": 3,
+        "batches": [
+            {
+                "positives": 43,
+                "challenger": 20,
+                "incumbent": 13,
+                "b": 13,
+                "c": 6
+            },
+            {
+                "positives": 43,
+                "challenger": 19,
+                "incumbent": 13,
+                "b": 17,
+                "c": 11
+            },
+            {
+                "positives": 41,
+                "challenger": 20,
+                "incumbent": 12,
+                "b": 15,
+                "c": 7
+            },
+            {
+                "positives": 42,
+                "challenger": 19,
+                "incumbent": 10,
+                "b": 12,
+                "c": 3
+            },
+            {
+                "positives": 31,
+                "challenger": 18,
+                "incumbent": 11,
+                "b": 10,
+                "c": 3
+            },
+            {
+                "positives": 46,
+                "challenger": 19,
+                "incumbent": 10,
+                "b": 12,
+                "c": 3
+            },
+            {
+                "positives": 47,
+                "challenger": 16,
+                "incumbent": 12,
+                "b": 9,
+                "c": 5
+            }
+        ],
+        "b": 88,
+        "c": 38,
+        "d": [
+            7,
+            6,
+            8,
+            9,
+            7,
+            9,
+            4
+        ],
+        "net_gain": 50,
+        "p_mcnemar": 4.924019083467684e-06,
+        "p_permutation": 0.0078125,
+        "gates": {
+            "mcnemar": true,
+            "permutation": true,
+            "net_gain": true,
+            "no_batch_loss": true
+        },
+        "passed": true
+    },
+    "injection_gate": {
+        "d": [
+            8,
+            4,
+            5,
+            6,
+            6,
+            7,
+            4
+        ],
+        "passed": true
+    },
+    "injection_only": {
+        "top": 20,
+        "alpha": 0.05,
+        "min_gain": 16,
+        "max_batch_loss": 3,
+        "batches": [
+            {
+                "positives": 34,
+                "challenger": 18,
+                "incumbent": 10,
+                "b": 12,
+                "c": 4
+            },
+            {
+                "positives": 39,
+                "challenger": 16,
+                "incumbent": 12,
+                "b": 15,
+                "c": 11
+            },
+            {
+                "positives": 33,
+                "challenger": 17,
+                "incumbent": 12,
+                "b": 12,
+                "c": 7
+            },
+            {
+                "positives": 36,
+                "challenger": 16,
+                "incumbent": 10,
+                "b": 9,
+                "c": 3
+            },
+            {
+                "positives": 26,
+                "challenger": 15,
+                "incumbent": 9,
+                "b": 8,
+                "c": 2
+            },
+            {
+                "positives": 34,
+                "challenger": 17,
+                "incumbent": 10,
+                "b": 10,
+                "c": 3
+            },
+            {
+                "positives": 38,
+                "challenger": 15,
+                "incumbent": 11,
+                "b": 8,
+                "c": 4
+            }
+        ],
+        "b": 74,
+        "c": 34,
+        "d": [
+            8,
+            4,
+            5,
+            6,
+            6,
+            7,
+            4
+        ],
+        "net_gain": 40,
+        "p_mcnemar": 7.454873406374793e-05,
+        "p_permutation": 0.0078125,
+        "gates": {
+            "mcnemar": true,
+            "permutation": true,
+            "net_gain": true,
+            "no_batch_loss": true
+        },
+        "passed": true
+    },
+    "outcome": "adopt B"
+}
