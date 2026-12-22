@@ -1,0 +1,106 @@
+{
+ "tess-0-e1": {
+  "calls": 8,
+  "usd": 1.6642,
+  "tokens_in": 314279,
+  "tokens_out": 4643,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-0-e2": {
+  "calls": 8,
+  "usd": 1.6609,
+  "tokens_in": 314289,
+  "tokens_out": 4474,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-0-e3": {
+  "calls": 8,
+  "usd": 1.6609,
+  "tokens_in": 314287,
+  "tokens_out": 4473,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-0-e4": {
+  "calls": 8,
+  "usd": 1.6641,
+  "tokens_in": 314269,
+  "tokens_out": 4638,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-0-e5": {
+  "calls": 8,
+  "usd": 1.6646,
+  "tokens_in": 314301,
+  "tokens_out": 4654,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-0-e6": {
+  "calls": 8,
+  "usd": 1.6625,
+  "tokens_in": 314279,
+  "tokens_out": 4556,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-0-e7": {
+  "calls": 8,
+  "usd": 1.6628,
+  "tokens_in": 314299,
+  "tokens_out": 4566,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-4-e1": {
+  "calls": 8,
+  "usd": 1.6643,
+  "tokens_in": 314283,
+  "tokens_out": 4645,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-4-e2": {
+  "calls": 8,
+  "usd": 1.6624,
+  "tokens_in": 314273,
+  "tokens_out": 4553,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-4-e3": {
+  "calls": 9,
+  "usd": 1.6907,
+  "tokens_in": 319454,
+  "tokens_out": 4672,
+  "images": 197,
+  "errors": 0
+ },
+ "tess-4-e4": {
+  "calls": 8,
+  "usd": 1.6604,
+  "tokens_in": 314259,
+  "tokens_out": 4459,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-4-e5": {
+  "calls": 8,
+  "usd": 1.666,
+  "tokens_in": 314279,
+  "tokens_out": 4732,
+  "images": 194,
+  "errors": 0
+ },
+ "tess-4-e6": {
+  "calls": 8,
+  "usd": 1.6622,
+  "tokens_in": 314259,
+  "tokens_out": 4546,
+  "images": 194,
+  "errors": 0
+ }
+}

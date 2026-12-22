@@ -1,0 +1,98 @@
+{
+ "evaluator": "55129b31bbb6",
+ "top": 20,
+ "methods": {
+  "tess-0": {
+   "composition": {
+    "A": {
+     "injected": 74,
+     "confirmed": 7,
+     "candidate": 0,
+     "binary": 48,
+     "field": 10,
+     "other": 1
+    },
+    "B": {
+     "injected": 114,
+     "confirmed": 17,
+     "candidate": 5,
+     "binary": 0,
+     "field": 0,
+     "other": 4
+    },
+    "all": {
+     "injected": 240,
+     "confirmed": 53,
+     "candidate": 42,
+     "binary": 288,
+     "field": 153,
+     "other": 204
+    }
+   },
+   "stars": 668,
+   "unclassified_as_positives": {
+    "b": 88,
+    "c": 48,
+    "d": [
+     4,
+     6,
+     6,
+     8,
+     6,
+     8,
+     2
+    ],
+    "net_gain": 40,
+    "p_mcnemar": 0.00038170474523905256,
+    "p_permutation": 0.0078125,
+    "passed": true
+   }
+  },
+  "tess-4": {
+   "composition": {
+    "A": {
+     "injected": 68,
+     "confirmed": 3,
+     "candidate": 0,
+     "binary": 42,
+     "field": 6,
+     "other": 1
+    },
+    "B": {
+     "injected": 101,
+     "confirmed": 14,
+     "candidate": 0,
+     "binary": 0,
+     "field": 0,
+     "other": 5
+    },
+    "all": {
+     "injected": 232,
+     "confirmed": 49,
+     "candidate": 31,
+     "binary": 268,
+     "field": 111,
+     "other": 150
+    }
+   },
+   "stars": 603,
+   "unclassified_as_positives": {
+    "b": 89,
+    "c": 51,
+    "d": [
+     5,
+     7,
+     5,
+     8,
+     7,
+     6
+    ],
+    "net_gain": 38,
+    "p_mcnemar": 0.0008337569429512128,
+    "p_permutation": 0.015625,
+    "passed": true
+   }
+  }
+ },
+ "overlap": 578
+}

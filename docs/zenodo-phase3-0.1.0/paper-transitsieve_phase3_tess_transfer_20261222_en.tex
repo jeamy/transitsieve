@@ -1,0 +1,640 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,left=1.9cm,right=1.9cm,top=2.2cm,bottom=2.5cm,columnsep=0.75cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{flafter}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{link}{HTML}{1F4E8C}
+\usepackage[colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link]{hyperref}
+\hypersetup{
+  pdftitle={Carrying an AI-Ranked Transit Search from Kepler to TESS},
+  pdfauthor={Jeamy Lee},
+  pdfkeywords={exoplanet transit search, TESS, candidate vetting, large language models, preregistration, blind
+               injection, McNemar test, permutation test}}
+\captionsetup{font=small,labelfont=bf}
+
+% No widows, no orphans, no page break after a hyphenated line.
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=10000
+\predisplaypenalty=10000
+
+\definecolor{armA}{HTML}{257DE0}
+\definecolor{armB}{HTML}{F47230}
+\newcommand{\file}[1]{\nolinkurl{#1}}
+
+\title{\textbf{Carrying an AI-Ranked Transit Search\\ from Kepler to TESS}\\[0.3em]
+\large A preregistered test on 2-minute light curves, with blind injections and a withheld sector\\
+(transitsieve Phase 3, method versions \texttt{tess-0} and \texttt{tess-4})}
+\author{Jeamy Lee$^{1}$ \\ \small $^{1}$Independent Researcher / transitsieve and phi-spaces projects}
+\date{Draft of 22 December 2026, not yet published}
+
+\begin{document}
+\raggedbottom
+\twocolumn[
+\maketitle
+
+\begin{center}
+\begin{minipage}{0.88\textwidth}
+\small
+\textbf{Abstract}\par
+\vspace{0.35em}
+An earlier phase of this project found, on Kepler data, that a language model that looks at plots puts more known and
+injected transits among the first 20 signals of a review batch than the detection statistic of the search does. Here we
+test whether the search and that ranking carry over to TESS. The search ran on 2-minute light curves in two versions:
+\texttt{tess-0}, the Kepler method with nothing changed but its adapters to the mission, and \texttt{tess-4}, the same
+with a higher detection threshold set on TESS development data. The evaluation field of 1,574 stars, the measures and the
+decision rule were preregistered, and its labels were read once per method, after all rankings were frozen. Of 280
+eligible blind injections \texttt{tess-0} recovered 241 (86.1\,\%, 95\,\% interval 81.5--89.6\,\%) and \texttt{tess-4} 237
+(84.6\,\%, 80.0--88.4\,\%); of 174 control curves without a planet 29 and 18 gave a signal. The model placed 131 reference
+positives in 140 review slots against 81 for the detection statistic with \texttt{tess-0}, and 115 in 120 against 71 with
+\texttt{tess-4}. It was ahead in every batch, and all preregistered gates were met (net gains 50 and 44; exact McNemar $p <
+10^{-4}$ in both). The two results share most of their stars and are not independent. Most of the difference goes with
+eclipsing binaries, which fill a third of the places of the detection statistic and none of the model's, and which our
+sample holds in a larger share than a random one would. There were four deviations from the preregistration, among them seven and six
+batches instead of eight. The study compares a model with a simple statistic, not with a trained classifier or an expert,
+and it shows no new planet.
+\end{minipage}
+\end{center}
+
+\vspace{0.6em}
+\noindent\textbf{Keywords:} exoplanet transit search; TESS; candidate vetting; large language models; preregistration;
+blind injection; McNemar test; permutation test
+\vspace{1.0em}
+]
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section{Introduction}
+
+A transit search looks for the small periodic dips that a planet causes when it crosses the disc of its star. It returns
+far more periodic signals than a person can inspect: planets, eclipsing binary stars, variable stars and artefacts. The
+order in which the signals are shown therefore decides what a reviewer sees.
+
+Phase~2 of the transitsieve project compared such orders on data of the Kepler mission \cite{phase2}. Eight batches of
+about 141 signals each were ranked by the detection statistic of the search (\emph{arm~A}) and by one language model that
+views a plot sheet of every signal (\emph{arm~B}). Among the first 20 signals of each batch, 160 places in all, arm~A had
+70 reference positives and arm~B 90. By a preregistered rule arm~B was adopted for the pilot. A third arm, a panel of
+three models, was not adopted and plays no part here.
+
+That was one mission. The Transiting Exoplanet Survey Satellite (TESS) \cite{ricker2015} differs in ways that matter to a
+search. It watches a field for a sector of about 27~days instead of four years. Its pixels are 21 arcseconds wide instead
+of 4, so that light of neighbouring stars mixes into a light curve more often. And its targets observed at a cadence of 2~minutes
+are a different selection of stars. This paper asks three questions:
+\begin{enumerate}
+\item \textbf{Frozen transfer.} How does the Kepler procedure perform on TESS when no scientific decision in it changes?
+\item \textbf{Adjusted transfer.} What changes when the method is adjusted on TESS development data?
+\item \textbf{AI review.} Does arm~B still beat arm~A on TESS?
+\end{enumerate}
+A fourth step prepares the next phase: which shortlisted signals have transit times known well enough to be compared with
+measurements of the Gaia mission? Figure~\ref{fig:design} shows the course of the study. A glossary is in
+Appendix~\ref{sec:glossary}.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=4pt, minimum height=1.45cm, text width=2.75cm},
+  arm/.style={box, line width=1pt},
+  flow/.style={-{Stealth[length=5pt]}, draw=black!65, line width=0.6pt}]
+\node[box] (field) at (0,0) {\textbf{Evaluation field}\\1,574 stars, last sector kept back, 526 blind injections};
+\node[box] (search) at (3.9,0) {\textbf{Search}\\\texttt{tess-0} (SDE 9.5)\\\texttt{tess-4} (SDE 11)};
+\node[box] (batch) at (7.8,0) {\textbf{Batches}\\7 and 6, each of 140 signals (one of 141)};
+\node[arm, draw=armA] (a) at (11.7,1.0) {\textbf{Arm A}\\order by SDE,\\then SNR};
+\node[arm, draw=armB] (b) at (11.7,-1.0) {\textbf{Arm B}\\one model reads\\the plot sheets};
+\node[box, text width=2.3cm] (freeze) at (15.4,0) {\textbf{Freeze}\\26 rankings};
+\node[box, text width=5.0cm] (eval) at (15.4-1.35,-3.3) {\textbf{Labels opened once per method}\\recovery of injections;\\positives in each arm's first 20};
+\node[box, text width=4.6cm] (held) at (7.3,-3.3) {\textbf{Withheld sector}\\the first 20 of both arms measured on the sector kept back};
+\node[box, text width=4.2cm] (gaia) at (1.3,-3.3) {\textbf{Gaia gate}\\are the transit times known\\well enough at Gaia's epoch?};
+\draw[flow] (field) -- (search);
+\draw[flow] (search) -- (batch);
+\draw[flow] (batch.east) -- ++(0.25,0) |- (a.west);
+\draw[flow] (batch.east) -- ++(0.25,0) |- (b.west);
+\draw[flow] (a.east) -- ++(0.35,0) |- ([yshift=0.2cm]freeze.west);
+\draw[flow] (b.east) -- ++(0.35,0) |- ([yshift=-0.2cm]freeze.west);
+\draw[flow] (freeze.south) -- (freeze.south |- eval.north);
+\draw[flow] (eval) -- (held);
+\draw[flow] (held) -- (gaia);
+\end{tikzpicture}}
+\caption{The course of the study on the evaluation field. Both method versions search the same stars; each has batches of
+its own. The labels, that is, which signals are injected or catalogued, are opened only after both arms have ranked
+every batch. The last two steps are run on the first 20 signals of both arms and do not enter the decision between the arms.
+In time, the Gaia gate of both methods was finished before the withheld-sector test (Table~\ref{tab:timeline}).}
+\label{fig:design}
+\end{figure*}
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section{The method in two versions}
+
+\subsection{What was carried over}
+
+The search is that of the Phase~2 paper \cite{phase2}, which describes it in full. In short: a light curve is
+cleaned, normalised and detrended with a robust sliding filter \cite{hippke2019}; a box least-squares (BLS) search
+\cite{kovacs2002} fits a periodic box-shaped dip at every trial period from 0.5 to 100~days; a peak of the spectrum is a
+signal when its \emph{signal detection efficiency} (SDE), its height above the surroundings in units of their scatter,
+reaches a threshold; the transits found are masked and the search is repeated, for up to five signals per light curve.
+The reference implementation is that of Astropy \cite{astropy2022}; the runs used the project's own implementation for
+graphics cards, which reproduces its records.
+
+\texttt{tess-0} takes every scientific value from the Kepler method \texttt{kepler-5}, the SDE threshold of 9.5 included.
+Only the \emph{mission adapters} differ: it reads the 2-minute light curves (PDCSAP flux) of the TESS Science Processing
+Operations Center \cite{jenkins2016}, applies the default TESS quality flags of the lightkurve package \cite{lightkurve},
+normalises each sector instead of each quarter, and uses the TESS pixel scale and the stellar radii and masses of the TESS Input Catalog
+\cite{stassun2019}.
+
+\subsection{Development data}
+\label{sec:dev}
+
+Development used stars of the first year of TESS (sectors 1 to 13, southern sky) with open labels: a pilot of 894 stars
+and a \emph{threshold split} of 840. Two adjustments were tried.
+
+\emph{Shorter transits.} A version that also searches for transits shorter than one hour (\texttt{tess-1}) found 39 instead of 36 of 41
+such injections, a difference that chance explains, and lost longer ones. It was not kept, so transits shorter than one hour lie outside this study.
+
+\emph{A higher threshold.} By the rule that had set the threshold on Kepler, the highest of the SDE values 9.5, 10, 10.5 and
+11 that recovers at least 85\,\% of the eligible injections of the threshold split is chosen. All four did
+(Table~\ref{tab:threshold}), so the highest, 11, became the adjusted method, \texttt{tess-4}. It differs from
+\texttt{tess-0} in this one number.
+
+\begin{table}[t]
+\centering
+\small
+\caption{The threshold rule on the threshold split of the development data: 167 eligible injections, 99 control curves,
+300 field stars.}
+\label{tab:threshold}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Version & SDE & Injections & Controls with & Signals on \\
+ & & recovered & a signal & field stars \\
+\midrule
+\texttt{tess-0} & 9.5 & 147 (88.0\,\%) & 29 & 145 \\
+\texttt{tess-2} & 10 & 147 (88.0\,\%) & 27 & 134 \\
+\texttt{tess-3} & 10.5 & 146 (87.4\,\%) & 25 & 126 \\
+\texttt{tess-4} & 11 & 146 (87.4\,\%) & 23 & 122 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{The arms.} Arms A and B also ranked eight development batches of \texttt{tess-0}. In the first 20 places arm~A had 92 and arm~B 147 of 281
+reference positives. This set the expectation and the power analysis; it is not part of the result.
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section{Design of the evaluation}
+
+\subsection{Preregistration}
+
+The questions, the two method files by their SHA-256, the field, the measures, the arms and the decision rule were fixed in
+\file{preregistrations/phase3/2026-12-20.md}. The code and the text were reviewed before by panels of language models
+in the project's FORUM platform (\file{reviews/2026-12-21-phase3/}); these reviews found, among other things, that the program that draws the field
+did not check for a recorded preregistration, which was then built in. The text was signed on 21~December 2026 at 17:08~UTC. The field was drawn
+after that, by a program that refuses to run unless the signed text is on record and names the field's configuration.
+
+\subsection{The evaluation field}
+
+The field comes from the second year of TESS (sectors 14 to 26, northern sky), so that it shares no star with the
+development data. A star needs 2-minute data in at least three sectors, of which the first six at most are used. From
+25,374 such stars 1,750 were drawn in strata fixed beforehand:
+\begin{itemize}
+\item \textbf{Injections} (30\,\%): stars without a known planet, candidate or binary, into whose light curves we put a simulated transit.
+\item \textbf{Confirmed} (5\,\%): hosts of confirmed planets in the table of TESS Objects of Interest (TOI) \cite{guerrero2021,exoarchive}.
+\item \textbf{Candidates} (5\,\%): stars with planet candidates but no confirmed planet in that table.
+\item \textbf{Eclipsing binaries} (10\,\%): stars of the TESS catalogue of eclipsing binaries \cite{prsa2022}.
+\item \textbf{Field} (30\,\%): stars in none of these catalogues.
+\item \textbf{Controls} (10\,\%): light curves turned upside down, or with their sectors shuffled. Neither can hold a periodic transit, so
+that every signal in them is a false alarm.
+\item \textbf{Reserve} (10\,\%): never downloaded.
+\end{itemize}
+Without the reserve these are 1,574 stars with 5,690 light curves.
+
+\textbf{The withheld sector.} The last sector of every star was named in the public record of the draw, not downloaded and not
+searched. It serves as a later second look at the shortlisted signals (Section~\ref{sec:withheld}). A star with three sectors is
+therefore searched on two.
+
+\subsection{Blind injections}
+
+The simulated transits were multiplied into the 2-minute flux. Periods are spread evenly in the logarithm from 0.5~days to a
+third of the observed span (at most 100~days), planet radii from 1 to 10\,\% of the star's, impact parameters up to 0.9. The limb darkening is that of
+the star's type in the TESS band \cite{claret2017}. The seed of the random draw is secret, and the values lie in a \emph{sealed ledger} that neither the search nor the arms can
+read. The public record holds a commitment (a hash) for each injection. Because the injections are made at the level of the finished light
+curve, they do not test the processing before it.
+
+An injection is \emph{eligible} when the star's data could show it: at least three observed transits, an expected
+signal-to-noise ratio (SNR) of at least 10 and a duration of at most 30~hours. A signal matches an event \emph{strictly} when the
+periods agree to 2\,\% and every transit is predicted to within half its duration. A signal at half or twice the
+period is an alias and does not count.
+
+\subsection{Batches and arms}
+
+The signals of each method, without the controls, were drawn into batches star by star until a batch held at least 140.
+Every signal has a pseudonym and a plot sheet: the light curve before and after detrending, the folded transits,
+odd and even transits apart, the light curve half a period later, and the depth of every single transit. A sheet names no star, no
+mission and no absolute time. The Phase~2 paper shows an example.
+
+\textbf{Arm~A} sorts by SDE, then by the SNR of the depth.
+
+\textbf{Arm~B} is Claude Opus~5.5, called as in Phase~2. It sees the plot sheets only. Groups of at most 20 signals are scored from 0 to 100, each
+together with two fixed examples, a clear planet and a clear eclipsing binary from the development data, which put
+the scores of different calls on one scale. The 40 best signals are then put in order in one last call. No call knows
+of another. The prompt is that of Phase~2; the two examples are new.
+
+\subsection{Measure and decision}
+
+A \emph{reference positive} is a signal that strictly matches an injected transit, or a catalogued event on a star of
+the confirmed stratum. The measure is the number of reference positives in the first 20 places of a batch. Signals on
+binaries, on candidates' stars and on field stars count as not positive.
+
+Let $b$ be the positives that only arm~B has in its first 20, $c$ those that only arm~A has, and $d_i$ the difference $b-c$ in batch $i$. Arm~B is
+adopted only if all five gates hold:
+\begin{enumerate}
+\item the exact one-sided McNemar test \cite{mcnemar1947} on $b$ and $c$ gives $p < 0.05$;
+\item the exact sign-flip test over the batches, the share of all sign patterns of the $d_i$ with at least the observed sum, gives $p < 0.05$;
+\item the net gain $b-c$ is at least 16;
+\item no batch has $d_i \le -3$;
+\item no batch has arm~B three or more \emph{injections} below arm~A.
+\end{enumerate}
+The first four are those of Phase~2, with a minimum gain twice as high. The decision for \texttt{tess-0} answers
+question~3; that for \texttt{tess-4} is reported beside it, without a correction for testing twice.
+
+\subsection{Deviations from the preregistration}
+\label{sec:deviations}
+
+There were four, each decided by the project's owner and recorded with its reason in
+\file{preregistrations/phase3/deviations.md} before the step it concerns was run.
+
+\begin{enumerate}
+\item \textbf{Injections on two sectors.} The injection program demanded three downloaded sectors per star. A star with
+three sectors has only two after the last is withheld, and the program stopped before the first injection. The demand was lowered to two in a
+configuration file of its own. This affects 197 of the 584 stars drawn for injections, reserve included.
+
+\item \textbf{Seven and six batches instead of eight.} The field gave fewer signals than planned, 1,022 with \texttt{tess-0} and 874 with
+\texttt{tess-4}, where eight batches need 1,120. The number was planned from the development data, which had not
+lost a sector. Before any batch was drawn or label read, simulations on the development data compared the ways out
+(Table~\ref{tab:power}); the batches were made fewer, not smaller, and every gate was kept. The change was reviewed again.
+
+\item \textbf{A missing checksum.} The program of the withheld-sector test stopped at its first star because of a
+programming error. One line was added.
+
+\item \textbf{A sector without a measurement.} The same program stopped again after 138 signals, at a signal of which no
+transit falls into the withheld data. The preregistration calls this case ``insufficient coverage''; the program now does so too.
+\end{enumerate}
+Deviations 3 and 4 came after the labels had been opened and the arms compared. They concern only the withheld-sector test, no outcome of
+which had been seen, and their code was tested but, unlike the rest of the evaluation code, not reviewed.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Simulated probability that arm~B passes all gates, from the development data of \texttt{tess-0} (2,000 runs). \emph{Gain}: the
+chance that a positive outside arm~A's first 20 enters arm~B's; \emph{loss}: that one inside leaves. On the development batches
+gain was 0.51 and loss 0.45.}
+\label{tab:power}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Batches $\times$ signals & \multicolumn{3}{c}{gain / loss} \\
+ & 0.4 / 0.4 & 0.5 / 0.4 & 0.5 / 0.5 \\
+\midrule
+$8 \times 140$ (as planned) & 0.86 & 0.96 & 0.90 \\
+$7 \times 140$ (\texttt{tess-0}) & 0.84 & 0.96 & 0.89 \\
+$6 \times 140$ (\texttt{tess-4}) & 0.81 & 0.96 & 0.89 \\
+$8 \times 125$ & 0.71 & 0.91 & 0.77 \\
+$8 \times 105$ & 0.35 & 0.73 & 0.41 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Timeline (UTC).}
+\label{tab:timeline}
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Time & Event \\
+\midrule
+21 Dec 17:08 & Preregistration signed and committed \\
+21 Dec 17:09 & Its hash recorded; the field drawn \\
+21 Dec 19:01 & Deviation 1 recorded; injections follow \\
+22 Dec 04:52 & Deviation 2 recorded; its review follows \\
+22 Dec 05:04 & Batches drawn \\
+22 Dec 06:27 & All 26 rankings frozen; labels of \texttt{tess-0} opened \\
+22 Dec 06:54 & Labels of \texttt{tess-4} opened \\
+22 Dec 07:21 & Decision for both methods \\
+22 Dec 07:38 & Gaia gate of \texttt{tess-0} done, of \texttt{tess-4} at 09:32 \\
+22 Dec 09:13 & Deviation 3 recorded \\
+22 Dec 10:37 & Deviation 4 recorded \\
+22 Dec 11:11 & Withheld-sector test done \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section{Results}
+
+\subsection{The search}
+
+Table~\ref{tab:search} gives the results of the search. \texttt{tess-0} recovered 241 of 280 eligible injections strictly, 86.1\,\%. This is close to
+the 87.2\,\% and 88.0\,\% on the two development splits, although a sector was missing. On Kepler the same method had recovered 89.9\,\%
+of 169 eligible injections \cite{phase2}; the two figures rest on differently made injections and cannot be compared closely. Of the 39 eligible injections it missed,
+29 were not found, 9 were found at an alias period and one was lost in the preparation of the light curve.
+
+\begin{table}[t]
+\centering
+\small
+\caption{The search on the evaluation field. Recovery counts eligible events matched strictly; in brackets the 95\,\%
+Wilson interval.}
+\label{tab:search}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+ & \texttt{tess-0} & \texttt{tess-4} \\
+\midrule
+Injections recovered, of 280 & 241 & 237 \\
+\quad in \% & 86.1 & 84.6 \\
+ & (81.5--89.6) & (80.0--88.4) \\
+Confirmed planets, of 67 & 50 & 49 \\
+\quad in \% & 74.6 & 73.1 \\
+ & (63.1--83.5) & (61.5--82.3) \\
+Candidates, of 27 & 17 & 16 \\
+\midrule
+Controls with a signal, of 174 & 29 & 18 \\
+\quad inverted, of 87 & 15 & 10 \\
+\quad shuffled, of 87 & 14 & 8 \\
+Signals on 525 field stars & 159 & 113 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The higher threshold of \texttt{tess-4} cost four injections, all of which \texttt{tess-0} finds, and none was gained. In return it raised
+fewer false alarms: 18 instead of 29 of the control curves gave a signal, and field stars gave 113 signals instead of 159.
+Which version is better depends on what a false alarm costs. The preregistration sets no rule for choosing between them.
+
+Figure~\ref{fig:recovery} shows the recovery by the number of sectors searched. It is lowest with two to four sectors (82 to 85\,\% with
+\texttt{tess-0}) and highest with five (90\,\%), but the intervals overlap widely. Eligibility already demands three transits and enough
+signal, so that short observations show mainly in the number of injections that are not eligible: 246 of 526.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{phase3_recovery_by_sectors.png}
+\caption{Eligible injections recovered strictly, by the number of sectors searched, with 95\,\% Wilson intervals.}
+\label{fig:recovery}
+\end{figure}
+
+\subsection{Arm B against arm A}
+
+Arm~B beat arm~A with both methods and met every gate (Table~\ref{tab:tests}, Figure~\ref{fig:top20}). With \texttt{tess-0} it placed 131 reference
+positives in 140 places, arm~A 81. With \texttt{tess-4} it was 115 in 120, against 71. No batch went against arm~B; the smallest lead was
+four signals. By the preregistered rule the outcome is \emph{adopt arm~B}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{phase3_top20_by_batch.png}
+\caption{Reference positives among the first 20 signals of each arm, per batch. The dashed line marks the 20 places. An order without
+any information would place about six or seven.}
+\label{fig:top20}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Arm~B against arm~A. $b$ and $c$: reference positives that only arm~B or only arm~A has in its first 20; $d_i$:
+their difference per batch. The last two rows of each method are not part of the decision. Rows ``field stars as positives'' count every signal on a field star as
+if it were a planet; this analysis was not preregistered.}
+\label{tab:tests}
+\begin{tabular}{@{}llrrrrrlll@{}}
+\toprule
+Method & Counted & A & B & $b$ & $c$ & Net gain & $d_i$ & McNemar $p$ & Sign-flip $p$ \\
+\midrule
+\texttt{tess-0} & \textbf{reference positives} & 81 & 131 & 88 & 38 & \textbf{50} & 7, 6, 8, 9, 7, 9, 4 & $4.9\times10^{-6}$ & 0.0078 \\
+ & injections only & 74 & 114 & 74 & 34 & 40 & 8, 4, 5, 6, 6, 7, 4 & $7.5\times10^{-5}$ & 0.0078 \\
+ & field stars as positives & 91 & 131 & 88 & 48 & 40 & 4, 6, 6, 8, 6, 8, 2 & $3.8\times10^{-4}$ & 0.0078 \\
+\midrule
+\texttt{tess-4} & \textbf{reference positives} & 71 & 115 & 89 & 45 & \textbf{44} & 6, 8, 7, 8, 8, 7 & $9.0\times10^{-5}$ & 0.0156 \\
+ & injections only & 68 & 101 & 76 & 43 & 33 & 3, 5, 7, 9, 5, 4 & 0.0016 & 0.0156 \\
+ & field stars as positives & 77 & 115 & 89 & 51 & 38 & 5, 7, 5, 8, 7, 6 & $8.3\times10^{-4}$ & 0.0156 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The sign-flip $p$-values are the smallest that seven and six batches allow ($1/128$ and $1/64$), because every difference is
+positive.
+
+The gain holds for the injections alone, which stand in no catalogue. It would also hold if every signal on a field star were a real
+planet, which is the least favourable reading for arm~B, since arm~A has 10 and 6 such signals among its first 20 and arm~B none.
+
+\textbf{The two results are not independent.} Both methods search the same stars. Of the 603 stars in the batches of \texttt{tess-4}, 578 are
+also in those of \texttt{tess-0}. The second result shows that the gain does not hinge on the threshold. It is no replication.
+
+\subsection{What fills the first 20 places}
+
+Figure~\ref{fig:composition} shows where the difference comes from. This breakdown was not preregistered. Arm~A gives 48 of 140 and 42 of 120 places to signals on
+known eclipsing binaries. Eclipses are deep and regular, and a statistic that measures how clearly a dip repeats ranks them high. Arm~B gives
+them no place at all. What it puts there instead are weaker injected transits and signals of confirmed planet systems, 17 instead of 7 with
+\texttt{tess-0}, and five signals on candidates' stars.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{phase3_top20_composition.png}
+\caption{What fills the first 20 places of all batches. The two blue classes are the reference positives. ``Other'' are signals on injected curves
+or in confirmed planet systems that match no injected or catalogued event strictly.}
+\label{fig:composition}
+\end{figure*}
+
+\textbf{A second reference.} ExoMiner++ \cite{valizadegan2025} is a neural network trained to tell planets from false positives in
+TESS data. Its published scores \cite{exominerdata} were compared with the signals on the stars' own curves among the first 20 places, by star and period. With
+\texttt{tess-0} all 22 such signals of arm~B have a score of at least 0.5, against 7 of 65 of arm~A; with \texttt{tess-4} it is 14 of 15 against 3 of 51.
+The network learned partly from the same catalogue of candidates that supplies our labels, so this is a consistency check and no independent proof.
+
+\subsection{The withheld sector}
+\label{sec:withheld}
+
+The first 20 signals of both arms were measured on the sector that had been kept back, with the period and transit time found
+before. A signal is \emph{reproduced on target} when a dip of at least 3\,$\sigma$ appears without a shift of the light's centre (the centroid) of 3\,$\sigma$ or more; a dip with
+such a shift points to a \emph{neighbouring source}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{phase3_withheld.png}
+\caption{The first 20 signals of each arm on the withheld sector. Left: signals on the stars' own curves. Right: signals on injected curves, into whose
+withheld sector the same simulated transit was put; they show how well the test itself works.}
+\label{fig:withheld}
+\end{figure*}
+
+On the stars' own curves both arms have nearly the same number of signals reproduced on target, 19 each with \texttt{tess-0} and 13 and 12 with
+\texttt{tess-4} (Figure~\ref{fig:withheld}). But arm~A needs 65 and 51 places for them, arm~B 22 and 15. Most of arm~A's other signals do repeat, with a shifted
+centroid.
+
+The injected curves are the control of the test. A simulated transit is spread over the whole aperture and moves no light, yet 9 of
+193 (\texttt{tess-0}) and 7 of 174 (\texttt{tess-4}) were called a neighbouring source. The centroid rule thus errs in about one case in twenty.
+
+A dip that repeats on target is not yet a planet: an eclipsing binary repeats just as well. The test removes one-off artefacts and
+points to neighbours, no more.
+
+\subsection{The gate to Gaia}
+
+The next phase of the project will ask whether the measurements of the Gaia mission support or contradict a candidate. For that, its
+transits must be dated back to the years in which Gaia observed. For each of the same signals, period and transit time were
+fitted again with their uncertainty and carried back to the middle of the span of Gaia's fourth data release \cite{gaiadr4}. A signal passes
+when that uncertainty is at most half its transit duration. Nearly all do: 136 of 140 signals of arm~A and 138 of 140 of arm~B with \texttt{tess-0},
+119 and 117 of 120 with \texttt{tess-4}. The gate concerns the timing only and says nothing about the nature of a signal.
+
+\subsection{Cost}
+
+The search took about 6 seconds of processor time per light curve beside the graphics card. Arm~B needed eight calls per batch (nine for the one with 141 signals) and 1.66
+to 1.69~USD, 21.65~USD for all 13 batches. The ranking of the development batches had cost 14.53~USD and the code reviews 19.23~USD. These are the
+amounts recorded by the project; they are not reconciled with the provider's bill.
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section{Discussion}
+
+\textbf{The search carries over.} Without any scientific change the Kepler method finds six of seven eligible injections in TESS
+data. It does so on far shorter observations, with the caveat that ``eligible'' already excludes most planets with long periods.
+
+\textbf{The ranking carries over.} On Kepler arm~B had filled 56\,\% of the review places with reference positives, on TESS
+it is 94 and 96\,\%. This should not be read as the model being better at TESS. The batches differ: 30 and 33\,\% of the TESS signals
+are reference positives, on Kepler it was 20\,\%, and the injections were made in a different way.
+What can be compared is the direction. In both missions the model beat the statistic, and in both it kept signals on plain field stars out of the first 20.
+
+\textbf{Why it works, as far as we can see.} The plot sheet shows a second dip half a period later, and odd and even transits
+of different depth, both marks of a binary. The statistic in arm~A uses neither. An ordinary program could use them too, as established
+vetting pipelines do. This study therefore does not show that a language model is needed. It shows that
+a model that reads the plots does this without being trained for it, for about 1.70~USD per 140 signals.
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item \textbf{The baseline is simple.} Arm~A is an order by signal strength. We did not test against a classifier, a rule-based vetting program or an
+expert. Against any of them the gain could be smaller or vanish.
+
+\item \textbf{The mixture of stars favours arm~B.} Of the 1,400 light curves without the controls, 175 belong to known eclipsing binaries, one in eight. We drew them on
+purpose; a random sample would hold fewer. As arm~A loses a third of its places to binaries, its deficit would be smaller where binaries are rarer. The
+numbers describe this mixture and are no forecast for a survey.
+
+\item \textbf{Most positives are injected.} 240 of 293 reference positives with \texttt{tess-0} and 232 of 281 with \texttt{tess-4} are our own
+simulated transits. They have an ideal shape, sit on uncatalogued stars and skip the processing before the light curve.
+
+\item \textbf{Known planets may be recognised.} The sheets name no star, but a model could in principle know a planet by its period and depth. The gain on injections alone argues against
+this as the main cause.
+
+\item \textbf{Fewer batches than planned.} Seven and six were chosen knowing the number of signals, but no label. The gates were not lowered.
+
+\item \textbf{Unreviewed code.} The withheld-sector test ran with two corrections made after the labels were open.
+
+\item \textbf{The reviews were done by models.} The code reviews are no substitute for a check by a person outside the project. They missed both errors of the withheld-sector
+program and the conflict behind deviation~1.
+
+\item \textbf{One model, one field.} The result holds for one model version in December 2026 and for bright, preselected stars with 2-minute data.
+Transits shorter than one hour were not searched for.
+
+\item \textbf{The tests} assume independence of the discordant positives (McNemar) or symmetry between the arms within a batch (sign-flip). Neither
+is guaranteed by the design, and both use the same rankings.
+\end{itemize}
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section{Conclusion}
+
+A transit search built and frozen on Kepler data recovered 86\,\% of eligible blind injections on TESS without a scientific change. A
+language model that ranks its signals by their plot sheets placed 131 reference positives in 140 review places where the
+detection statistic placed 81, and 115 against 71 in 120 places with a stricter version of the search. Every preregistered gate was
+met, and arm~B is adopted for TESS. The gain comes largely from passing over eclipsing binaries. Whether the model also beats
+a vetting method made for that purpose is open. The study shows no new planet; the next phase will compare the shortlisted signals with data of the Gaia mission.
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section*{Code and Data Availability}
+
+\begingroup\raggedright\setlength{\parindent}{1em}
+
+\textbf{Code and records.} \href{https://github.com/jeamy/transitsieve}{github.com/jeamy/transitsieve}. The search code and the evaluator are those of commit
+\texttt{70f311a}, the batches, the arms, the decision and the Gaia gate of \texttt{fdf5d74}, the withheld-sector test of \texttt{c5eae44}.
+
+\textbf{Preregistration.} \file{preregistrations/phase3/2026-12-20.md} (SHA-256 \texttt{4ff8d3bc\ldots}) and
+\file{preregistrations/phase3/deviations.md}.
+
+\textbf{Reviews.} \file{reviews/2026-12-21-phase3/}.
+
+\textbf{Results.} \file{reviews/2026-12-22-phase3-results/}: the sums from which every result table and figure is made. The tests of
+Table~\ref{tab:tests} can be recomputed from the counts per batch. \file{scripts/zenodo-phase3.py} draws
+Figures~\ref{fig:recovery} to~\ref{fig:withheld} from these files alone.
+
+\textbf{Plan.} \href{https://github.com/jeamy/phi-space/blob/master/docs/transitsieve-phase3-tess-plan-2026-12-18.en.md}{Phase 3 plan}
+in the phi-spaces repository.
+
+\textbf{Not public.} The labels and results of single stars, the assignment of pseudonyms and the dossiers of the
+evaluation field, and the two example signals of arm~B, which are to be used again.
+
+\par\endgroup
+
+\section*{Acknowledgements}
+
+This paper uses data collected by the TESS mission and obtained from the Mikulski Archive for Space Telescopes (MAST), the NASA Exoplanet
+Archive and the VizieR service. The text, the code and the analysis were produced with the help of language models (Claude) under the
+direction of the author.
+
+\begin{thebibliography}{99}
+\small\raggedright
+\setlength{\itemsep}{0.15em}
+\bibitem{phase2} Lee, J. 2026, AI-assisted ranking of Kepler transit signals at a fixed review budget, Zenodo.
+\href{https://doi.org/10.5281/zenodo.25394611}{doi:\nolinkurl{10.5281/zenodo.25394611}}.
+\bibitem{ricker2015} Ricker, G. R., Winn, J. N., Vanderspek, R., et al. 2015, Transiting Exoplanet Survey Satellite, Journal of
+Astronomical Telescopes, Instruments, and Systems, 1, 014003.
+\href{https://doi.org/10.1117/1.JATIS.1.1.014003}{doi:\nolinkurl{10.1117/1.JATIS.1.1.014003}}.
+\bibitem{hippke2019} Hippke, M., David, T. J., Mulders, G. D., \& Heller, R. 2019, W\={o}tan: comprehensive
+time-series detrending in Python, AJ, 158, 143. \href{https://doi.org/10.3847/1538-3881/ab3984}{doi:\nolinkurl{10.3847/1538-3881/ab3984}}.
+\bibitem{kovacs2002} Kov\'acs, G., Zucker, S., \& Mazeh, T. 2002, A box-fitting algorithm in the search for
+periodic transits, A\&A, 391, 369. \href{https://doi.org/10.1051/0004-6361:20020802}{doi:\nolinkurl{10.1051/0004-6361:20020802}}.
+\bibitem{astropy2022} Astropy Collaboration 2022, The Astropy Project: sustaining and growing a community-oriented
+open-source project and the latest major release (v5.0) of the core package, ApJ, 935, 167. \href{https://doi.org/10.3847/1538-4357/ac7c74}{doi:\nolinkurl{10.3847/1538-4357/ac7c74}}.
+\bibitem{jenkins2016} Jenkins, J. M., Twicken, J. D., McCauliff, S., et al. 2016, The TESS science processing operations
+center, Proc. SPIE, 9913, 99133E. \href{https://doi.org/10.1117/12.2233418}{doi:\nolinkurl{10.1117/12.2233418}}.
+\bibitem{lightkurve} Lightkurve Collaboration 2018, Lightkurve: Kepler and TESS time series analysis in Python, Astrophysics
+Source Code Library, ascl:1812.013.
+\bibitem{stassun2019} Stassun, K. G., Oelkers, R. J., Paegert, M., et al. 2019, The revised TESS Input Catalog and Candidate Target
+List, AJ, 158, 138. \href{https://doi.org/10.3847/1538-3881/ab3467}{doi:\nolinkurl{10.3847/1538-3881/ab3467}}.
+\bibitem{guerrero2021} Guerrero, N. M., Seager, S., Huang, C. X., et al. 2021, The TESS Objects of Interest catalog from the TESS
+prime mission, ApJS, 254, 39. \href{https://doi.org/10.3847/1538-4365/abefe1}{doi:\nolinkurl{10.3847/1538-4365/abefe1}}.
+\bibitem{exoarchive} NASA Exoplanet Archive, TESS Objects of Interest table,
+\url{https://exoplanetarchive.ipac.caltech.edu} (accessed December 2026).
+\bibitem{prsa2022} Pr\v{s}a, A., Kochoska, A., Conroy, K. E., et al. 2022, TESS eclipsing binary stars. I. Short-cadence observations of
+4584 eclipsing binaries in sectors 1--26, ApJS, 258, 16. \href{https://doi.org/10.3847/1538-4365/ac324a}{doi:\nolinkurl{10.3847/1538-4365/ac324a}}.
+\bibitem{claret2017} Claret, A. 2017, Limb and gravity-darkening coefficients for the TESS satellite at several metallicities, surface
+gravities, and microturbulent velocities, A\&A, 600, A30. \href{https://doi.org/10.1051/0004-6361/201629705}{doi:\nolinkurl{10.1051/0004-6361/201629705}}.
+\bibitem{mcnemar1947} McNemar, Q. 1947, Note on the sampling error of the difference between correlated proportions
+or percentages, Psychometrika, 12, 153. \href{https://doi.org/10.1007/BF02295996}{doi:\nolinkurl{10.1007/BF02295996}}.
+\bibitem{valizadegan2025} Valizadegan, H., Martinho, M. J. S., Jenkins, J. M., et al. 2025, ExoMiner++: enhanced transit classification and
+a new vetting catalog for 2-minute TESS data, AJ, 170, 287. \href{https://doi.org/10.3847/1538-3881/ae03a4}{doi:\nolinkurl{10.3847/1538-3881/ae03a4}}.
+\bibitem{exominerdata} Martinho, M., \& Valizadegan, H. 2025, ExoMiner++ vetting catalog for 2-minute TESS data, version 1.0.0, Zenodo.
+\href{https://doi.org/10.5281/zenodo.15466293}{doi:\nolinkurl{10.5281/zenodo.15466293}}.
+\bibitem{gaiadr4} European Space Agency, Gaia Data Release 4 content,
+\url{https://www.cosmos.esa.int/web/gaia/dr4} (accessed 20 December 2026).
+\end{thebibliography}
+
+\appendix
+\section{Glossary}
+\label{sec:glossary}
+
+\begin{description}
+\setlength{\itemsep}{0.2em}
+\item[Batch.] A set of 140 signals (one of 141), drawn star by star, that both arms rank.
+\item[BLS.] Box least squares, a search that fits a periodic box-shaped dip to a light curve.
+\item[Centroid.] The centre of the light in the aperture. If it moves during a dip, the dip probably comes from a neighbouring star.
+\item[Control.] A light curve made so that it can hold no periodic transit; its signals are false alarms.
+\item[Eligible.] Said of an event that the data of its star could show: three transits, enough signal, at most 30~hours long.
+\item[Injection.] A simulated transit multiplied into a real light curve.
+\item[Reference positive.] A signal that strictly matches an injection, or a catalogued event on a star with a confirmed planet.
+\item[SDE.] Signal detection efficiency, the height of a peak of the BLS spectrum above its surroundings in units of their scatter.
+\item[Sector.] The field TESS observes for about 27 days.
+\item[Strict match.] A signal whose period agrees with an event's to 2\,\% and that predicts each of its transits to within half the duration.
+\item[TOI.] TESS Object of Interest, an entry in the public list of planet candidates.
+\end{description}
+
+\end{document}
