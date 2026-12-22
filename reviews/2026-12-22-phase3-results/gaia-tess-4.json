@@ -1,0 +1,25 @@
+{
+ "method": "beff59438f601385825b9a26a287cd1966321bb29adfd340409f78de2bd28fe6",
+ "sample": "tess/eval",
+ "batches": [
+  "tess-4-e1",
+  "tess-4-e2",
+  "tess-4-e3",
+  "tess-4-e4",
+  "tess-4-e5",
+  "tess-4-e6"
+ ],
+ "t_gaia_btjd": 866.0,
+ "tolerance_durations": 0.5,
+ "ingress": 0.15,
+ "window": 1.5,
+ "counts": {
+  "A/inj/passes": 69,
+  "A/tess/fit singular": 1,
+  "A/tess/passes": 50,
+  "B/inj/ephemeris too uncertain at Gaia epoch": 2,
+  "B/inj/passes": 103,
+  "B/tess/ephemeris too uncertain at Gaia epoch": 1,
+  "B/tess/passes": 14
+ }
+}

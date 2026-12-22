@@ -77,7 +77,10 @@ def shortlist(orders: dict[str, list[str]], top: int = TOP) -> dict[str, set[str
 
 def measure_withheld(cache: Path, method_path: Path, tic: int, files: list[dict[str, Any]], signal: dict[str, Any],
                      star: dict[str, Any] | None) -> dict[str, Any]:
-    """The frozen ephemeris measured on the withheld sector's files."""
+    """The frozen ephemeris measured on the withheld sector's files. A sector without a cadence in a predicted event
+    has no covered event, so its outcome is "insufficient coverage" without a measurement."""
+    from astropy.timeseries import BoxLeastSquares
+
     from ..analysis.measure import measure
     from ..analysis.read import read_star
     from ..analysis.run import load_method, prepare_series
@@ -85,9 +88,17 @@ def measure_withheld(cache: Path, method_path: Path, tic: int, files: list[dict[
 
     method, _ = load_method(method_path)
     s_cut, _ = read_star(cache, files, method)
+    none = {"events": 0, "covered": 0, "depth_ppm": None, "depth_err_ppm": None, "centroid_sigma": None,
+            "outcome": outcome(0, signal.get("depth_ppm"), None, None, None)}  # insufficient coverage
+    if not len(s_cut.time):
+        return none | {"reason": "no cadence passes the cuts"}
     s, flat, *_ = prepare_series(s_cut, method, star, None)
     c = Candidate(float(signal["period"]), float(signal["t0"]), float(signal["duration_hours"]) / 24,
                   0.0, 0.0, float(signal["sde"]), int(signal["pass"]))
+    ok = np.isfinite(flat)  # `measure` needs a cadence in transit, by the same mask as its compute_stats
+    if not ok.any() or not BoxLeastSquares(s.time[ok], flat[ok], s.flux_err[ok]).transit_mask(
+            s.time[ok], c.period, c.duration, c.t0).any():
+        return none | {"reason": "no cadence in a predicted event"}
     m = measure(s, flat, c, [], method)
     cadence_days = float(method["read"]["cadence_s"]) / 86400
     cov = covered_events(m["single_events"], c.duration, cadence_days)

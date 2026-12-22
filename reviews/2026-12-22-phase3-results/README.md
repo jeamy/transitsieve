@@ -3,7 +3,8 @@
 Aggregates only, as the commands returned them (`evaluate-<method>.json`, `decide-<method>.json`). Preregistration
 `preregistrations/phase3/2026-12-20.md` with deviations 1 and 2 (`preregistrations/phase3/deviations.md`). The sealed split
 was opened once per method, after all 26 rankings were frozen, by evaluator `55129b31bbb6` from a checkout at
-`70f311a6005f`; `decide` ran on the build F4 reviewed. The withheld-sector test and the Gaia gate are not in here yet.
+`70f311a6005f`; `decide` ran on the build F4 reviewed. The Gaia gate ran on the same build
+(`gaia-<method>.json`). The withheld-sector test is not in here yet.
 
 ## The search
 
@@ -46,3 +47,15 @@ Reference positives in each arm's first 20 of a batch.
 The decision on tess-0 answers the preregistration's question 3; tess-4's is reported beside it. The two rest on the same
 stars and are not independent of each other. B's gain is measured against arm A, the ranking by SDE and SNR, and mostly
 on injected signals.
+
+## The Gaia gate
+
+The signals in each arm's first 20 (a signal in both counts in both), by curve; passing means the transit time is known
+at Gaia DR4's middle epoch to half a duration, not that the signal is a planet.
+
+| | tess-0: A | B | tess-4: A | B |
+|---|---|---|---|---|
+| Passes, own curves | 61 | 21 | 50 | 14 |
+| Passes, injected curves | 75 | 117 | 69 | 103 |
+| Ephemeris too uncertain | 1 | 2 | 0 | 3 |
+| Fit singular | 3 | 0 | 1 | 0 |

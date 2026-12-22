@@ -117,3 +117,20 @@ and a repeat gives the same. The full test suite passes.
 **Decision (owner, 22 December 2026).** The withheld-sector test runs for both methods with this fix, without a further
 FORUM review. So this one step runs on code no review has read; the report says so. The Gaia gate, `decide` and the
 sealed opening ran on reviewed builds.
+
+## Finding 4: a withheld sector without a cadence in a predicted event (22 December 2026; decision open)
+
+**What happened.** With deviation 3 the withheld test of tess-0 measured 138 of its 237 shortlisted signals and then
+stopped: for one signal no cadence of the withheld sector lies in a predicted event, and Astropy's `compute_stats`, which
+`analysis/measure.py` calls, fails on an empty transit. The 138 sealed rows are written; the public counts come only at
+the end, so no outcome was shown or looked at. The test of tess-4 has not started.
+
+**What the preregistration says.** "**insufficient coverage:** no predicted event with half its expected in-transit
+cadences". A sector with no cadence in any predicted event is that case, without a choice.
+
+**The proposed fix.** `phase3/withheld.py` `measure_withheld` asks before the measurement, by the same mask Astropy uses,
+whether any cadence is in transit, and returns "insufficient coverage" with the reason if none is, or if no cadence passes
+the quality cuts. Every other signal is measured as before, so the 138 rows stay as they are (a repeat writes the same
+payload or stops on a conflict). Checked: the end-to-end test holds both cases; a rehearsal on the open development field
+(`tess-0`'s 1,464 signals, each on its star's last searched sector alone) ended without a crash, 29 of them this case. The
+fix has not been run on the evaluation field.
