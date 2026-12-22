@@ -98,7 +98,7 @@ further stars (a new sample, download and analysis, and more code to review).
 
 **Effect on the report.** The report names both deviations beside the decision, with the number of batches.
 
-## Finding 3: the withheld-sector test stops on a missing checksum (22 December 2026; decision open)
+## Deviation 3: the withheld-sector test runs with a corrected file list (22 December 2026)
 
 **What happened.** `phase3 withheld` for tess-0 stopped at its first star with `KeyError: 'sha256'`:
 `phase3/withheld.py` `run` hands the withheld files to `analysis/read.py` `read_star` without the SHA-256 that function
@@ -109,7 +109,11 @@ code review met the error.
 `WithheldRow` and no `WithheldResult` exist and nothing was measured or shown. The withheld test of tess-4 was not started.
 The arms' decision and the evaluation were finished before and do not depend on it.
 
-**The proposed fix.** `run` adds each file's SHA-256 to the list; no rule, threshold or measured value changes. A new test
+**The fix** (`a853001`). `run` adds each file's SHA-256 to the list; no rule, threshold or measured value changes. A new test
 (`tests/test_phase3_withheld.py`, `test_the_whole_run_on_synthetic_stars`) runs the whole command on synthetic stars: an
 injected transit comes back on target, a flat star is covered without a dip, a missing sector is insufficient coverage,
-and a repeat gives the same. The fix has not been run on the evaluation field.
+and a repeat gives the same. The full test suite passes.
+
+**Decision (owner, 22 December 2026).** The withheld-sector test runs for both methods with this fix, without a further
+FORUM review. So this one step runs on code no review has read; the report says so. The Gaia gate, `decide` and the
+sealed opening ran on reviewed builds.
