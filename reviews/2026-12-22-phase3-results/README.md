@@ -80,8 +80,10 @@ The same signals, measured with their frozen ephemeris on the sector kept back.
 | Covered but missing dip | 0 | 1 | 0 | 1 |
 | Insufficient coverage | 0 | 5 | 0 | 6 |
 
-- An injected transit moves no light, so "neighbouring source" on an injected curve is a false alarm of the centroid rule:
-  9 of 193 entries of tess-0, 7 of 174 of tess-4.
+- The injection multiplies only the flux; the centroid columns stay unchanged, so a shift at an injected transit is noise or
+  drift of the star's own data. Among strictly recovered injections with a dip of 3 sigma or more and a measurable shift,
+  each counted once, the rule called 6 of 136 (tess-0) and 5 of 131 (tess-4) a neighbouring source, about 4 %
+  (`secondary.json`). The per-arm counts above count a signal in both arms twice.
 - "Reproduced on target" includes dips whose centroid shift cannot be measured: 12 of arm B's (10 injected) for tess-0, 13
   (10 injected) for tess-4, none of arm A's.
 - The outcome says that a dip repeats, not that it is a planet: an eclipsing binary repeats as well.

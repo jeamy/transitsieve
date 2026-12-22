@@ -1,0 +1,114 @@
+{
+ "tess-0": {
+  "centroid": {
+   "by_arm": {
+    "A/inj/plausible neighbouring source/measured": 3,
+    "A/inj/reproduced on target/measured": 72,
+    "A/tess/covered but missing dip/measured": 3,
+    "A/tess/insufficient coverage/measured": 4,
+    "A/tess/plausible neighbouring source/measured": 39,
+    "A/tess/reproduced on target/measured": 19,
+    "B/inj/covered but missing dip/measured": 1,
+    "B/inj/insufficient coverage/not measurable": 5,
+    "B/inj/plausible neighbouring source/measured": 6,
+    "B/inj/reproduced on target/measured": 96,
+    "B/inj/reproduced on target/not measurable": 10,
+    "B/tess/plausible neighbouring source/measured": 3,
+    "B/tess/reproduced on target/measured": 17,
+    "B/tess/reproduced on target/not measurable": 2
+   },
+   "control": {
+    "matched": 145,
+    "matched, shift measurable": 136,
+    "matched, shift measurable, called neighbouring": 6,
+    "unmatched": 2
+   },
+   "distinct": {
+    "inj/covered but missing dip": 1,
+    "inj/insufficient coverage": 5,
+    "inj/plausible neighbouring source": 7,
+    "inj/reproduced on target": 140,
+    "tess/covered but missing dip": 3,
+    "tess/insufficient coverage": 4,
+    "tess/plausible neighbouring source": 42,
+    "tess/reproduced on target": 35
+   }
+  },
+  "short": {
+   "injected": 41,
+   "eligible": 15,
+   "eligible_strict": 14
+  },
+  "gaia": {
+   "by_arm": {
+    "A/inj/passes": 75,
+    "A/tess/ephemeris too uncertain at Gaia epoch": 1,
+    "A/tess/fit singular": 3,
+    "A/tess/passes": 61,
+    "B/inj/ephemeris too uncertain at Gaia epoch": 1,
+    "B/inj/passes": 117,
+    "B/tess/ephemeris too uncertain at Gaia epoch": 1,
+    "B/tess/passes": 21
+   },
+   "singular": {
+    "the normal matrix is not invertible": 3
+   }
+  }
+ },
+ "tess-4": {
+  "centroid": {
+   "by_arm": {
+    "A/inj/plausible neighbouring source/measured": 2,
+    "A/inj/reproduced on target/measured": 67,
+    "A/tess/covered but missing dip/measured": 1,
+    "A/tess/insufficient coverage/measured": 2,
+    "A/tess/plausible neighbouring source/measured": 35,
+    "A/tess/reproduced on target/measured": 13,
+    "B/inj/covered but missing dip/measured": 1,
+    "B/inj/insufficient coverage/not measurable": 6,
+    "B/inj/plausible neighbouring source/measured": 5,
+    "B/inj/reproduced on target/measured": 83,
+    "B/inj/reproduced on target/not measurable": 10,
+    "B/tess/insufficient coverage/not measurable": 1,
+    "B/tess/plausible neighbouring source/measured": 2,
+    "B/tess/reproduced on target/measured": 9,
+    "B/tess/reproduced on target/not measurable": 3
+   },
+   "control": {
+    "matched": 141,
+    "matched, shift measurable": 131,
+    "matched, shift measurable, called neighbouring": 5,
+    "unmatched": 1
+   },
+   "distinct": {
+    "inj/covered but missing dip": 1,
+    "inj/insufficient coverage": 6,
+    "inj/plausible neighbouring source": 6,
+    "inj/reproduced on target": 136,
+    "tess/covered but missing dip": 1,
+    "tess/insufficient coverage": 3,
+    "tess/plausible neighbouring source": 37,
+    "tess/reproduced on target": 24
+   }
+  },
+  "short": {
+   "injected": 41,
+   "eligible": 15,
+   "eligible_strict": 14
+  },
+  "gaia": {
+   "by_arm": {
+    "A/inj/passes": 69,
+    "A/tess/fit singular": 1,
+    "A/tess/passes": 50,
+    "B/inj/ephemeris too uncertain at Gaia epoch": 2,
+    "B/inj/passes": 103,
+    "B/tess/ephemeris too uncertain at Gaia epoch": 1,
+    "B/tess/passes": 14
+   },
+   "singular": {
+    "the normal matrix is not invertible": 1
+   }
+  }
+ }
+}

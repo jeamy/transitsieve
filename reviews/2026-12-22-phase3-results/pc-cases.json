@@ -1,0 +1,62 @@
+{
+ "tess-0": {
+  "cases": {
+   "worst (primary)": {
+    "b": 88,
+    "c": 38,
+    "net_gain": 50,
+    "p_mcnemar": 4.924019083467684e-06,
+    "p_permutation": 0.0078125,
+    "passed": true,
+    "A": 81,
+    "B": 131
+   },
+   "best (PC as positives)": {
+    "b": 93,
+    "c": 38,
+    "net_gain": 55,
+    "p_mcnemar": 8.502525903340032e-07,
+    "p_permutation": 0.0078125,
+    "passed": true,
+    "A": 81,
+    "B": 136
+   }
+  },
+  "positives_in_batches": {
+   "inj": 240,
+   "confirmed": 53,
+   "pc": 23
+  },
+  "strict_injection_matches_in_field": 255
+ },
+ "tess-4": {
+  "cases": {
+   "worst (primary)": {
+    "b": 89,
+    "c": 45,
+    "net_gain": 44,
+    "p_mcnemar": 9.006880177086376e-05,
+    "p_permutation": 0.015625,
+    "passed": true,
+    "A": 71,
+    "B": 115
+   },
+   "best (PC as positives)": {
+    "b": 89,
+    "c": 45,
+    "net_gain": 44,
+    "p_mcnemar": 9.006880177086376e-05,
+    "p_permutation": 0.015625,
+    "passed": true,
+    "A": 71,
+    "B": 115
+   }
+  },
+  "positives_in_batches": {
+   "inj": 232,
+   "confirmed": 49,
+   "pc": 20
+  },
+  "strict_injection_matches_in_field": 248
+ }
+}
