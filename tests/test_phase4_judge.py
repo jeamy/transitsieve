@@ -58,3 +58,21 @@ def test_the_quality_rule_reads_flags_and_errors_never_the_flux():
     assert not j.visit_ok(row | {"g_n_obs": "4"}, 0.001, 0.001)
     assert not j.visit_ok(row, 0.02, 0.001)
     assert not j.visit_ok(row | {"g_flux": ""}, 0.001, 0.001)
+
+
+def test_server_errors_are_retried_and_client_errors_are_not(tmp_path):
+    import httpx
+    import pytest
+
+    def archive(codes):
+        seen = iter(codes)
+        http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(next(seen), text="a\n1\n")))
+        return g.Archive(tmp_path / str(len(codes)), http, pause_s=0, waits_s=(0, 0))
+
+    assert archive([503, 503, 200]).adql("q") == [{"a": "1"}]
+    a = archive([401, 200])
+    with pytest.raises(httpx.HTTPStatusError):
+        a.adql("q")
+    assert a.calls == 0 and a.adql("q") == [{"a": "1"}]
+    with pytest.raises(httpx.HTTPStatusError):
+        archive([503, 503, 503, 200]).adql("q")

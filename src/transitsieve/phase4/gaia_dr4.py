@@ -45,10 +45,26 @@ def gaia_to_btjd(t: float) -> float:
 class Archive:
     """The two services, through a cache keyed by the request. `client` is an httpx.Client (tests pass a fake)."""
 
-    def __init__(self, cache: Path, client: Any, pause_s: float = 0.2):
+    def __init__(self, cache: Path, client: Any, pause_s: float = 0.2, waits_s: tuple[float, ...] = (30, 60, 120, 300, 600)):
         self.root = Path(cache) / "gaia"
-        self.client, self.pause = client, pause_s
+        self.client, self.pause, self.waits = client, pause_s, waits_s
         self.calls = 0  # requests that went to the network
+
+    def _send(self, call) -> bytes:
+        """The body of `call()`; a server error (5xx) or a broken connection is retried after each of `waits`, any
+        other failure raises at once."""
+        import httpx
+
+        for wait in (*self.waits, None):
+            try:
+                r = call()
+                r.raise_for_status()
+                return r.content
+            except (httpx.TransportError, httpx.HTTPStatusError) as e:
+                if wait is None or (isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500):
+                    raise
+                time.sleep(wait)
+        raise AssertionError("unreachable")
 
     def _cached(self, kind: str, key: str, fetch) -> bytes:
         h = hashlib.sha256(key.encode()).hexdigest()
@@ -69,9 +85,7 @@ class Archive:
 
     def adql(self, query: str) -> list[dict[str, str]]:
         def get():
-            r = self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query})
-            r.raise_for_status()
-            return r.content
+            return self._send(lambda: self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query}))
         return list(csv.DictReader(io.StringIO(self._cached("tap", query, get).decode())))
 
     def epoch_photometry(self, source_id: int) -> list[dict[str, str]]:
@@ -79,9 +93,7 @@ class Archive:
                   "RELEASE": "Gaia DR4"}
 
         def get():
-            r = self.client.get(DATA, params=params)
-            r.raise_for_status()
-            return r.content
+            return self._send(lambda: self.client.get(DATA, params=params))
         return list(csv.DictReader(io.StringIO(self._cached("epoch", json.dumps(params, sort_keys=True), get).decode())))
 
     def renorm_table(self) -> list[tuple[float, float, float]]:
@@ -89,9 +101,7 @@ class Archive:
         import zipfile
 
         def get():
-            r = self.client.get(RENORM_ZIP)
-            r.raise_for_status()
-            return r.content
+            return self._send(lambda: self.client.get(RENORM_ZIP))
         data = self._cached("aux", RENORM_ZIP, get)
         if hashlib.sha256(data).hexdigest() != RENORM_SHA256:
             raise ValueError("the renormalisation coefficients are not the pinned file")
