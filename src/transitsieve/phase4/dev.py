@@ -85,9 +85,9 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
     if ident["dr4"] is None:
         return {"outcome": "unresolved", "why": ident["why"]}
     src = g.source(archive, ident["dr4"])
-    if not src.get("phot_g_mean_mag"):
+    gmag = float(src.get("phot_g_mean_mag") or "nan")
+    if not math.isfinite(gmag):
         return {"outcome": "no usable coverage", "why": "no G magnitude", "dr4": ident["dr4"]}
-    gmag = float(src["phot_g_mean_mag"])
     rows = archive.epoch_photometry(ident["dr4"])
     add = g.additional_error(renorm, gmag)
     vis = []
@@ -97,7 +97,7 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
         except (TypeError, ValueError):
             continue
         err = math.hypot(e, add)
-        if math.isfinite(t) and math.isfinite(f) and f > 0 and math.isfinite(err) and err > 0:
+        if all(map(math.isfinite, (t, f, e, err))) and f > 0 and e > 0:  # the measured error, before the added one
             vis.append((r, f, err, t))
     if not vis:
         return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag, "dr4": ident["dr4"]}

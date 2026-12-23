@@ -73,10 +73,11 @@ def test_nothing_is_asked_before_the_preregistration_and_the_reviewed_build(fiel
 def test_a_failed_request_gives_no_result_and_a_rerun_completes_it(field, monkeypatch, capsys):
     cache, store, sealed, pre = field
     record(store, pre)
-    down = [True]
+    down, asked = [True], []
 
     def case(archive, renorm, row, fit, depth):
         assert archive.root == cache / "sealed" / "gaia"
+        asked.append(depth)
         if depth > 0.001 and down[0]:
             raise httpx.ConnectError("source 4242")
         return {"outcome": "supporting dimming", "depth": 0.01, "depth_err": 0.001, "in": 1}
@@ -91,6 +92,7 @@ def test_a_failed_request_gives_no_result_and_a_rerun_completes_it(field, monkey
     assert out["groups"]["candidate, not catalogued"]["supporting_from_one_visit"] == 1
     assert "tic" not in json.dumps(out)
     assert go(cache, pre) == out
+    assert sorted(asked) == [0.001, 0.001001, 0.001001]  # the finished case is asked once, the failed one again
     assert len(list(sealed.records("Phase4Opening"))) == 1
 
 
@@ -126,11 +128,23 @@ def test_no_log_line_names_a_source_and_an_error_text_closes_no_case(field, monk
 def test_quiet_holds_for_a_logger_made_inside(caplog):
     import logging
 
+    seen = []
+
+    class Direct(logging.Handler):
+        def emit(self, record):
+            seen.append(record.getMessage())
+
     caplog.set_level("DEBUG")
     with p4.quiet():
-        logging.getLogger("httpcore.made_later").debug("source 1")
-    logging.getLogger("httpx").info("after")
-    assert "source 1" not in caplog.text and "after" in caplog.text
+        child = logging.getLogger("httpcore.made_later")
+        child.setLevel(logging.DEBUG)
+        child.addHandler(Direct())
+        child.debug("source 1")
+        child.critical("source 1")
+    assert not seen and "source 1" not in caplog.text
+    child.debug("after")
+    assert seen == ["after"] and "after" in caplog.text
+    child.handlers.clear()
 
 
 def test_the_two_gaia_tables_and_the_comparison():

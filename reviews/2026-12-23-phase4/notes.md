@@ -25,3 +25,22 @@ test and the cases behind the scatter are stated in the draft. Found while doing
 have failed for ever; it now has no usable coverage.
 
 No threshold changed. The development run gives the same counts as before (`phase4/dev/2026-12-23.json`), 0 archive calls.
+
+## Follow-up F1, at `f374e9f884e1c535c1b0acb1c79cef339d0573b6`
+
+Task `bmxzoxkzy5855186d`, run `rmxzoxxgoc3aec869`, 570k tokens, 2.65 USD; version 14 (`f1/result.md`,
+`f1/discussion.json`). Items 4, 5 and 6 closed, item 3 withdrawn; the interval, the 10 % rule and the Fisher test
+recomputed and equal. Verdict: **REQUIRED CHANGES**, three edge cases:
+
+| Open point | Done (`f1/changes.diff`) |
+|---|---|
+| The header was checked on a fetch, not on a read from the cache | `with_columns` checks both, for TAP and epoch photometry, the latter with every column the judgment reads (N1) |
+| A measured flux error of zero or below was hidden by the added error | `gaia_case` needs the measured error itself finite and positive |
+| A logger made during the run with a handler of its own could still emit | `quiet` switches logging off for the process (`logging.disable`) and restores it |
+
+Also taken: a G magnitude "nan" counts as missing (N2); the test counts the calls of a restart (N3). An empty body of the
+data server stays "no epoch photometry": on 2026-12-23 it answered status 200 with zero bytes for an id that has none; an
+empty body of the TAP service is an error. The sealed run's cache starts empty: no request for a sealed star was ever
+made. 311 tests pass; the development counts are unchanged. None of the three occurred in the development run.
+
+The two approved runs are used: 7.46 USD. The changes after F1 have no assent yet.

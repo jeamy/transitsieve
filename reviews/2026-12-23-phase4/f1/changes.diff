@@ -1,0 +1,238 @@
+diff --git a/src/transitsieve/phase4/dev.py b/src/transitsieve/phase4/dev.py
+index 53dc095..689344d 100644
+--- a/src/transitsieve/phase4/dev.py
++++ b/src/transitsieve/phase4/dev.py
+@@ -85,9 +85,9 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
+     if ident["dr4"] is None:
+         return {"outcome": "unresolved", "why": ident["why"]}
+     src = g.source(archive, ident["dr4"])
+-    if not src.get("phot_g_mean_mag"):
++    gmag = float(src.get("phot_g_mean_mag") or "nan")
++    if not math.isfinite(gmag):
+         return {"outcome": "no usable coverage", "why": "no G magnitude", "dr4": ident["dr4"]}
+-    gmag = float(src["phot_g_mean_mag"])
+     rows = archive.epoch_photometry(ident["dr4"])
+     add = g.additional_error(renorm, gmag)
+     vis = []
+@@ -97,7 +97,7 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
+         except (TypeError, ValueError):
+             continue
+         err = math.hypot(e, add)
+-        if math.isfinite(t) and math.isfinite(f) and f > 0 and math.isfinite(err) and err > 0:
++        if all(map(math.isfinite, (t, f, e, err))) and f > 0 and e > 0:  # the measured error, before the added one
+             vis.append((r, f, err, t))
+     if not vis:
+         return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag, "dr4": ident["dr4"]}
+diff --git a/src/transitsieve/phase4/gaia_dr4.py b/src/transitsieve/phase4/gaia_dr4.py
+index c0abbf5..ca58989 100644
+--- a/src/transitsieve/phase4/gaia_dr4.py
++++ b/src/transitsieve/phase4/gaia_dr4.py
+@@ -42,6 +42,16 @@ def gaia_to_btjd(t: float) -> float:
+     return jd_tcb - L_B * (jd_tcb - T_TDB0) - BTJD0
+ 
+ 
++EPOCH_COLUMNS = ("g_obs_time", "g_flux", "g_flux_error", "g_n_obs", "transit_proc_flags")
++
++
++def with_columns(body: bytes, columns: tuple[str, ...], who: str) -> bytes:
++    """`body` when it is a CSV table holding `columns`; ValueError otherwise. Pure."""
++    if not set(columns) <= set(next(csv.reader(io.StringIO(body.decode())), [])):
++        raise ValueError(f"the {who} answered without the table asked for")
++    return body
++
++
+ class Archive:
+     """The two services, through a cache keyed by the request. `client` is an httpx.Client (tests pass a fake)."""
+ 
+@@ -86,26 +96,26 @@ class Archive:
+ 
+     def adql(self, query: str, columns: tuple[str, ...]) -> list[dict[str, str]]:
+         """The rows of a query whose CSV header must hold `columns`: an error text under status 200, in any form, is no
+-        empty result. Checked before the answer is cached."""
+-        def get():
+-            body = self._send(lambda: self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
+-                                                                  "QUERY": query}))
+-            header = next(csv.reader(io.StringIO(body.decode())), [])
+-            if not set(columns) <= set(header):
+-                raise ValueError("the TAP service answered without the table asked for")
+-            return body
+-        return list(csv.DictReader(io.StringIO(self._cached("tap", query, get).decode())))
++        empty result. Checked before an answer is cached and again when it is read from the cache."""
++        def checked(body: bytes) -> bytes:
++            return with_columns(body, columns, "TAP service")
++
++        data = checked(self._cached("tap", query, lambda: checked(self._send(lambda: self.client.post(
++            TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query})))))
++        return list(csv.DictReader(io.StringIO(data.decode())))
+ 
+     def epoch_photometry(self, source_id: int) -> list[dict[str, str]]:
++        """The visits; [] for an empty body, the data server's answer for an id without epoch photometry (seen
++        2026-12-23). Any other body must hold the columns the judgment reads, also when it comes from the cache."""
+         params = {"ID": f"Gaia DR4 {source_id}", "RETRIEVAL_TYPE": "EPOCH_PHOTOMETRY", "FORMAT": "csv",
+                   "RELEASE": "Gaia DR4"}
+ 
+-        def get():
+-            body = self._send(lambda: self.client.get(DATA, params=params))
+-            if body.strip() and b"g_flux" not in body.split(b"\n", 1)[0]:  # an empty body: no epoch photometry
+-                raise ValueError("the data server answered without an epoch photometry table")
+-            return body
+-        return list(csv.DictReader(io.StringIO(self._cached("epoch", json.dumps(params, sort_keys=True), get).decode())))
++        def checked(body: bytes) -> bytes:
++            return with_columns(body, EPOCH_COLUMNS, "data server") if body else body
++
++        data = checked(self._cached("epoch", json.dumps(params, sort_keys=True), lambda: checked(self._send(
++            lambda: self.client.get(DATA, params=params)))))
++        return list(csv.DictReader(io.StringIO(data.decode())))
+ 
+     def renorm_table(self) -> list[tuple[float, float, float]]:
+         """(lo, hi, additional flux error) per G magnitude bin, from the published zip (its sha256 checked)."""
+diff --git a/src/transitsieve/phase4/run.py b/src/transitsieve/phase4/run.py
+index 1c085b6..e55dae0 100644
+--- a/src/transitsieve/phase4/run.py
++++ b/src/transitsieve/phase4/run.py
+@@ -15,8 +15,8 @@ public). A case whose archive request fails has no outcome: the run ends without
+ answers already received coming from the cache. One process at a time runs on a cache directory.
+ 
+ **What leaves.** Counts only. Rows, queries and responses, which name stars, stay under `<cache>/sealed` (mode 700); a
+-failure prints the exception's type and HTTP status, not its text, which would hold a source id, and the HTTP library's
+-own log lines, which hold request URLs, are off while the archive is asked.
++failure prints the exception's type and HTTP status, not its text, which would hold a source id, and
++logging, where the HTTP library writes request URLs, is off while the archive is asked.
+ """
+ 
+ from __future__ import annotations
+@@ -115,18 +115,15 @@ def compare(groups: dict[str, Any]) -> dict[str, Any]:
+ 
+ @contextmanager
+ def quiet():
+-    """The HTTP library logs request URLs, which name sources: inside, nothing of `httpx` or `httpcore` reaches a
+-    handler, whatever the level (a child logger passes its lines up to these two, and they pass nothing on)."""
+-    logs = [logging.getLogger(n) for n in ("httpx", "httpcore")]
+-    logs += [logging.getLogger(n) for n in list(logging.root.manager.loggerDict) if n.startswith(("httpx.", "httpcore."))]
+-    held = [(x.disabled, x.propagate) for x in logs]
+-    for x in logs:
+-        x.disabled, x.propagate = True, False
++    """The HTTP library logs request URLs, which name sources: inside, no logger of the process emits anything at any
++    standard level (`logging.disable`), so no handler receives a line, neither an ancestor's nor one attached to a logger made
++    meanwhile. The run's own messages go to stderr by `print`."""
++    held = logging.root.manager.disable
++    logging.disable(logging.CRITICAL)
+     try:
+         yield
+     finally:
+-        for x, (d, p) in zip(logs, held):
+-            x.disabled, x.propagate = d, p
++        logging.disable(held)
+ 
+ 
+ def run(cache: Path, method_path: Path, preregistration: Path, evaluator: str, http: Any = None,
+diff --git a/tests/test_phase4_judge.py b/tests/test_phase4_judge.py
+index 7c7c439..f4316ea 100644
+--- a/tests/test_phase4_judge.py
++++ b/tests/test_phase4_judge.py
+@@ -97,6 +97,33 @@ def test_an_error_document_under_status_200_is_not_an_empty_answer(tmp_path):
+     assert not list(tmp_path.rglob("*.bin"))
+ 
+ 
++@pytest.mark.parametrize("text", ["<VOTABLE/>", "ERROR: the service is busy, try again", ""])
++def test_an_error_body_already_in_the_cache_closes_no_case(tmp_path, text):
++    from transitsieve.phase4.dev import gaia_case
++
++    class Cached(g.Archive):  # every answer comes from the cache, whatever is asked
++        def _cached(self, kind, key, fetch):
++            return text.encode()
++
++    a = Cached(tmp_path, None)
++    for ask in (lambda: g.resolve(a, 1), lambda: g.source(a, 1), lambda: g.neighbours(a, 1, 1, 42), lambda: g.known(a, 1),
++                lambda: gaia_case(a, [], {"GAIA": "2"}, FIT, 0.01)):
++        with pytest.raises(ValueError):
++            ask()
++    if text:
++        with pytest.raises(ValueError):
++            a.epoch_photometry(1)
++    else:  # the data server's answer for an id without epoch photometry
++        assert a.epoch_photometry(1) == []
++
++
++def test_a_real_cache_file_with_an_error_body_is_refused(tmp_path):
++    a = g.Archive(tmp_path, None, pause_s=0, waits_s=())
++    a._cached("tap", "q", lambda: b"ERROR: busy")
++    with pytest.raises(ValueError):
++        a.adql("q", ("source_id",))
++
++
+ class Photometry:
+     """An archive with one star of G 12 and the given epoch photometry rows."""
+ 
+@@ -120,14 +147,17 @@ def test_unusable_measurements_are_dropped_and_never_raise():
+     from transitsieve.phase4.dev import gaia_case
+ 
+     bad = [row("nan"), row("inf"), row(2000, "nan"), row(2000, 0), row(2000, -5), row(2000, 1000, "nan"),
+-           row(2000, 1000, 0), row(2000, "")]
++           row(2000, 1000, 0), row(2000, 1000, -1), row(2000, 1000, "inf"), row(2000, "")]
+     for rows in [[b] for b in bad] + [bad, []]:
+         r = gaia_case(Photometry(rows), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01)
+         assert (r["outcome"], r["why"]) == ("no usable coverage", "no epoch photometry")
+     good = [row(2000 + i * 0.37) for i in range(20)]
+     a, b = (gaia_case(Photometry(x), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01) for x in (good, good + bad))
++    for e in (-1, 0):
++        assert gaia_case(Photometry(good + [row(2100, 1000, e)]), [(3.0, 21.0, 0.5)], {"GAIA": "2"}, FIT, 0.01)["kept_visits"] == 20
+     assert a["kept_visits"] == b["kept_visits"] == 20 and a["outcome"] == b["outcome"]
+-    assert gaia_case(Photometry(good, gmag=""), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
++    for gmag in ("", "nan"):
++        assert gaia_case(Photometry(good, gmag=gmag), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
+     assert not j.visit_ok(row(2000), 0.0, 0.001)
+ 
+ 
+diff --git a/tests/test_phase4_run.py b/tests/test_phase4_run.py
+index 51733ab..a7f968f 100644
+--- a/tests/test_phase4_run.py
++++ b/tests/test_phase4_run.py
+@@ -73,10 +73,11 @@ def test_nothing_is_asked_before_the_preregistration_and_the_reviewed_build(fiel
+ def test_a_failed_request_gives_no_result_and_a_rerun_completes_it(field, monkeypatch, capsys):
+     cache, store, sealed, pre = field
+     record(store, pre)
+-    down = [True]
++    down, asked = [True], []
+ 
+     def case(archive, renorm, row, fit, depth):
+         assert archive.root == cache / "sealed" / "gaia"
++        asked.append(depth)
+         if depth > 0.001 and down[0]:
+             raise httpx.ConnectError("source 4242")
+         return {"outcome": "supporting dimming", "depth": 0.01, "depth_err": 0.001, "in": 1}
+@@ -91,6 +92,7 @@ def test_a_failed_request_gives_no_result_and_a_rerun_completes_it(field, monkey
+     assert out["groups"]["candidate, not catalogued"]["supporting_from_one_visit"] == 1
+     assert "tic" not in json.dumps(out)
+     assert go(cache, pre) == out
++    assert sorted(asked) == [0.001, 0.001001, 0.001001]  # the finished case is asked once, the failed one again
+     assert len(list(sealed.records("Phase4Opening"))) == 1
+ 
+ 
+@@ -126,11 +128,23 @@ def test_no_log_line_names_a_source_and_an_error_text_closes_no_case(field, monk
+ def test_quiet_holds_for_a_logger_made_inside(caplog):
+     import logging
+ 
++    seen = []
++
++    class Direct(logging.Handler):
++        def emit(self, record):
++            seen.append(record.getMessage())
++
+     caplog.set_level("DEBUG")
+     with p4.quiet():
+-        logging.getLogger("httpcore.made_later").debug("source 1")
+-    logging.getLogger("httpx").info("after")
+-    assert "source 1" not in caplog.text and "after" in caplog.text
++        child = logging.getLogger("httpcore.made_later")
++        child.setLevel(logging.DEBUG)
++        child.addHandler(Direct())
++        child.debug("source 1")
++        child.critical("source 1")
++    assert not seen and "source 1" not in caplog.text
++    child.debug("after")
++    assert seen == ["after"] and "after" in caplog.text
++    child.handlers.clear()
+ 
+ 
+ def test_the_two_gaia_tables_and_the_comparison():

@@ -42,6 +42,16 @@ def gaia_to_btjd(t: float) -> float:
     return jd_tcb - L_B * (jd_tcb - T_TDB0) - BTJD0
 
 
+EPOCH_COLUMNS = ("g_obs_time", "g_flux", "g_flux_error", "g_n_obs", "transit_proc_flags")
+
+
+def with_columns(body: bytes, columns: tuple[str, ...], who: str) -> bytes:
+    """`body` when it is a CSV table holding `columns`; ValueError otherwise. Pure."""
+    if not set(columns) <= set(next(csv.reader(io.StringIO(body.decode())), [])):
+        raise ValueError(f"the {who} answered without the table asked for")
+    return body
+
+
 class Archive:
     """The two services, through a cache keyed by the request. `client` is an httpx.Client (tests pass a fake)."""
 
@@ -86,26 +96,26 @@ class Archive:
 
     def adql(self, query: str, columns: tuple[str, ...]) -> list[dict[str, str]]:
         """The rows of a query whose CSV header must hold `columns`: an error text under status 200, in any form, is no
-        empty result. Checked before the answer is cached."""
-        def get():
-            body = self._send(lambda: self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
-                                                                  "QUERY": query}))
-            header = next(csv.reader(io.StringIO(body.decode())), [])
-            if not set(columns) <= set(header):
-                raise ValueError("the TAP service answered without the table asked for")
-            return body
-        return list(csv.DictReader(io.StringIO(self._cached("tap", query, get).decode())))
+        empty result. Checked before an answer is cached and again when it is read from the cache."""
+        def checked(body: bytes) -> bytes:
+            return with_columns(body, columns, "TAP service")
+
+        data = checked(self._cached("tap", query, lambda: checked(self._send(lambda: self.client.post(
+            TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query})))))
+        return list(csv.DictReader(io.StringIO(data.decode())))
 
     def epoch_photometry(self, source_id: int) -> list[dict[str, str]]:
+        """The visits; [] for an empty body, the data server's answer for an id without epoch photometry (seen
+        2026-12-23). Any other body must hold the columns the judgment reads, also when it comes from the cache."""
         params = {"ID": f"Gaia DR4 {source_id}", "RETRIEVAL_TYPE": "EPOCH_PHOTOMETRY", "FORMAT": "csv",
                   "RELEASE": "Gaia DR4"}
 
-        def get():
-            body = self._send(lambda: self.client.get(DATA, params=params))
-            if body.strip() and b"g_flux" not in body.split(b"\n", 1)[0]:  # an empty body: no epoch photometry
-                raise ValueError("the data server answered without an epoch photometry table")
-            return body
-        return list(csv.DictReader(io.StringIO(self._cached("epoch", json.dumps(params, sort_keys=True), get).decode())))
+        def checked(body: bytes) -> bytes:
+            return with_columns(body, EPOCH_COLUMNS, "data server") if body else body
+
+        data = checked(self._cached("epoch", json.dumps(params, sort_keys=True), lambda: checked(self._send(
+            lambda: self.client.get(DATA, params=params)))))
+        return list(csv.DictReader(io.StringIO(data.decode())))
 
     def renorm_table(self) -> list[tuple[float, float, float]]:
         """(lo, hi, additional flux error) per G magnitude bin, from the published zip (its sha256 checked)."""

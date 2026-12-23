@@ -97,6 +97,33 @@ def test_an_error_document_under_status_200_is_not_an_empty_answer(tmp_path):
     assert not list(tmp_path.rglob("*.bin"))
 
 
+@pytest.mark.parametrize("text", ["<VOTABLE/>", "ERROR: the service is busy, try again", ""])
+def test_an_error_body_already_in_the_cache_closes_no_case(tmp_path, text):
+    from transitsieve.phase4.dev import gaia_case
+
+    class Cached(g.Archive):  # every answer comes from the cache, whatever is asked
+        def _cached(self, kind, key, fetch):
+            return text.encode()
+
+    a = Cached(tmp_path, None)
+    for ask in (lambda: g.resolve(a, 1), lambda: g.source(a, 1), lambda: g.neighbours(a, 1, 1, 42), lambda: g.known(a, 1),
+                lambda: gaia_case(a, [], {"GAIA": "2"}, FIT, 0.01)):
+        with pytest.raises(ValueError):
+            ask()
+    if text:
+        with pytest.raises(ValueError):
+            a.epoch_photometry(1)
+    else:  # the data server's answer for an id without epoch photometry
+        assert a.epoch_photometry(1) == []
+
+
+def test_a_real_cache_file_with_an_error_body_is_refused(tmp_path):
+    a = g.Archive(tmp_path, None, pause_s=0, waits_s=())
+    a._cached("tap", "q", lambda: b"ERROR: busy")
+    with pytest.raises(ValueError):
+        a.adql("q", ("source_id",))
+
+
 class Photometry:
     """An archive with one star of G 12 and the given epoch photometry rows."""
 
@@ -120,14 +147,17 @@ def test_unusable_measurements_are_dropped_and_never_raise():
     from transitsieve.phase4.dev import gaia_case
 
     bad = [row("nan"), row("inf"), row(2000, "nan"), row(2000, 0), row(2000, -5), row(2000, 1000, "nan"),
-           row(2000, 1000, 0), row(2000, "")]
+           row(2000, 1000, 0), row(2000, 1000, -1), row(2000, 1000, "inf"), row(2000, "")]
     for rows in [[b] for b in bad] + [bad, []]:
         r = gaia_case(Photometry(rows), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01)
         assert (r["outcome"], r["why"]) == ("no usable coverage", "no epoch photometry")
     good = [row(2000 + i * 0.37) for i in range(20)]
     a, b = (gaia_case(Photometry(x), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01) for x in (good, good + bad))
+    for e in (-1, 0):
+        assert gaia_case(Photometry(good + [row(2100, 1000, e)]), [(3.0, 21.0, 0.5)], {"GAIA": "2"}, FIT, 0.01)["kept_visits"] == 20
     assert a["kept_visits"] == b["kept_visits"] == 20 and a["outcome"] == b["outcome"]
-    assert gaia_case(Photometry(good, gmag=""), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
+    for gmag in ("", "nan"):
+        assert gaia_case(Photometry(good, gmag=gmag), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
     assert not j.visit_ok(row(2000), 0.0, 0.001)
 
 

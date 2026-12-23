@@ -15,8 +15,8 @@ public). A case whose archive request fails has no outcome: the run ends without
 answers already received coming from the cache. One process at a time runs on a cache directory.
 
 **What leaves.** Counts only. Rows, queries and responses, which name stars, stay under `<cache>/sealed` (mode 700); a
-failure prints the exception's type and HTTP status, not its text, which would hold a source id, and the HTTP library's
-own log lines, which hold request URLs, are off while the archive is asked.
+failure prints the exception's type and HTTP status, not its text, which would hold a source id, and
+logging, where the HTTP library writes request URLs, is off while the archive is asked.
 """
 
 from __future__ import annotations
@@ -115,18 +115,15 @@ def compare(groups: dict[str, Any]) -> dict[str, Any]:
 
 @contextmanager
 def quiet():
-    """The HTTP library logs request URLs, which name sources: inside, nothing of `httpx` or `httpcore` reaches a
-    handler, whatever the level (a child logger passes its lines up to these two, and they pass nothing on)."""
-    logs = [logging.getLogger(n) for n in ("httpx", "httpcore")]
-    logs += [logging.getLogger(n) for n in list(logging.root.manager.loggerDict) if n.startswith(("httpx.", "httpcore."))]
-    held = [(x.disabled, x.propagate) for x in logs]
-    for x in logs:
-        x.disabled, x.propagate = True, False
+    """The HTTP library logs request URLs, which name sources: inside, no logger of the process emits anything at any
+    standard level (`logging.disable`), so no handler receives a line, neither an ancestor's nor one attached to a logger made
+    meanwhile. The run's own messages go to stderr by `print`."""
+    held = logging.root.manager.disable
+    logging.disable(logging.CRITICAL)
     try:
         yield
     finally:
-        for x, (d, p) in zip(logs, held):
-            x.disabled, x.propagate = d, p
+        logging.disable(held)
 
 
 def run(cache: Path, method_path: Path, preregistration: Path, evaluator: str, http: Any = None,
