@@ -18,8 +18,13 @@ candidate is judged.
    - *supporting dimming*: the dimming at least `DETECT` errors;
    - *tension*: the expected depth at least `DETECT` errors above the measured one;
    - *ambiguous*: neither.
-   A tension where a Gaia neighbour inside the TESS aperture is bright enough to carry the expected depth becomes
-   *ambiguous source*.
+   A tension where a Gaia neighbour's share of the light within `NEIGHBOUR_ARCSEC` is at least the expected depth
+   becomes *ambiguous source*.
+
+What the outcomes mean: *supporting dimming* is a nominal flag, dimmer at the predicted times by 3 errors, not a
+calibrated probability. The errors know the scatter out of transit only, so variability in phase with the signal or a
+single deviating visit can raise it. *Tension* assumes the TESS depth in Gaia's band and the cone for neighbours; it does
+not rule out a transit.
 """
 
 from __future__ import annotations
@@ -53,7 +58,7 @@ def visit_ok(row: dict[str, str], rel_err: float, median_rel_err: float) -> bool
     except (KeyError, TypeError, ValueError):
         return False
     return (math.isfinite(flux) and flux > 0 and n_obs >= MIN_CCD and (proc & 0xF) not in (1, 2, 3)
-            and math.isfinite(rel_err) and rel_err <= MAX_ERR_RATIO * median_rel_err)
+            and math.isfinite(rel_err) and 0 < rel_err <= MAX_ERR_RATIO * median_rel_err)
 
 
 def classify(fit: dict[str, Any], t: float) -> str:
@@ -73,7 +78,8 @@ def classify(fit: dict[str, Any], t: float) -> str:
 def judge(fit: dict[str, Any], visits: list[dict[str, Any]], expected: float,
           neighbour_fractions: list[float] | None = None) -> dict[str, Any]:
     """`visits`: {"t" (BTJD), "flux", "err"} after the quality rule; `expected`: the depth (relative) to test;
-    `neighbour_fractions`: each Gaia neighbour's share of the light inside the TESS aperture. Pure."""
+    `neighbour_fractions`: each Gaia neighbour's share of the G light of all sources within `NEIGHBOUR_ARCSEC` of the
+    star, the star included (a cone, not the TESS aperture). Pure."""
     kinds = [classify(fit, v["t"]) for v in visits]
     count = {k: kinds.count(k) for k in ("in", "out", "edge", "untimed")}
     out: dict[str, Any] = {"visits": len(visits), **count, "expected": expected}

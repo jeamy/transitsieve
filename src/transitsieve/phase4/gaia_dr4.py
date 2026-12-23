@@ -51,8 +51,8 @@ class Archive:
         self.calls = 0  # requests that went to the network
 
     def _send(self, call) -> bytes:
-        """The body of `call()`; a server error (5xx) or a broken connection is retried after each of `waits`, any
-        other failure raises at once."""
+        """The body of `call()`; a server error (5xx), "too many requests" (429) or a broken connection is retried
+        after each of `waits`, any other failure raises at once."""
         import httpx
 
         for wait in (*self.waits, None):
@@ -61,7 +61,8 @@ class Archive:
                 r.raise_for_status()
                 return r.content
             except (httpx.TransportError, httpx.HTTPStatusError) as e:
-                if wait is None or (isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500):
+                status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else 503
+                if wait is None or (status < 500 and status != 429):
                     raise
                 time.sleep(wait)
         raise AssertionError("unreachable")
@@ -83,12 +84,15 @@ class Archive:
         time.sleep(self.pause)
         return data
 
-    def adql(self, query: str) -> list[dict[str, str]]:
+    def adql(self, query: str, columns: tuple[str, ...]) -> list[dict[str, str]]:
+        """The rows of a query whose CSV header must hold `columns`: an error text under status 200, in any form, is no
+        empty result. Checked before the answer is cached."""
         def get():
             body = self._send(lambda: self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
                                                                   "QUERY": query}))
-            if not body.strip() or body.lstrip()[:1] == b"<":  # an error document under status 200 is no empty result
-                raise ValueError("the TAP service answered without a CSV table")
+            header = next(csv.reader(io.StringIO(body.decode())), [])
+            if not set(columns) <= set(header):
+                raise ValueError("the TAP service answered without the table asked for")
             return body
         return list(csv.DictReader(io.StringIO(self._cached("tap", query, get).decode())))
 
@@ -108,10 +112,13 @@ class Archive:
         import zipfile
 
         def get():
-            return self._send(lambda: self.client.get(RENORM_ZIP))
-        data = self._cached("aux", RENORM_ZIP, get)
-        if hashlib.sha256(data).hexdigest() != RENORM_SHA256:
-            raise ValueError("the renormalisation coefficients are not the pinned file")
+            return pinned(self._send(lambda: self.client.get(RENORM_ZIP)))
+
+        def pinned(data):
+            if hashlib.sha256(data).hexdigest() != RENORM_SHA256:
+                raise ValueError("the renormalisation coefficients are not the pinned file")
+            return data
+        data = pinned(self._cached("aux", RENORM_ZIP, get))
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             name = next(n for n in z.namelist() if n.endswith("AdditionalErrorsGfov.csv") and "__MACOSX" not in n)
             rows = list(csv.DictReader(io.StringIO(z.read(name).decode())))
@@ -130,13 +137,15 @@ def resolve(archive: Archive, dr2_id: int) -> dict[str, Any]:
     """DR2 → DR3 → DR4. `{"dr4": id or None, "why": ..., "hops": [...]}`; None when a hop is not unique."""
     out: dict[str, Any] = {"dr2": dr2_id, "hops": []}
     a = archive.adql(f"SELECT dr2_source_id, dr3_source_id, angular_distance, magnitude_difference "
-                     f"FROM gaiadr3.dr2_neighbourhood WHERE dr2_source_id = {int(dr2_id)}")
+                     f"FROM gaiadr3.dr2_neighbourhood WHERE dr2_source_id = {int(dr2_id)}",
+                     ("dr2_source_id", "dr3_source_id", "angular_distance", "magnitude_difference"))
     out["hops"].append({"table": "gaiadr3.dr2_neighbourhood", "rows": a})
     if len(a) != 1:
         return out | {"dr4": None, "why": f"DR2 to DR3: {len(a)} matches"}
     dr3 = int(a[0]["dr3_source_id"])
     b = archive.adql(f"SELECT source_id, dr3_source_id, angular_distance, magnitude_difference, probable_match "
-                     f"FROM gaiadr4.dr3_neighbourhood WHERE dr3_source_id = {dr3}")
+                     f"FROM gaiadr4.dr3_neighbourhood WHERE dr3_source_id = {dr3}",
+                     ("source_id", "dr3_source_id", "angular_distance", "magnitude_difference", "probable_match"))
     out["hops"].append({"table": "gaiadr4.dr3_neighbourhood", "rows": b})
     probable = [r for r in b if str(r.get("probable_match")).lower() in ("true", "1", "t")]
     pick = probable if len(b) > 1 else b
@@ -147,7 +156,8 @@ def resolve(archive: Archive, dr2_id: int) -> dict[str, Any]:
 
 def source(archive: Archive, dr4_id: int) -> dict[str, str]:
     rows = archive.adql(f"SELECT source_id, ra, dec, ref_epoch, pmra, pmdec, phot_g_mean_mag, phot_g_n_obs "
-                        f"FROM gaiadr4.gaia_source WHERE source_id = {int(dr4_id)}")
+                        f"FROM gaiadr4.gaia_source WHERE source_id = {int(dr4_id)}",
+                        ("source_id", "ra", "dec", "ref_epoch", "pmra", "pmdec", "phot_g_mean_mag", "phot_g_n_obs"))
     return rows[0] if rows else {}
 
 
@@ -156,12 +166,12 @@ def neighbours(archive: Archive, ra: float, dec: float, radius_arcsec: float) ->
     r = radius_arcsec / 3600
     return archive.adql(f"SELECT source_id, ra, dec, phot_g_mean_mag, DISTANCE(POINT(ra,dec), POINT({ra},{dec}))*3600 "
                         f"AS sep FROM gaiadr4.gaia_source WHERE 1=CONTAINS(POINT(ra,dec), CIRCLE({ra},{dec},{r})) "
-                        f"ORDER BY phot_g_mean_mag")
+                        f"ORDER BY phot_g_mean_mag", ("source_id", "ra", "dec", "phot_g_mean_mag", "sep"))
 
 
 def known(archive: Archive, dr4_id: int) -> dict[str, list]:
     """Gaia's own candidate catalogues for the source."""
     return {"gaia_exoplanet_candidates": archive.adql(
-                f"SELECT * FROM gaiadr4.gaia_exoplanet_candidates WHERE source_id = {int(dr4_id)}"),
+                f"SELECT * FROM gaiadr4.gaia_exoplanet_candidates WHERE source_id = {int(dr4_id)}", ("source_id",)),
             "vari_planetary_transit": archive.adql(
-                f"SELECT source_id FROM gaiadr4.vari_planetary_transit WHERE source_id = {int(dr4_id)}")}
+                f"SELECT source_id FROM gaiadr4.vari_planetary_transit WHERE source_id = {int(dr4_id)}", ("source_id",))}

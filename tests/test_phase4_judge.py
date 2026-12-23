@@ -69,23 +69,74 @@ def test_server_errors_are_retried_and_client_errors_are_not(tmp_path):
         http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(next(seen), text="a\n1\n")))
         return g.Archive(tmp_path / str(len(codes)), http, pause_s=0, waits_s=(0, 0))
 
-    assert archive([503, 503, 200]).adql("q") == [{"a": "1"}]
+    assert archive([503, 503, 200]).adql("q", ("a",)) == [{"a": "1"}]
     a = archive([401, 200])
     with pytest.raises(httpx.HTTPStatusError):
-        a.adql("q")
-    assert a.calls == 0 and a.adql("q") == [{"a": "1"}]
+        a.adql("q", ("a",))
+    assert a.calls == 0 and a.adql("q", ("a",)) == [{"a": "1"}]
+    assert archive([429, 429, 200, 200]).adql("q", ("a",)) == [{"a": "1"}]
     with pytest.raises(httpx.HTTPStatusError):
-        archive([503, 503, 503, 200]).adql("q")
+        archive([503, 503, 503, 200, 200]).adql("q", ("a",))
 
 
 def test_an_error_document_under_status_200_is_not_an_empty_answer(tmp_path):
     import httpx
     import pytest
 
-    http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text="<VOTABLE/>")))
-    a = g.Archive(tmp_path, http, pause_s=0, waits_s=())
-    with pytest.raises(ValueError):
-        a.adql("q")
-    with pytest.raises(ValueError):
-        a.epoch_photometry(1)
+    for text in ("<VOTABLE/>", "ERROR: the service is busy, try again"):
+        http = httpx.Client(transport=httpx.MockTransport(lambda _, t=text: httpx.Response(200, text=t)))
+        a = g.Archive(tmp_path, http, pause_s=0, waits_s=())
+        with pytest.raises(ValueError):
+            g.resolve(a, 1)
+        with pytest.raises(ValueError):
+            g.known(a, 1)
+        with pytest.raises(ValueError):
+            a.epoch_photometry(1)
+        with pytest.raises(ValueError):
+            a.renorm_table()
     assert not list(tmp_path.rglob("*.bin"))
+
+
+class Photometry:
+    """An archive with one star of G 12 and the given epoch photometry rows."""
+
+    def __init__(self, rows, gmag="12.0"):
+        self.rows, self.gmag = rows, gmag
+
+    def adql(self, query, columns):
+        if "neighbourhood" in query:
+            return [{"dr3_source_id": "3", "source_id": "4"}]
+        return [{"source_id": "4", "ra": "1", "dec": "1", "phot_g_mean_mag": self.gmag}]
+
+    def epoch_photometry(self, source_id):
+        return self.rows
+
+
+def row(t, flux=1000.0, err=1.0):
+    return {"g_obs_time": str(t), "g_flux": str(flux), "g_flux_error": str(err), "g_n_obs": "9", "transit_proc_flags": "0"}
+
+
+def test_unusable_measurements_are_dropped_and_never_raise():
+    from transitsieve.phase4.dev import gaia_case
+
+    bad = [row("nan"), row("inf"), row(2000, "nan"), row(2000, 0), row(2000, -5), row(2000, 1000, "nan"),
+           row(2000, 1000, 0), row(2000, "")]
+    for rows in [[b] for b in bad] + [bad, []]:
+        r = gaia_case(Photometry(rows), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01)
+        assert (r["outcome"], r["why"]) == ("no usable coverage", "no epoch photometry")
+    good = [row(2000 + i * 0.37) for i in range(20)]
+    a, b = (gaia_case(Photometry(x), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01) for x in (good, good + bad))
+    assert a["kept_visits"] == b["kept_visits"] == 20 and a["outcome"] == b["outcome"]
+    assert gaia_case(Photometry(good, gmag=""), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
+    assert not j.visit_ok(row(2000), 0.0, 0.001)
+
+
+def test_timing_with_covariance_on_both_sides_and_at_the_class_limits():
+    cov = [[1e-4, 1e-5], [1e-5, 5e-6]]
+    fit = {"t0": 100.0, "period": 3.0, "duration": 0.2, "cov": cov}
+    for n in (-5, 5, 60):
+        assert j.sigma_at(fit, 100.0 + 3.0 * n) == (n, pytest.approx(math.hypot(0.01 + n * 0.001, n * 0.002)))
+    assert j.classify(fit, 280.0) == "untimed"
+    s = j.sigma_at(fit, 115.0)[1]
+    for limit, inner, outer in ((0.07 - 2 * s, "in", "edge"), (0.2 + 2 * s, "edge", "out")):
+        assert j.classify(fit, 115.0 + limit - 1e-9) == inner and j.classify(fit, 115.0 + limit + 1e-9) == outer

@@ -1,0 +1,596 @@
+diff --git a/preregistrations/phase4/2026-12-23.md b/preregistrations/phase4/2026-12-23.md
+index 0d43283..afd0748 100644
+--- a/preregistrations/phase4/2026-12-23.md
++++ b/preregistrations/phase4/2026-12-23.md
+@@ -13,7 +13,7 @@ asked about, how each is judged and how the result is read. From the signing com
+ 
+ It decides nothing about arms or methods: Phase 3's decisions stand. A "supporting dimming" is independent evidence that
+ the star, or a source Gaia does not separate from it, dims at the predicted times. It is no confirmation of a planet: an
+-eclipsing binary dims too.
++eclipsing binary dims too. What each outcome can and cannot say is under "What the outcomes mean".
+ 
+ ## What has already happened
+ 
+@@ -51,9 +51,9 @@ Arm A's own-curve signals are not asked about (owner's decision 1, 22 December).
+ 2. **Measurements.** The DR4 epoch photometry in G, one value per visit. The published additional flux error of the
+    star's G magnitude bin is added in quadrature (coefficients pinned by SHA-256
+    `5f77c4e58643d855f63cd8d1894b8c5bfc169fa9c2eafd85fc6308885cb1fd3f`). Gaia times are converted from TCB to TDB.
+-3. **Visit quality.** A positive flux, `g_n_obs` at least 5, no multiple-source image parameters
+-   (`transit_proc_flags & 0xF` not 1, 2 or 3), relative error at most 5 times the star's median one. Apart from needing
+-   a positive flux, the rule never looks at how bright a visit is.
++3. **Visit quality.** A finite time, a finite positive flux with a finite positive error, `g_n_obs` at least 5, no multiple-source image parameters
++   (`transit_proc_flags & 0xF` not 1, 2 or 3), relative error at most 5 times the star's median one. The rule never
++   compares a visit's flux with the baseline; since the error is relative, a much fainter visit fails it more easily.
+ 4. **Timing.** For each visit, the uncertainty of the nearest predicted transit from the covariance. Above half the
+    duration the visit is untimed and not used. *In transit*: inside the flat bottom (ingress and egress 15 % of the
+    duration each) even with the transit 2 uncertainties early or late. *Out of transit*: at least half a duration
+@@ -61,7 +61,7 @@ Arm A's own-curve signals are not asked about (owner's decision 1, 22 December).
+ 5. **Depth.** Baseline: the median flux out of transit, from at least 5 visits. Errors are scaled up where the robust
+    scatter out of transit exceeds them, never down. In-transit depth: the weighted mean.
+ 6. **Outcome**, tested in this order:
+-   - **no usable coverage**: fewer than 5 visits out of transit, none in transit, or an expected depth below 3 errors;
++   - **no usable coverage**: no G magnitude or no usable epoch photometry, fewer than 5 visits out of transit, none in transit, or an expected depth below 3 errors;
+    - **supporting dimming**: measured depth at least 3 errors;
+    - **tension**: the expected depth at least 3 errors above the measured one; where a Gaia source within 42″ carries
+      a share of the light within that radius at least as large as the expected depth, **ambiguous source** instead;
+@@ -70,18 +70,31 @@ Arm A's own-curve signals are not asked about (owner's decision 1, 22 December).
+ "Judged" means one of the last four: supporting dimming, tension, ambiguous source or ambiguous. No usable coverage and
+ unresolved carry no weight for or against a candidate.
+ 
++## What the outcomes mean
++
++- **Supporting dimming** is a nominal flag: Gaia saw the star dimmer at the predicted times by at least 3 errors. It is
++  not a calibrated probability. The errors are scaled by the scatter out of transit only, which does not control
++  variability in phase with the signal or a single deviating visit in transit. A support that rests on **one visit** is
++  reported apart and is not claimed as corroboration on its own.
++- **Tension** rests on two assumptions: the TESS depth is the depth Gaia should see, and the sources within 42″ stand
++  for what the TESS aperture blends. A different band, blending or transit shape can make a true transit shallower in
++  Gaia. Tension does not rule out a transit and is not reported as evidence against a candidate; nor does the lack of a
++  bright enough neighbour exclude blending.
++
+ ## The run
+ 
+ `transitsieve phase4 --method <file> --preregistration <this file>` (`src/transitsieve/phase4/run.py`), once per method:
+ 
+ 1. it refuses to start unless `Preregistration phase4` holds this file's SHA-256, this file names the method's SHA-256
+    and the build is the reviewed commit;
+-2. it writes the digest of the case list to the sealed ledger before the first request;
++2. it writes the digest of the case list to the sealed ledger before the first request; a restart with another list,
++   method or preregistration is refused;
+ 3. it judges the cases in one shuffled order. The code that judges a case is not told whether its curve is a star's own
+    or an injected one;
+ 4. it writes each outcome once to the sealed ledger. A case whose request fails gets no outcome; the run is started
+    again until every case has one;
+-5. only then are the kinds and labels joined and the counts written.
++5. only then are the kinds and labels joined and the counts written. An error answer of the archive, in whatever form,
++   is a failed request, never an empty result.
+ 
+ ## What is reported
+ 
+@@ -89,14 +102,22 @@ Per method:
+ 
+ - **Primary:** the number of candidates by outcome, of all 21 and 14; the judged ones with their number of supports.
+ - **False support:** supports among the judged null cases, with the 95 % Clopper-Pearson interval. If more than 10 % of
+-  the judged null cases are supports, the report states that a support is not usable as independent evidence.
++  the judged null cases are supports, the report states that a support is not usable as independent evidence. This is a
++  coarse check against gross error: with 20 judged nulls, 2 supports still pass and leave an upper limit of 32 %, and
++  none leaves 17 %. The interval is always reported beside the rate.
++- **What the null does not cover.** It measures false support from Gaia's photometry and errors on typical field stars.
++  Candidates may sit on more variable stars, so their false-support rate can be higher. Neither the interval nor the
++  Fisher test corrects for that or for errors shared between cases.
+ - Supports against judged cases, candidates beside nulls, with a one-sided Fisher exact test. It is descriptive: no
+   decision depends on it, and with few judged candidates its power is low.
+ - Candidates split by what is known: catalogued eclipsing binary, TOI confirmed, other TOI, not catalogued (strict or
+-  alias match by the evaluator); and how many are in Gaia's own tables `gaia_exoplanet_candidates` and
+-  `vari_planetary_transit`.
++  alias match by the evaluator; a signal that matches both a binary and a TOI counts as a binary); and how many are in
++  each of Gaia's own tables, `gaia_exoplanet_candidates` and `vari_planetary_transit`, counted separately.
+ - Supports that rest on a single visit, counted apart.
+-- The scatter of the nulls' depths in units of their errors, as a check of the errors.
++- The scatter of the nulls' depths in units of their errors, as a check of the errors, over every null case with a
++  measured depth, the ones not sensitive enough included.
++
++The run writes all of these numbers itself (`tally` and `compare` in `run.py`).
+ 
+ **Expected from the development run**, where 19 % of planets and candidates and 14 % of injections were judged: about 4 of
+ 21 and 3 of 14 candidates judged, and about 20 nulls for each method. Few judged candidates are an expected result.
+diff --git a/src/transitsieve/phase4/dev.py b/src/transitsieve/phase4/dev.py
+index 9099948..53dc095 100644
+--- a/src/transitsieve/phase4/dev.py
++++ b/src/transitsieve/phase4/dev.py
+@@ -85,6 +85,8 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
+     if ident["dr4"] is None:
+         return {"outcome": "unresolved", "why": ident["why"]}
+     src = g.source(archive, ident["dr4"])
++    if not src.get("phot_g_mean_mag"):
++        return {"outcome": "no usable coverage", "why": "no G magnitude", "dr4": ident["dr4"]}
+     gmag = float(src["phot_g_mean_mag"])
+     rows = archive.epoch_photometry(ident["dr4"])
+     add = g.additional_error(renorm, gmag)
+@@ -94,11 +96,13 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
+             f, e, t = float(r["g_flux"]), float(r["g_flux_error"]), float(r["g_obs_time"])
+         except (TypeError, ValueError):
+             continue
+-        vis.append((r, f, math.hypot(e, add), t))
++        err = math.hypot(e, add)
++        if math.isfinite(t) and math.isfinite(f) and f > 0 and math.isfinite(err) and err > 0:
++            vis.append((r, f, err, t))
+     if not vis:
+         return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag, "dr4": ident["dr4"]}
+-    med = statistics.median(e / f for _, f, e, _ in vis if f > 0)
+-    good = [{"t": g.gaia_to_btjd(t), "flux": f, "err": e} for r, f, e, t in vis if j.visit_ok(r, e / f if f > 0 else math.inf, med)]
++    med = statistics.median(e / f for _, f, e, _ in vis)
++    good = [{"t": g.gaia_to_btjd(t), "flux": f, "err": e} for r, f, e, t in vis if j.visit_ok(r, e / f, med)]
+     nb = g.neighbours(archive, float(src["ra"]), float(src["dec"]), j.NEIGHBOUR_ARCSEC)
+     fl = [10 ** (-0.4 * float(n["phot_g_mean_mag"])) for n in nb if n["phot_g_mean_mag"]]
+     me = 10 ** (-0.4 * gmag)
+diff --git a/src/transitsieve/phase4/gaia_dr4.py b/src/transitsieve/phase4/gaia_dr4.py
+index 2e8b5c6..c0abbf5 100644
+--- a/src/transitsieve/phase4/gaia_dr4.py
++++ b/src/transitsieve/phase4/gaia_dr4.py
+@@ -51,8 +51,8 @@ class Archive:
+         self.calls = 0  # requests that went to the network
+ 
+     def _send(self, call) -> bytes:
+-        """The body of `call()`; a server error (5xx) or a broken connection is retried after each of `waits`, any
+-        other failure raises at once."""
++        """The body of `call()`; a server error (5xx), "too many requests" (429) or a broken connection is retried
++        after each of `waits`, any other failure raises at once."""
+         import httpx
+ 
+         for wait in (*self.waits, None):
+@@ -61,7 +61,8 @@ class Archive:
+                 r.raise_for_status()
+                 return r.content
+             except (httpx.TransportError, httpx.HTTPStatusError) as e:
+-                if wait is None or (isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500):
++                status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else 503
++                if wait is None or (status < 500 and status != 429):
+                     raise
+                 time.sleep(wait)
+         raise AssertionError("unreachable")
+@@ -83,12 +84,15 @@ class Archive:
+         time.sleep(self.pause)
+         return data
+ 
+-    def adql(self, query: str) -> list[dict[str, str]]:
++    def adql(self, query: str, columns: tuple[str, ...]) -> list[dict[str, str]]:
++        """The rows of a query whose CSV header must hold `columns`: an error text under status 200, in any form, is no
++        empty result. Checked before the answer is cached."""
+         def get():
+             body = self._send(lambda: self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
+                                                                   "QUERY": query}))
+-            if not body.strip() or body.lstrip()[:1] == b"<":  # an error document under status 200 is no empty result
+-                raise ValueError("the TAP service answered without a CSV table")
++            header = next(csv.reader(io.StringIO(body.decode())), [])
++            if not set(columns) <= set(header):
++                raise ValueError("the TAP service answered without the table asked for")
+             return body
+         return list(csv.DictReader(io.StringIO(self._cached("tap", query, get).decode())))
+ 
+@@ -108,10 +112,13 @@ class Archive:
+         import zipfile
+ 
+         def get():
+-            return self._send(lambda: self.client.get(RENORM_ZIP))
+-        data = self._cached("aux", RENORM_ZIP, get)
+-        if hashlib.sha256(data).hexdigest() != RENORM_SHA256:
+-            raise ValueError("the renormalisation coefficients are not the pinned file")
++            return pinned(self._send(lambda: self.client.get(RENORM_ZIP)))
++
++        def pinned(data):
++            if hashlib.sha256(data).hexdigest() != RENORM_SHA256:
++                raise ValueError("the renormalisation coefficients are not the pinned file")
++            return data
++        data = pinned(self._cached("aux", RENORM_ZIP, get))
+         with zipfile.ZipFile(io.BytesIO(data)) as z:
+             name = next(n for n in z.namelist() if n.endswith("AdditionalErrorsGfov.csv") and "__MACOSX" not in n)
+             rows = list(csv.DictReader(io.StringIO(z.read(name).decode())))
+@@ -130,13 +137,15 @@ def resolve(archive: Archive, dr2_id: int) -> dict[str, Any]:
+     """DR2 → DR3 → DR4. `{"dr4": id or None, "why": ..., "hops": [...]}`; None when a hop is not unique."""
+     out: dict[str, Any] = {"dr2": dr2_id, "hops": []}
+     a = archive.adql(f"SELECT dr2_source_id, dr3_source_id, angular_distance, magnitude_difference "
+-                     f"FROM gaiadr3.dr2_neighbourhood WHERE dr2_source_id = {int(dr2_id)}")
++                     f"FROM gaiadr3.dr2_neighbourhood WHERE dr2_source_id = {int(dr2_id)}",
++                     ("dr2_source_id", "dr3_source_id", "angular_distance", "magnitude_difference"))
+     out["hops"].append({"table": "gaiadr3.dr2_neighbourhood", "rows": a})
+     if len(a) != 1:
+         return out | {"dr4": None, "why": f"DR2 to DR3: {len(a)} matches"}
+     dr3 = int(a[0]["dr3_source_id"])
+     b = archive.adql(f"SELECT source_id, dr3_source_id, angular_distance, magnitude_difference, probable_match "
+-                     f"FROM gaiadr4.dr3_neighbourhood WHERE dr3_source_id = {dr3}")
++                     f"FROM gaiadr4.dr3_neighbourhood WHERE dr3_source_id = {dr3}",
++                     ("source_id", "dr3_source_id", "angular_distance", "magnitude_difference", "probable_match"))
+     out["hops"].append({"table": "gaiadr4.dr3_neighbourhood", "rows": b})
+     probable = [r for r in b if str(r.get("probable_match")).lower() in ("true", "1", "t")]
+     pick = probable if len(b) > 1 else b
+@@ -147,7 +156,8 @@ def resolve(archive: Archive, dr2_id: int) -> dict[str, Any]:
+ 
+ def source(archive: Archive, dr4_id: int) -> dict[str, str]:
+     rows = archive.adql(f"SELECT source_id, ra, dec, ref_epoch, pmra, pmdec, phot_g_mean_mag, phot_g_n_obs "
+-                        f"FROM gaiadr4.gaia_source WHERE source_id = {int(dr4_id)}")
++                        f"FROM gaiadr4.gaia_source WHERE source_id = {int(dr4_id)}",
++                        ("source_id", "ra", "dec", "ref_epoch", "pmra", "pmdec", "phot_g_mean_mag", "phot_g_n_obs"))
+     return rows[0] if rows else {}
+ 
+ 
+@@ -156,12 +166,12 @@ def neighbours(archive: Archive, ra: float, dec: float, radius_arcsec: float) ->
+     r = radius_arcsec / 3600
+     return archive.adql(f"SELECT source_id, ra, dec, phot_g_mean_mag, DISTANCE(POINT(ra,dec), POINT({ra},{dec}))*3600 "
+                         f"AS sep FROM gaiadr4.gaia_source WHERE 1=CONTAINS(POINT(ra,dec), CIRCLE({ra},{dec},{r})) "
+-                        f"ORDER BY phot_g_mean_mag")
++                        f"ORDER BY phot_g_mean_mag", ("source_id", "ra", "dec", "phot_g_mean_mag", "sep"))
+ 
+ 
+ def known(archive: Archive, dr4_id: int) -> dict[str, list]:
+     """Gaia's own candidate catalogues for the source."""
+     return {"gaia_exoplanet_candidates": archive.adql(
+-                f"SELECT * FROM gaiadr4.gaia_exoplanet_candidates WHERE source_id = {int(dr4_id)}"),
++                f"SELECT * FROM gaiadr4.gaia_exoplanet_candidates WHERE source_id = {int(dr4_id)}", ("source_id",)),
+             "vari_planetary_transit": archive.adql(
+-                f"SELECT source_id FROM gaiadr4.vari_planetary_transit WHERE source_id = {int(dr4_id)}")}
++                f"SELECT source_id FROM gaiadr4.vari_planetary_transit WHERE source_id = {int(dr4_id)}", ("source_id",))}
+diff --git a/src/transitsieve/phase4/judge.py b/src/transitsieve/phase4/judge.py
+index 67d29ba..fb148e9 100644
+--- a/src/transitsieve/phase4/judge.py
++++ b/src/transitsieve/phase4/judge.py
+@@ -18,8 +18,13 @@ candidate is judged.
+    - *supporting dimming*: the dimming at least `DETECT` errors;
+    - *tension*: the expected depth at least `DETECT` errors above the measured one;
+    - *ambiguous*: neither.
+-   A tension where a Gaia neighbour inside the TESS aperture is bright enough to carry the expected depth becomes
+-   *ambiguous source*.
++   A tension where a Gaia neighbour's share of the light within `NEIGHBOUR_ARCSEC` is at least the expected depth
++   becomes *ambiguous source*.
++
++What the outcomes mean: *supporting dimming* is a nominal flag, dimmer at the predicted times by 3 errors, not a
++calibrated probability. The errors know the scatter out of transit only, so variability in phase with the signal or a
++single deviating visit can raise it. *Tension* assumes the TESS depth in Gaia's band and the cone for neighbours; it does
++not rule out a transit.
+ """
+ 
+ from __future__ import annotations
+@@ -53,7 +58,7 @@ def visit_ok(row: dict[str, str], rel_err: float, median_rel_err: float) -> bool
+     except (KeyError, TypeError, ValueError):
+         return False
+     return (math.isfinite(flux) and flux > 0 and n_obs >= MIN_CCD and (proc & 0xF) not in (1, 2, 3)
+-            and math.isfinite(rel_err) and rel_err <= MAX_ERR_RATIO * median_rel_err)
++            and math.isfinite(rel_err) and 0 < rel_err <= MAX_ERR_RATIO * median_rel_err)
+ 
+ 
+ def classify(fit: dict[str, Any], t: float) -> str:
+@@ -73,7 +78,8 @@ def classify(fit: dict[str, Any], t: float) -> str:
+ def judge(fit: dict[str, Any], visits: list[dict[str, Any]], expected: float,
+           neighbour_fractions: list[float] | None = None) -> dict[str, Any]:
+     """`visits`: {"t" (BTJD), "flux", "err"} after the quality rule; `expected`: the depth (relative) to test;
+-    `neighbour_fractions`: each Gaia neighbour's share of the light inside the TESS aperture. Pure."""
++    `neighbour_fractions`: each Gaia neighbour's share of the G light of all sources within `NEIGHBOUR_ARCSEC` of the
++    star, the star included (a cone, not the TESS aperture). Pure."""
+     kinds = [classify(fit, v["t"]) for v in visits]
+     count = {k: kinds.count(k) for k in ("in", "out", "edge", "untimed")}
+     out: dict[str, Any] = {"visits": len(visits), **count, "expected": expected}
+diff --git a/src/transitsieve/phase4/run.py b/src/transitsieve/phase4/run.py
+index 835d3ef..1c085b6 100644
+--- a/src/transitsieve/phase4/run.py
++++ b/src/transitsieve/phase4/run.py
+@@ -12,21 +12,24 @@ archive. 2. The cases in an order shuffled by the preregistration's SHA-256; `ga
+ and the star's TIC row, never the curve's kind; each outcome goes to the sealed ledger (`Phase4Row`, write-once).
+ 3. Only when every case has its row are the kinds and the labels joined and the counts written (`Phase4Result`,
+ public). A case whose archive request fails has no outcome: the run ends without a result and is started again, the
+-answers already received coming from the cache.
++answers already received coming from the cache. One process at a time runs on a cache directory.
+ 
+ **What leaves.** Counts only. Rows, queries and responses, which name stars, stay under `<cache>/sealed` (mode 700); a
+-failure prints the exception's type and HTTP status, not its text, which would hold a source id.
++failure prints the exception's type and HTTP status, not its text, which would hold a source id, and the HTTP library's
++own log lines, which hold request URLs, are off while the archive is asked.
+ """
+ 
+ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import logging
+ import random
+ import statistics
+ import sys
+ from collections import Counter
+ from collections.abc import Callable
++from contextlib import contextmanager
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -35,10 +38,12 @@ from . import judge as j
+ from .dev import gaia_case, tic_rows
+ 
+ SAMPLE = "tess/eval"
++MAX_FALSE_SUPPORT = 0.10  # above it the report calls a support not usable as independent evidence
++TABLES = ("gaia_exoplanet_candidates", "vari_planetary_transit")
+ JUDGED = ("supporting dimming", "tension", "ambiguous", "ambiguous source")
+ 
+ 
+-def preregistered(store: Any, preregistration: Path, method_sha: str,
++def preregistered(store: Any, preregistration: Path, name: str, method_sha: str,
+                   build: Callable[[str], str | None] | None = None) -> str:
+     """The preregistration's SHA-256 when the run may start; PermissionError otherwise."""
+     from ..evaluate.run import build_differs
+@@ -50,8 +55,8 @@ def preregistered(store: Any, preregistration: Path, method_sha: str,
+         raise PermissionError("the Phase 4 preregistration is not recorded: no sealed star goes to the archive")
+     if pre.payload.get("sha256") != sha:
+         raise PermissionError(f"{preregistration} is not the recorded preregistration")
+-    if method_sha not in raw.decode():
+-        raise PermissionError("the preregistration does not name this method's SHA-256")
++    if f"{name}, `config/method-{name}.toml`, SHA-256 `{method_sha}`" not in raw.decode():
++        raise PermissionError("the preregistration does not name this method with this SHA-256")
+     if not pre.payload.get("assent"):
+         raise PermissionError("the preregistration's record names no reviewed commit")
+     why = (build or build_differs)(pre.payload["assent"])
+@@ -87,11 +92,43 @@ def tally(cases: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+         out[name] = {"cases": len(rs), "outcomes": dict(sorted(Counter(r["outcome"] for r in rs).items())),
+                      "judged": sum(r["outcome"] in JUDGED for r in rs), "supporting": len(sup),
+                      "supporting_from_one_visit": sum(r["in"] == 1 for r in sup),
+-                     "in_gaia_candidate_tables": sum(any(r.get("known", {}).values()) for r in rs),
++                     "in_gaia_tables": {t: sum(r.get("known", {}).get(t, 0) > 0 for r in rs) for t in TABLES},
+                      "measured": len(z), "z_stdev": round(statistics.stdev(z), 3) if len(z) > 2 else None}
+     return out
+ 
+ 
++def compare(groups: dict[str, Any]) -> dict[str, Any]:
++    """Supports among the judged: the nulls with their 95 % Clopper-Pearson interval, the candidates together, and the
++    one-sided Fisher exact p that candidates have the higher share (descriptive). Pure."""
++    from scipy.stats import beta, fisher_exact
++
++    k, n = groups.get("null", {}).get("supporting", 0), groups.get("null", {}).get("judged", 0)
++    own = [g_ for name, g_ in groups.items() if name.startswith("candidate, ")]
++    a, m = sum(x["supporting"] for x in own), sum(x["judged"] for x in own)
++    lo = float(beta.ppf(0.025, k, n - k + 1)) if k else 0.0
++    hi = float(beta.ppf(0.975, k + 1, n - k)) if k < n else 1.0
++    p = float(fisher_exact([[a, m - a], [k, n - k]], alternative="greater")[1]) if n and m else None
++    return {"null_judged": n, "null_supporting": k, "null_ci95": [round(lo, 4), round(hi, 4)],
++            "support_usable": k / n <= MAX_FALSE_SUPPORT if n else None,
++            "candidates_judged": m, "candidates_supporting": a, "fisher_one_sided_p": p}
++
++
++@contextmanager
++def quiet():
++    """The HTTP library logs request URLs, which name sources: inside, nothing of `httpx` or `httpcore` reaches a
++    handler, whatever the level (a child logger passes its lines up to these two, and they pass nothing on)."""
++    logs = [logging.getLogger(n) for n in ("httpx", "httpcore")]
++    logs += [logging.getLogger(n) for n in list(logging.root.manager.loggerDict) if n.startswith(("httpx.", "httpcore."))]
++    held = [(x.disabled, x.propagate) for x in logs]
++    for x in logs:
++        x.disabled, x.propagate = True, False
++    try:
++        yield
++    finally:
++        for x, (d, p) in zip(logs, held):
++            x.disabled, x.propagate = d, p
++
++
+ def run(cache: Path, method_path: Path, preregistration: Path, evaluator: str, http: Any = None,
+         build: Callable[[str], str | None] | None = None) -> dict[str, Any]:
+     from ..analysis.run import load_method
+@@ -102,18 +139,20 @@ def run(cache: Path, method_path: Path, preregistration: Path, evaluator: str, h
+     method, method_sha = load_method(method_path)
+     name = method["name"]
+     store, sealed = RecordStore(cache / "records"), SealedLedger(cache / "sealed")
+-    pre = preregistered(store, preregistration, method_sha, build)
++    pre = preregistered(store, preregistration, name, method_sha, build)
+     gate = store.get("GaiaGateResult", f"{SAMPLE}/{name}")
+     if gate is None or gate.payload["method"] != method_sha:
+         raise PermissionError("Phase 3's Gaia gate has no result for this method")
+     prefix = f"{SAMPLE}/{name}/"
+     cases = select([(r.key, r.payload) for r in sealed.records("GaiaGateRow") if r.key.startswith(prefix)])
+-    listed = hashlib.sha256(json.dumps([k for k, _ in cases]).encode()).hexdigest()
+-    sealed.put("Phase4Opening", f"{SAMPLE}/{name}", {"preregistration": pre, "method": method_sha, "cases": len(cases),
+-                                                    "list": listed})
+     signals = {}
+     for k, p in cases:
+         signals[k] = store.get("Signal", f"tess/{name}/{p['tic']}/{p['variant']}/{p['signal']}").payload
++    if any(not s.get("depth_ppm") for s in signals.values()):
++        raise ValueError("a case has no measured depth: nothing is asked")
++    listed = hashlib.sha256(json.dumps([k for k, _ in cases]).encode()).hexdigest()
++    sealed.put("Phase4Opening", f"{SAMPLE}/{name}", {"preregistration": pre, "method": method_sha, "cases": len(cases),
++                                                    "list": listed})  # another list: DigestConflict, nothing asked
+     rows = tic_rows(cache)
+     order = list(cases)
+     random.Random(pre).shuffle(order)
+@@ -126,21 +165,22 @@ def run(cache: Path, method_path: Path, preregistration: Path, evaluator: str, h
+                 continue
+             try:
+                 res = gaia_case(archive, renorm, rows.get(int(p["tic"])), p["fit"],
+-                                float(signals[k].get("depth_ppm") or 0) / 1e6)
++                                float(signals[k]["depth_ppm"]) / 1e6)
+             except Exception as e:  # the text may name a source: type and status only
+                 failed[f"{type(e).__name__} {getattr(getattr(e, 'response', None), 'status_code', '')}".strip()] += 1
+                 continue
+             sealed.put("Phase4Row", k, res)
+ 
+     root = cache / "sealed"  # the archive's cache of sealed stars lies inside the ledger's directory (mode 700)
+-    if http is not None:
+-        ask(g.Archive(root, http, pause_s=0, waits_s=()))
+-    else:
+-        import httpx
+-
+-        with client() as c:
+-            c.timeout = httpx.Timeout(180.0, connect=20.0)
+-            ask(g.Archive(root, c))
++    with quiet():
++        if http is not None:
++            ask(g.Archive(root, http, pause_s=0, waits_s=()))
++        else:
++            import httpx
++
++            with client() as c:
++                c.timeout = httpx.Timeout(180.0, connect=20.0)
++                ask(g.Archive(root, c))
+     if failed:
+         print(f"{sum(failed.values())} of {len(cases)} cases have no answer yet ({dict(failed)}): run again", file=sys.stderr)
+         raise SystemExit(3)
+@@ -156,7 +196,7 @@ def run(cache: Path, method_path: Path, preregistration: Path, evaluator: str, h
+     joined = [(group(p["variant"], matches.get((int(p["tic"]), p["variant"], int(p["signal"])), [])),
+                sealed.get("Phase4Row", k).payload) for k, p in cases]
+     public = {"method": method_sha, "sample": SAMPLE, "preregistration": pre, "evaluator": evaluator,
+-              "cases": len(cases), "groups": tally(joined),
++              "cases": len(cases), "groups": (groups := tally(joined)), "comparison": compare(groups),
+               "constants": {c: getattr(j, c) for c in ("MIN_CCD", "MAX_ERR_RATIO", "TOLERANCE", "K", "INGRESS",
+                                                        "OUT_MARGIN", "SENS_MIN", "DETECT", "NEIGHBOUR_ARCSEC")}}
+     store.put("Phase4Result", f"{SAMPLE}/{name}", public)
+diff --git a/tests/test_phase4_judge.py b/tests/test_phase4_judge.py
+index 0a51155..7c7c439 100644
+--- a/tests/test_phase4_judge.py
++++ b/tests/test_phase4_judge.py
+@@ -69,23 +69,74 @@ def test_server_errors_are_retried_and_client_errors_are_not(tmp_path):
+         http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(next(seen), text="a\n1\n")))
+         return g.Archive(tmp_path / str(len(codes)), http, pause_s=0, waits_s=(0, 0))
+ 
+-    assert archive([503, 503, 200]).adql("q") == [{"a": "1"}]
++    assert archive([503, 503, 200]).adql("q", ("a",)) == [{"a": "1"}]
+     a = archive([401, 200])
+     with pytest.raises(httpx.HTTPStatusError):
+-        a.adql("q")
+-    assert a.calls == 0 and a.adql("q") == [{"a": "1"}]
++        a.adql("q", ("a",))
++    assert a.calls == 0 and a.adql("q", ("a",)) == [{"a": "1"}]
++    assert archive([429, 429, 200, 200]).adql("q", ("a",)) == [{"a": "1"}]
+     with pytest.raises(httpx.HTTPStatusError):
+-        archive([503, 503, 503, 200]).adql("q")
++        archive([503, 503, 503, 200, 200]).adql("q", ("a",))
+ 
+ 
+ def test_an_error_document_under_status_200_is_not_an_empty_answer(tmp_path):
+     import httpx
+     import pytest
+ 
+-    http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text="<VOTABLE/>")))
+-    a = g.Archive(tmp_path, http, pause_s=0, waits_s=())
+-    with pytest.raises(ValueError):
+-        a.adql("q")
+-    with pytest.raises(ValueError):
+-        a.epoch_photometry(1)
++    for text in ("<VOTABLE/>", "ERROR: the service is busy, try again"):
++        http = httpx.Client(transport=httpx.MockTransport(lambda _, t=text: httpx.Response(200, text=t)))
++        a = g.Archive(tmp_path, http, pause_s=0, waits_s=())
++        with pytest.raises(ValueError):
++            g.resolve(a, 1)
++        with pytest.raises(ValueError):
++            g.known(a, 1)
++        with pytest.raises(ValueError):
++            a.epoch_photometry(1)
++        with pytest.raises(ValueError):
++            a.renorm_table()
+     assert not list(tmp_path.rglob("*.bin"))
++
++
++class Photometry:
++    """An archive with one star of G 12 and the given epoch photometry rows."""
++
++    def __init__(self, rows, gmag="12.0"):
++        self.rows, self.gmag = rows, gmag
++
++    def adql(self, query, columns):
++        if "neighbourhood" in query:
++            return [{"dr3_source_id": "3", "source_id": "4"}]
++        return [{"source_id": "4", "ra": "1", "dec": "1", "phot_g_mean_mag": self.gmag}]
++
++    def epoch_photometry(self, source_id):
++        return self.rows
++
++
++def row(t, flux=1000.0, err=1.0):
++    return {"g_obs_time": str(t), "g_flux": str(flux), "g_flux_error": str(err), "g_n_obs": "9", "transit_proc_flags": "0"}
++
++
++def test_unusable_measurements_are_dropped_and_never_raise():
++    from transitsieve.phase4.dev import gaia_case
++
++    bad = [row("nan"), row("inf"), row(2000, "nan"), row(2000, 0), row(2000, -5), row(2000, 1000, "nan"),
++           row(2000, 1000, 0), row(2000, "")]
++    for rows in [[b] for b in bad] + [bad, []]:
++        r = gaia_case(Photometry(rows), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01)
++        assert (r["outcome"], r["why"]) == ("no usable coverage", "no epoch photometry")
++    good = [row(2000 + i * 0.37) for i in range(20)]
++    a, b = (gaia_case(Photometry(x), [(3.0, 21.0, 0.0)], {"GAIA": "2"}, FIT, 0.01) for x in (good, good + bad))
++    assert a["kept_visits"] == b["kept_visits"] == 20 and a["outcome"] == b["outcome"]
++    assert gaia_case(Photometry(good, gmag=""), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
++    assert not j.visit_ok(row(2000), 0.0, 0.001)
++
++
++def test_timing_with_covariance_on_both_sides_and_at_the_class_limits():
++    cov = [[1e-4, 1e-5], [1e-5, 5e-6]]
++    fit = {"t0": 100.0, "period": 3.0, "duration": 0.2, "cov": cov}
++    for n in (-5, 5, 60):
++        assert j.sigma_at(fit, 100.0 + 3.0 * n) == (n, pytest.approx(math.hypot(0.01 + n * 0.001, n * 0.002)))
++    assert j.classify(fit, 280.0) == "untimed"
++    s = j.sigma_at(fit, 115.0)[1]
++    for limit, inner, outer in ((0.07 - 2 * s, "in", "edge"), (0.2 + 2 * s, "edge", "out")):
++        assert j.classify(fit, 115.0 + limit - 1e-9) == inner and j.classify(fit, 115.0 + limit + 1e-9) == outer
+diff --git a/tests/test_phase4_run.py b/tests/test_phase4_run.py
+index 549f807..51733ab 100644
+--- a/tests/test_phase4_run.py
++++ b/tests/test_phase4_run.py
+@@ -44,7 +44,7 @@ def field(tmp_path, monkeypatch):
+     sealed.put("EvaluationRow", "tess/tess-0/eval/sealed/ev/1/inj/t",
+                {"tic": 1, "variant": "inj", "signal": 0, "match": "strict", "kind": "injected", "train": "t"})
+     pre = tmp_path / "pre.md"
+-    pre.write_text(f"method {sha}")
++    pre.write_text(f"tess-0, `config/method-tess-0.toml`, SHA-256 `{sha}`")
+     return tmp_path, store, sealed, pre
+ 
+ 
+@@ -91,3 +91,55 @@ def test_a_failed_request_gives_no_result_and_a_rerun_completes_it(field, monkey
+     assert out["groups"]["candidate, not catalogued"]["supporting_from_one_visit"] == 1
+     assert "tic" not in json.dumps(out)
+     assert go(cache, pre) == out
++    assert len(list(sealed.records("Phase4Opening"))) == 1
++
++
++def test_a_changed_case_list_is_refused_before_a_request(field, monkeypatch):
++    from transitsieve.records.store import DigestConflict
++
++    cache, store, sealed, pre = field
++    record(store, pre)
++    monkeypatch.setattr(p4, "gaia_case", lambda *a: (_ for _ in ()).throw(httpx.ConnectError("x")))
++    with pytest.raises(SystemExit):
++        go(cache, pre)
++    sealed.put("GaiaGateRow", "tess/eval/tess-0/tess-0-e1/P9-0", ROW | {"tic": 1, "variant": "inj"})
++    monkeypatch.setattr(p4, "gaia_case", lambda *a: pytest.fail("the archive was asked"))
++    with pytest.raises(DigestConflict):
++        go(cache, pre)
++    assert not list(sealed.records("Phase4Row"))
++
++
++@pytest.mark.parametrize("answer", [httpx.Response(404), httpx.Response(200, text="ERROR: busy")])
++def test_no_log_line_names_a_source_and_an_error_text_closes_no_case(field, monkeypatch, caplog, capsys, answer):
++    cache, store, sealed, pre = field
++    record(store, pre)
++    monkeypatch.setattr(p4, "tic_rows", lambda _: {0: {"GAIA": "424242"}, 1: {"GAIA": "424242"}})
++    caplog.set_level("DEBUG")
++    asked = []
++    http = httpx.Client(transport=httpx.MockTransport(lambda r: asked.append(r) or answer))
++    with pytest.raises(SystemExit):
++        p4.run(cache, cache / "m.toml", pre, "ev", http=http, build=lambda _: None)
++    assert asked and "424242" not in caplog.text + capsys.readouterr().err and "gea.esac" not in caplog.text
++    assert not list(sealed.records("Phase4Row")) and store.get("Phase4Result", "tess/eval/tess-0") is None
++
++
++def test_quiet_holds_for_a_logger_made_inside(caplog):
++    import logging
++
++    caplog.set_level("DEBUG")
++    with p4.quiet():
++        logging.getLogger("httpcore.made_later").debug("source 1")
++    logging.getLogger("httpx").info("after")
++    assert "source 1" not in caplog.text and "after" in caplog.text
++
++
++def test_the_two_gaia_tables_and_the_comparison():
++    sup = {"outcome": "supporting dimming", "in": 2, "known": {"gaia_exoplanet_candidates": 1, "vari_planetary_transit": 0}}
++    amb = {"outcome": "ambiguous", "in": 1, "known": {}}
++    t = p4.tally([("candidate, not catalogued", sup)] * 2 + [("candidate, not catalogued", amb)] * 2 + [("null", amb)] * 20)
++    assert t["candidate, not catalogued"]["in_gaia_tables"] == {"gaia_exoplanet_candidates": 2, "vari_planetary_transit": 0}
++    c = p4.compare(t)
++    assert c["null_ci95"] == [0.0, 0.1684] and c["support_usable"]
++    assert c["fisher_one_sided_p"] == pytest.approx(6 / 276)  # the review's figure for 2 of 4 against 0 of 20
++    assert not p4.compare(p4.tally([("null", sup)] * 3 + [("null", amb)] * 17))["support_usable"]
++    assert p4.compare({})["support_usable"] is None

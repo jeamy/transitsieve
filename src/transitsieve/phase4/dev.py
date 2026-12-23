@@ -85,6 +85,8 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
     if ident["dr4"] is None:
         return {"outcome": "unresolved", "why": ident["why"]}
     src = g.source(archive, ident["dr4"])
+    if not src.get("phot_g_mean_mag"):
+        return {"outcome": "no usable coverage", "why": "no G magnitude", "dr4": ident["dr4"]}
     gmag = float(src["phot_g_mean_mag"])
     rows = archive.epoch_photometry(ident["dr4"])
     add = g.additional_error(renorm, gmag)
@@ -94,11 +96,13 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
             f, e, t = float(r["g_flux"]), float(r["g_flux_error"]), float(r["g_obs_time"])
         except (TypeError, ValueError):
             continue
-        vis.append((r, f, math.hypot(e, add), t))
+        err = math.hypot(e, add)
+        if math.isfinite(t) and math.isfinite(f) and f > 0 and math.isfinite(err) and err > 0:
+            vis.append((r, f, err, t))
     if not vis:
         return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag, "dr4": ident["dr4"]}
-    med = statistics.median(e / f for _, f, e, _ in vis if f > 0)
-    good = [{"t": g.gaia_to_btjd(t), "flux": f, "err": e} for r, f, e, t in vis if j.visit_ok(r, e / f if f > 0 else math.inf, med)]
+    med = statistics.median(e / f for _, f, e, _ in vis)
+    good = [{"t": g.gaia_to_btjd(t), "flux": f, "err": e} for r, f, e, t in vis if j.visit_ok(r, e / f, med)]
     nb = g.neighbours(archive, float(src["ra"]), float(src["dec"]), j.NEIGHBOUR_ARCSEC)
     fl = [10 ** (-0.4 * float(n["phot_g_mean_mag"])) for n in nb if n["phot_g_mean_mag"]]
     me = 10 ** (-0.4 * gmag)

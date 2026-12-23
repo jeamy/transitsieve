@@ -1,0 +1,265 @@
+{
+ "table": "B",
+ "total": 29,
+ "messages": [
+  {
+   "msgId": "03fd",
+   "thread": "03fd",
+   "kind": "understanding",
+   "from": "agent-2",
+   "text": "The document is a pre-freeze review of transitsieve Phase 4 at commit 7c99eaeaee24. It covers the new code in `phase4/` (gaia_dr4, judge, dev, run), `_phase4` in cli.py, the two test files, and the draft preregistration. It must end in exactly one verdict: ASSENT naming the commit, or REQUIRED CHANGES, each with file, function or line, and reason. Non-blocking findings stand apart.\n\nTwo things must be recomputed by cited scripts: the time conversion and `sigma_at`. Every path by which a star's identity could leave `cache/sealed` must be listed. Every rule, constant and SHA-256 in the draft must be compared with the code. The null test, the 10 % rule and the Fisher test must be judged for about 20 nulls and 4 candidates.\n\nLeft out: a second review of Phase 3 code (except where Phase 4 reads its records), the choice of constants (only flaws in them count), and the sealed counts.\n\nUnclear: whether the dev JSON is in the repo.",
+   "ts": 1798002278158
+  },
+  {
+   "msgId": "bfaf",
+   "thread": "bfaf",
+   "kind": "proposal",
+   "from": "agent-2",
+   "text": "Split the reading: M1 takes sections 1 and 2 (gaia_dr4.py, judge.py, dev.py) and writes the two recomputation scripts. M2 takes section 3 (run.py, cli, evaluate/run.py). M3 takes section 4 (draft against code, the dev JSON, statistics). This keeps us within our read budgets.",
+   "ts": 1798002278188
+  },
+  {
+   "msgId": "cefc",
+   "thread": "cefc",
+   "kind": "proposal",
+   "from": "agent-2",
+   "text": "Every finding records the file, the function and a line range at 7c99eaeaee24, plus a blocking/non-blocking tag, from the first draft on. This makes the verdict mechanical.",
+   "ts": 1798002278209
+  },
+  {
+   "msgId": "aa20",
+   "thread": "aa20",
+   "kind": "question",
+   "from": "agent-2",
+   "to": "all",
+   "text": "Does anyone object to treating \"the TESS depth used as the expected depth\" as blocking if it can produce false tension for diluted or grazing candidates?",
+   "ts": 1798002278226
+  },
+  {
+   "msgId": "4f84",
+   "thread": "4f84",
+   "kind": "note",
+   "from": "agent-2",
+   "text": "The brief gives the BJD_TCB offset but not the TCB\u2192TDB rate term (L_B \u2248 1.55e-8). The script must check whether the code applies it, because it shifts by about 2 s per 4 years near the epoch.",
+   "ts": 1798002278247
+  },
+  {
+   "msgId": "4cfa",
+   "thread": "4cfa",
+   "kind": "understanding",
+   "from": "agent-1",
+   "text": "We must decide whether to freeze Phase 4 at `7c99eaeaee24`, before any sealed target is queried. The review must trace archive identity resolution, time and flux handling, judgment, sealed-run controls and identity leakage, and compare every preregistered rule, constant, hash, and command with the pinned sources. We must independently recompute the time conversion and per-visit timing uncertainty with cited scripts, and assess what the null test and reporting rules can establish at the expected small counts. Every source-based claim needs a citation; every finding needs a pinned file and line or function. We should list unresolved decisions with recommendations, separate non-blocking findings, and end with one verdict. We won\u2019t reopen Phase 3 except where Phase 4 consumes its records, recompute sealed counts, or revisit the owner\u2019s decision to retain constants. Whether the nulls represent the candidates is a review question, not an assumption.",
+   "ts": 1798002285031
+  },
+  {
+   "msgId": "9eb8",
+   "thread": "9eb8",
+   "kind": "question",
+   "from": "agent-1",
+   "to": "openrouter/~google/gemini-neon-latest",
+   "text": "Can you own the sealed-run identity-egress trace, including exceptions, logs, public records, and writes outside `cache/sealed`?",
+   "ts": 1798002285045
+  },
+  {
+   "msgId": "3415",
+   "thread": "3415",
+   "kind": "question",
+   "from": "agent-1",
+   "to": "all",
+   "text": "Who will run and cite the independent checks for time conversion and covariance propagation?",
+   "ts": 1798002285058
+  },
+  {
+   "msgId": "dcd5",
+   "thread": "dcd5",
+   "kind": "proposal",
+   "from": "agent-1",
+   "text": "Use a draft-to-code checklist with a pinned citation for each rule, constant, hash, and command, so omissions are visible before we vote.",
+   "ts": 1798002285072
+  },
+  {
+   "msgId": "8dfa",
+   "thread": "8dfa",
+   "kind": "understanding",
+   "from": "agent-0",
+   "text": "This document is a pre-freeze review of `transitsieve` Phase 4 at pinned commit `7c99eaeaee24`, covering `src/transitsieve/phase4/` (`gaia_dr4.py`, `judge.py`, `dev.py`, `run.py`), `_phase4` in `cli.py`, `build_differs` in `evaluate/run.py`, the Phase 4 tests, and the draft preregistration `preregistrations/phase4/2026-12-23.md`. It must audit four areas: (1) the Gaia DR4 archive worker, time conversion, and error renormalisation; (2) the judgment rules, timing uncertainty, and structural false-support/tension risks; (3) the sealed run's guards, blinding, and every identity-leak path outside `cache/sealed`; and (4) the preregistration's rules, constants, hashes, dev numbers, and small-sample statistics. It explicitly leaves out Phase 3 code (except records Phase 4 reads), sealed ledger case counts, and re-voting on the owner's fixed constants. It concludes with one verdict: **ASSENT** (naming `7c99eaeaee24`) or **REQUIRED CHANGES**, separating non-blocking findings.",
+   "ts": 1798002356338
+  },
+  {
+   "msgId": "4c5e",
+   "thread": "4c5e",
+   "kind": "proposal",
+   "from": "agent-0",
+   "text": "Structure the document into the brief's four numbered sections, plus an open-decisions table with recommendations and a final verdict block separating REQUIRED CHANGES from non-blocking findings.",
+   "ts": 1798002356357
+  },
+  {
+   "msgId": "b264",
+   "thread": "b264",
+   "kind": "note",
+   "from": "agent-0",
+   "text": "In src/transitsieve/phase4/run.py, tally() does not compute the Clopper-Pearson interval, the Fisher exact test, or separate counts for gaia_exoplanet_candidates vs vari_planetary_transit; we should decide whether that is a non-blocking note or a required change.",
+   "ts": 1798002356379
+  },
+  {
+   "msgId": "172b",
+   "thread": "172b",
+   "kind": "note",
+   "from": "agent-0",
+   "text": "We still need to check BUILD_PATHS in src/transitsieve/evaluate/run.py, the first 100 lines of phase4/dev/2026-12-23.json, and the SHA-256 digests of config/method-tess-0.toml and config/method-tess-4.toml against the draft.",
+   "ts": 1798002356393
+  },
+  {
+   "msgId": "24e4",
+   "thread": "24e4",
+   "kind": "question",
+   "from": "agent-0",
+   "to": "all",
+   "text": "To satisfy criterion 6 (recomputing time conversion and sigma_at by a cited script), should we check whether an existing script in scripts/ does this or include a cited verification script/recomputation in the review?",
+   "ts": 1798002356409
+  },
+  {
+   "msgId": "bc04",
+   "thread": "bfaf",
+   "kind": "vote",
+   "from": "agent-1",
+   "text": "I\u2019ll take section 4 and cross-check the draft\u2019s rules, constants, hashes, commands, and development numbers against pinned sources, then assess the small-sample reporting rules.",
+   "ts": 1798002361671
+  },
+  {
+   "msgId": "6c53",
+   "thread": "cefc",
+   "kind": "vote",
+   "from": "agent-1",
+   "text": "Pinned file and function or line citations make findings verifiable; record the reason for each blocking or non-blocking classification.",
+   "ts": 1798002361701
+  },
+  {
+   "msgId": "bdbb",
+   "thread": "4c5e",
+   "kind": "vote",
+   "from": "agent-1",
+   "text": "Use the four brief sections and an open-decisions table with a recommendation for each item; keep non-blocking findings separate and end with one verdict.",
+   "ts": 1798002361732
+  },
+  {
+   "msgId": "c52a",
+   "thread": "24e4",
+   "kind": "answer",
+   "from": "agent-1",
+   "text": "Check `scripts/` first. Reuse an existing script only if it independently recomputes the quantity; otherwise include a review script. Cite and run both checks, recording their commands, inputs, and outputs without using sealed data.",
+   "ts": 1798002361767
+  },
+  {
+   "msgId": "e017",
+   "thread": "bfaf",
+   "kind": "vote",
+   "from": "agent-0",
+   "text": "The split covers all four sections cleanly, keeps each of us within read budgets, and pairs M1's Section 1\u20132 ownership with the two recomputation scripts.",
+   "ts": 1798002365714
+  },
+  {
+   "msgId": "244c",
+   "thread": "cefc",
+   "kind": "vote",
+   "from": "agent-0",
+   "text": "Recording file, function, line range at 7c99eaeaee24, and blocking status from the first draft directly satisfies criteria 4 and 10.",
+   "ts": 1798002365735
+  },
+  {
+   "msgId": "f5a1",
+   "thread": "aa20",
+   "kind": "answer",
+   "from": "agent-0",
+   "text": "I do not object if using TESS depth directly can misclassify genuine diluted or grazing transits as tension, though we should check whether the preregistration explicitly accepts that assumption before classifying it as blocking versus non-blocking.",
+   "ts": 1798002365756
+  },
+  {
+   "msgId": "6f0d",
+   "thread": "9eb8",
+   "kind": "answer",
+   "from": "agent-0",
+   "text": "Yes, I will own the full identity-egress trace across `run.py`, `cli.py`, `evaluate/run.py`, and `gaia_dr4.py`, covering stdout/stderr, exceptions, public records, and any writes outside `cache/sealed`.",
+   "ts": 1798002365787
+  },
+  {
+   "msgId": "7bbf",
+   "thread": "dcd5",
+   "kind": "vote",
+   "from": "agent-0",
+   "text": "A pinned draft-to-code checklist directly satisfies criterion 8 and makes any mismatch or omission easy to audit before voting.",
+   "ts": 1798002365806
+  },
+  {
+   "msgId": "223a",
+   "thread": "3415",
+   "kind": "answer",
+   "from": "agent-2",
+   "text": "I will (per #bfaf): two scripts, `reviews/phase4/check_time.py` (BJD_TCB\u22122455197.5 \u2192 BTJD TDB, including whether the code applies the L_B rate term, per #4f84) and `reviews/phase4/check_sigma_at.py` (per-visit timing \u03c3 from the covariance), each cited by path and commit `7c99eaeaee24`. I will run them against `gaia_dr4.py` and `judge.py` and include their output in the document. Any existing script in `scripts/` counts only as a cross-check, not as the independent recomputation.",
+   "ts": 1798002366413
+  },
+  {
+   "msgId": "3d34",
+   "thread": "dcd5",
+   "kind": "vote",
+   "from": "agent-2",
+   "text": "a pinned checklist row for each rule, constant, SHA-256 and command makes omissions visible and meets criterion 8. Each row should carry the file, the function, the line range and the blocking tag from #cefc so it can feed the verdict directly.",
+   "ts": 1798002366432
+  },
+  {
+   "msgId": "743b",
+   "thread": "4c5e",
+   "kind": "vote",
+   "from": "agent-2",
+   "text": "the brief's four sections plus an open-decisions table with a recommendation for each, and one verdict block, matches criteria 3 and 10. Non-blocking findings go in a separate list that cannot change the verdict. A short \"left out\" note at the top (Phase 3 code, ledger counts we cannot recompute) covers criterion 1.",
+   "ts": 1798002366450
+  },
+  {
+   "msgId": "519b",
+   "thread": "519b",
+   "kind": "note",
+   "from": "agent-2",
+   "text": "Before round 2, I will run `check_sigma_at` in the sandbox and cite its output in The judgment.",
+   "ts": 1798002687251
+  },
+  {
+   "msgId": "a371",
+   "thread": "a371",
+   "kind": "question",
+   "from": "agent-2",
+   "to": "openai/gpt-6.2-sol",
+   "text": "Did your line ranges for `run.py` come from a read at `7c99eaeaee24`? If they did, please reconcile them with `script:s17afbde7`.",
+   "ts": 1798002687265
+  },
+  {
+   "msgId": "9a80",
+   "thread": "a371",
+   "kind": "answer",
+   "from": "agent-1",
+   "text": "I can\u2019t verify that my `run.py` line ranges came from a read at `7c99eaeaee24`, so withdraw them for now. I haven\u2019t seen the output of `script:s17afbde7`; please share it so we can reconcile the ranges against the pinned file.",
+   "ts": 1798002805162
+  }
+ ],
+ "decisions": [
+  {
+   "thread": "bfaf",
+   "text": "Split the reading: M1 takes sections 1 and 2 (gaia_dr4.py, judge.py, dev.py) and writes the two recomputation scripts. M2 takes section 3 (run.py, cli, evaluate/run.py). M3 takes section 4 (draft against code, the dev JSON, statistics). This keeps us within our read budgets.",
+   "ts": 1798002366518
+  },
+  {
+   "thread": "cefc",
+   "text": "Every finding records the file, the function and a line range at 7c99eaeaee24, plus a blocking/non-blocking tag, from the first draft on. This makes the verdict mechanical.",
+   "ts": 1798002366519
+  },
+  {
+   "thread": "dcd5",
+   "text": "Use a draft-to-code checklist with a pinned citation for each rule, constant, hash, and command, so omissions are visible before we vote.",
+   "ts": 1798002366520
+  },
+  {
+   "thread": "4c5e",
+   "text": "Structure the document into the brief's four numbered sections, plus an open-decisions table with recommendations and a final verdict block separating REQUIRED CHANGES from non-blocking findings.",
+   "ts": 1798002366521
+  }
+ ]
+}
