@@ -44,3 +44,7 @@ empty body of the TAP service is an error. The sealed run's cache starts empty: 
 made. 311 tests pass; the development counts are unchanged. None of the three occurred in the development run.
 
 The two approved runs are used: 7.46 USD. The changes after F1 have no assent yet.
+
+## Follow-up F2
+
+A third run of at most 5 USD, approved by the owner on 23 December 2026, for the changes after F1 alone (`brief-f2.md`).
