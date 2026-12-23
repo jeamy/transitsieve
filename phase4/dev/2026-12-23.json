@@ -1,0 +1,165 @@
+{
+ "code_commit": "0249e5cabc16ef69c83d1328fd19aa82f4e172ca",
+ "rows": 284,
+ "by_kind": {
+  "confirmed": {
+   "cases": 28,
+   "outcomes": {
+    "supporting dimming": 7,
+    "no usable coverage": 20,
+    "ephemeris too uncertain at Gaia epoch": 1
+   },
+   "judged": 7,
+   "why_no_coverage": {
+    "not sensitive enough": 4,
+    "no timed visit in transit": 16
+   },
+   "why_unresolved": {},
+   "supports_from_one_visit": 3,
+   "supports_median_depth_over_expected": 1.14,
+   "supports_min_error_scale": 1.0,
+   "measured": 11,
+   "z_abs_at_least_3": 8,
+   "z_stdev": 3.36
+  },
+  "eb": {
+   "cases": 34,
+   "outcomes": {
+    "supporting dimming": 21,
+    "no usable coverage": 9,
+    "ambiguous": 1,
+    "unresolved": 2,
+    "ambiguous source": 1
+   },
+   "judged": 23,
+   "why_no_coverage": {
+    "not sensitive enough": 4,
+    "no timed visit in transit": 4,
+    "fewer than 5 timed visits out of transit": 1
+   },
+   "why_unresolved": {
+    "DR2 to DR3: 2 matches": 1,
+    "no Gaia DR2 id in the TIC row": 1
+   },
+   "supports_from_one_visit": 7,
+   "supports_median_depth_over_expected": 1.23,
+   "supports_min_error_scale": 1.0,
+   "measured": 27,
+   "z_abs_at_least_3": 23,
+   "z_stdev": 69.81
+  },
+  "inj": {
+   "cases": 120,
+   "outcomes": {
+    "no usable coverage": 92,
+    "ephemeris too uncertain at Gaia epoch": 3,
+    "unresolved": 8,
+    "tension": 8,
+    "ambiguous": 2,
+    "ambiguous source": 7
+   },
+   "judged": 17,
+   "why_no_coverage": {
+    "not sensitive enough": 58,
+    "no timed visit in transit": 34
+   },
+   "why_unresolved": {
+    "DR2 to DR3: 2 matches": 8
+   },
+   "supports_from_one_visit": 0,
+   "supports_median_depth_over_expected": null,
+   "supports_min_error_scale": null,
+   "measured": 75,
+   "z_abs_at_least_3": 2,
+   "z_stdev": 1.05
+  },
+  "pc": {
+   "cases": 20,
+   "outcomes": {
+    "no usable coverage": 14,
+    "supporting dimming": 2,
+    "fit singular": 1,
+    "ephemeris too uncertain at Gaia epoch": 1,
+    "unresolved": 2
+   },
+   "judged": 2,
+   "why_no_coverage": {
+    "no timed visit in transit": 12,
+    "not sensitive enough": 2
+   },
+   "why_unresolved": {
+    "DR2 to DR3: 2 matches": 2
+   },
+   "supports_from_one_visit": 0,
+   "supports_median_depth_over_expected": 1.05,
+   "supports_min_error_scale": 1.0,
+   "measured": 4,
+   "z_abs_at_least_3": 2,
+   "z_stdev": 6.35
+  },
+  "shifted, eclipsing binary": {
+   "cases": 34,
+   "outcomes": {
+    "ambiguous": 2,
+    "tension": 8,
+    "no usable coverage": 13,
+    "supporting dimming": 4,
+    "ambiguous source": 5,
+    "unresolved": 2
+   },
+   "judged": 19,
+   "why_no_coverage": {
+    "not sensitive enough": 3,
+    "no timed visit in transit": 9,
+    "fewer than 5 timed visits out of transit": 1
+   },
+   "why_unresolved": {
+    "DR2 to DR3: 2 matches": 1,
+    "no Gaia DR2 id in the TIC row": 1
+   },
+   "supports_from_one_visit": 0,
+   "supports_median_depth_over_expected": 1.11,
+   "supports_min_error_scale": 16.6,
+   "measured": 22,
+   "z_abs_at_least_3": 6,
+   "z_stdev": 2.86
+  },
+  "shifted, planet or candidate": {
+   "cases": 48,
+   "outcomes": {
+    "ambiguous source": 5,
+    "no usable coverage": 36,
+    "ephemeris too uncertain at Gaia epoch": 2,
+    "tension": 1,
+    "ambiguous": 1,
+    "fit singular": 1,
+    "unresolved": 2
+   },
+   "judged": 7,
+   "why_no_coverage": {
+    "no timed visit in transit": 24,
+    "not sensitive enough": 12
+   },
+   "why_unresolved": {
+    "DR2 to DR3: 2 matches": 2
+   },
+   "supports_from_one_visit": 0,
+   "supports_median_depth_over_expected": null,
+   "supports_min_error_scale": null,
+   "measured": 19,
+   "z_abs_at_least_3": 0,
+   "z_stdev": 0.74
+  }
+ },
+ "constants": {
+  "MIN_CCD": 5,
+  "MAX_ERR_RATIO": 5.0,
+  "TOLERANCE": 0.5,
+  "K": 2.0,
+  "INGRESS": 0.15,
+  "OUT_MARGIN": 0.5,
+  "SENS_MIN": 3.0,
+  "DETECT": 3.0,
+  "NEIGHBOUR_ARCSEC": 42.0
+ }
+}
