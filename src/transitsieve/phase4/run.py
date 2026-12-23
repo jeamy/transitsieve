@@ -115,11 +115,11 @@ def compare(groups: dict[str, Any]) -> dict[str, Any]:
 
 @contextmanager
 def quiet():
-    """The HTTP library logs request URLs, which name sources: inside, no logger of the process emits anything at any
-    standard level (`logging.disable`), so no handler receives a line, neither an ancestor's nor one attached to a logger made
-    meanwhile. The run's own messages go to stderr by `print`."""
+    """The HTTP library logs request URLs, which name sources: inside, no logging call of the process emits anything,
+    whatever its level (`logging.disable` at the largest one, above CRITICAL too), so no handler receives a line, neither
+    an ancestor's nor one attached to a logger made meanwhile. The run's own messages go to stderr by `print`."""
     held = logging.root.manager.disable
-    logging.disable(logging.CRITICAL)
+    logging.disable(sys.maxsize)
     try:
         yield
     finally:

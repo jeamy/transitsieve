@@ -94,6 +94,9 @@ def test_an_error_document_under_status_200_is_not_an_empty_answer(tmp_path):
             a.epoch_photometry(1)
         with pytest.raises(ValueError):
             a.renorm_table()
+    empty = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text="")))
+    with pytest.raises(ValueError):
+        g.Archive(tmp_path, empty, pause_s=0, waits_s=()).adql("q", ("a",))
     assert not list(tmp_path.rglob("*.bin"))
 
 
@@ -156,6 +159,9 @@ def test_unusable_measurements_are_dropped_and_never_raise():
     for e in (-1, 0):
         assert gaia_case(Photometry(good + [row(2100, 1000, e)]), [(3.0, 21.0, 0.5)], {"GAIA": "2"}, FIT, 0.01)["kept_visits"] == 20
     assert a["kept_visits"] == b["kept_visits"] == 20 and a["outcome"] == b["outcome"]
+    c, d = (gaia_case(Photometry(x), [(3.0, 21.0, 0.5)], {"GAIA": "2"}, FIT, 0.01) for x in (good, good + bad))
+    assert c["kept_visits"] == 20 and (c.pop("raw_visits"), d.pop("raw_visits")) == (20, 20 + len(bad))
+    assert c == d  # with a positive added error as well: all but the count of raw rows
     for gmag in ("", "nan"):
         assert gaia_case(Photometry(good, gmag=gmag), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
     assert not j.visit_ok(row(2000), 0.0, 0.001)

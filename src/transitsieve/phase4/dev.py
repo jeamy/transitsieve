@@ -96,9 +96,9 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
             f, e, t = float(r["g_flux"]), float(r["g_flux_error"]), float(r["g_obs_time"])
         except (TypeError, ValueError):
             continue
-        err = math.hypot(e, add)
-        if all(map(math.isfinite, (t, f, e, err))) and f > 0 and e > 0:  # the measured error, before the added one
-            vis.append((r, f, err, t))
+        # the measured error is tested before the added one is combined with it: the sum would hide a zero or negative one
+        if all(map(math.isfinite, (t, f, e, add))) and f > 0 and e > 0:
+            vis.append((r, f, math.hypot(e, add), t))
     if not vis:
         return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag, "dr4": ident["dr4"]}
     med = statistics.median(e / f for _, f, e, _ in vis)

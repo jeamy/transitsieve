@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sys
 
 import httpx
 import pytest
@@ -141,10 +142,29 @@ def test_quiet_holds_for_a_logger_made_inside(caplog):
         child.addHandler(Direct())
         child.debug("source 1")
         child.critical("source 1")
+        for level in (logging.CRITICAL + 1, 1000, sys.maxsize):
+            child.log(level, "source 1")
     assert not seen and "source 1" not in caplog.text
     child.debug("after")
     assert seen == ["after"] and "after" in caplog.text
     child.handlers.clear()
+
+
+@pytest.mark.parametrize("before", [0, 20, 60])
+def test_quiet_restores_the_threshold_it_found_after_an_exception_too(before):
+    import logging
+
+    held = logging.root.manager.disable
+    try:
+        logging.disable(before)
+        with p4.quiet():
+            assert logging.root.manager.disable == sys.maxsize
+        assert logging.root.manager.disable == before
+        with pytest.raises(RuntimeError), p4.quiet():
+            raise RuntimeError("the archive failed")
+        assert logging.root.manager.disable == before
+    finally:
+        logging.disable(held)
 
 
 def test_the_two_gaia_tables_and_the_comparison():

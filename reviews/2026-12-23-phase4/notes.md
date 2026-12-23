@@ -45,6 +45,21 @@ made. 311 tests pass; the development counts are unchanged. None of the three oc
 
 The two approved runs are used: 7.46 USD. The changes after F1 have no assent yet.
 
-## Follow-up F2
+## Follow-up F2, at `70776ffb64b545669bc082ae2c241d7a9409d6d7`
 
 A third run of at most 5 USD, approved by the owner on 23 December 2026, for the changes after F1 alone (`brief-f2.md`).
+Task `bmxzu44r7c8d59b1e`, run `rmxzu4f53e1ce28cd`, 165k tokens, 0.75 USD; version 6, accepted by the table (`f2/result.md`,
+`f2/discussion.json`). The header check and the measured error are closed, and nothing closed earlier is reopened.
+Verdict: **REQUIRED CHANGES**, both about the log lines:
+
+| Open point | Done (`f2/changes.diff`) |
+|---|---|
+| `logging.disable(logging.CRITICAL)` lets a record of a custom level above CRITICAL through | `quiet` disables up to `sys.maxsize` |
+| No test of such a level, none of the restored threshold after an exception | both tested, the threshold for three values found before; the new tests fail on the code of `70776ff` |
+
+Also taken: the comparison with a positive added error (N1), the measured error tested before it is combined (N2), an
+empty fresh TAP answer (N4). N3 asks for nothing. httpx and httpcore log at DEBUG and INFO, so no known log line passed the
+earlier version.
+
+314 tests pass; the development run repeated from the cache gives the same summary, 0 archive calls. The three runs cost
+8.21 USD together. The changes after F2 have no assent yet.

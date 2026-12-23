@@ -1,0 +1,104 @@
+diff --git a/src/transitsieve/phase4/dev.py b/src/transitsieve/phase4/dev.py
+index 689344d..704d490 100644
+--- a/src/transitsieve/phase4/dev.py
++++ b/src/transitsieve/phase4/dev.py
+@@ -96,9 +96,9 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
+             f, e, t = float(r["g_flux"]), float(r["g_flux_error"]), float(r["g_obs_time"])
+         except (TypeError, ValueError):
+             continue
+-        err = math.hypot(e, add)
+-        if all(map(math.isfinite, (t, f, e, err))) and f > 0 and e > 0:  # the measured error, before the added one
+-            vis.append((r, f, err, t))
++        # the measured error is tested before the added one is combined with it: the sum would hide a zero or negative one
++        if all(map(math.isfinite, (t, f, e, add))) and f > 0 and e > 0:
++            vis.append((r, f, math.hypot(e, add), t))
+     if not vis:
+         return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag, "dr4": ident["dr4"]}
+     med = statistics.median(e / f for _, f, e, _ in vis)
+diff --git a/src/transitsieve/phase4/run.py b/src/transitsieve/phase4/run.py
+index e55dae0..f3f9e6e 100644
+--- a/src/transitsieve/phase4/run.py
++++ b/src/transitsieve/phase4/run.py
+@@ -115,11 +115,11 @@ def compare(groups: dict[str, Any]) -> dict[str, Any]:
+ 
+ @contextmanager
+ def quiet():
+-    """The HTTP library logs request URLs, which name sources: inside, no logger of the process emits anything at any
+-    standard level (`logging.disable`), so no handler receives a line, neither an ancestor's nor one attached to a logger made
+-    meanwhile. The run's own messages go to stderr by `print`."""
++    """The HTTP library logs request URLs, which name sources: inside, no logging call of the process emits anything,
++    whatever its level (`logging.disable` at the largest one, above CRITICAL too), so no handler receives a line, neither
++    an ancestor's nor one attached to a logger made meanwhile. The run's own messages go to stderr by `print`."""
+     held = logging.root.manager.disable
+-    logging.disable(logging.CRITICAL)
++    logging.disable(sys.maxsize)
+     try:
+         yield
+     finally:
+diff --git a/tests/test_phase4_judge.py b/tests/test_phase4_judge.py
+index f4316ea..d5b730c 100644
+--- a/tests/test_phase4_judge.py
++++ b/tests/test_phase4_judge.py
+@@ -94,6 +94,9 @@ def test_an_error_document_under_status_200_is_not_an_empty_answer(tmp_path):
+             a.epoch_photometry(1)
+         with pytest.raises(ValueError):
+             a.renorm_table()
++    empty = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text="")))
++    with pytest.raises(ValueError):
++        g.Archive(tmp_path, empty, pause_s=0, waits_s=()).adql("q", ("a",))
+     assert not list(tmp_path.rglob("*.bin"))
+ 
+ 
+@@ -156,6 +159,9 @@ def test_unusable_measurements_are_dropped_and_never_raise():
+     for e in (-1, 0):
+         assert gaia_case(Photometry(good + [row(2100, 1000, e)]), [(3.0, 21.0, 0.5)], {"GAIA": "2"}, FIT, 0.01)["kept_visits"] == 20
+     assert a["kept_visits"] == b["kept_visits"] == 20 and a["outcome"] == b["outcome"]
++    c, d = (gaia_case(Photometry(x), [(3.0, 21.0, 0.5)], {"GAIA": "2"}, FIT, 0.01) for x in (good, good + bad))
++    assert c["kept_visits"] == 20 and (c.pop("raw_visits"), d.pop("raw_visits")) == (20, 20 + len(bad))
++    assert c == d  # with a positive added error as well: all but the count of raw rows
+     for gmag in ("", "nan"):
+         assert gaia_case(Photometry(good, gmag=gmag), [], {"GAIA": "2"}, FIT, 0.01)["why"] == "no G magnitude"
+     assert not j.visit_ok(row(2000), 0.0, 0.001)
+diff --git a/tests/test_phase4_run.py b/tests/test_phase4_run.py
+index a7f968f..393ceba 100644
+--- a/tests/test_phase4_run.py
++++ b/tests/test_phase4_run.py
+@@ -1,5 +1,6 @@
+ import hashlib
+ import json
++import sys
+ 
+ import httpx
+ import pytest
+@@ -141,12 +142,31 @@ def test_quiet_holds_for_a_logger_made_inside(caplog):
+         child.addHandler(Direct())
+         child.debug("source 1")
+         child.critical("source 1")
++        for level in (logging.CRITICAL + 1, 1000, sys.maxsize):
++            child.log(level, "source 1")
+     assert not seen and "source 1" not in caplog.text
+     child.debug("after")
+     assert seen == ["after"] and "after" in caplog.text
+     child.handlers.clear()
+ 
+ 
++@pytest.mark.parametrize("before", [0, 20, 60])
++def test_quiet_restores_the_threshold_it_found_after_an_exception_too(before):
++    import logging
++
++    held = logging.root.manager.disable
++    try:
++        logging.disable(before)
++        with p4.quiet():
++            assert logging.root.manager.disable == sys.maxsize
++        assert logging.root.manager.disable == before
++        with pytest.raises(RuntimeError), p4.quiet():
++            raise RuntimeError("the archive failed")
++        assert logging.root.manager.disable == before
++    finally:
++        logging.disable(held)
++
++
+ def test_the_two_gaia_tables_and_the_comparison():
+     sup = {"outcome": "supporting dimming", "in": 2, "known": {"gaia_exoplanet_candidates": 1, "vari_planetary_transit": 0}}
+     amb = {"outcome": "ambiguous", "in": 1, "known": {}}
