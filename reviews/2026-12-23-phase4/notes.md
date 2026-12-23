@@ -63,3 +63,7 @@ earlier version.
 
 314 tests pass; the development run repeated from the cache gives the same summary, 0 archive calls. The three runs cost
 8.21 USD together. The changes after F2 have no assent yet.
+
+## Follow-up F3
+
+A fourth run of at most 2 USD, approved by the owner on 23 December 2026, for the changes after F2 alone (`brief-f3.md`).
