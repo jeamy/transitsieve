@@ -64,6 +64,13 @@ earlier version.
 314 tests pass; the development run repeated from the cache gives the same summary, 0 archive calls. The three runs cost
 8.21 USD together. The changes after F2 have no assent yet.
 
-## Follow-up F3
+## Follow-up F3, at `826d9992a7c121a7e92be8cfcfdb071ca82583f2`
 
 A fourth run of at most 2 USD, approved by the owner on 23 December 2026, for the changes after F2 alone (`brief-f3.md`).
+Task `bmxzvihek3ae5ef79`, run `rmxzvittsdd340180`, 158k tokens, 0.74 USD; version 6, accepted by the table (`f3/result.md`,
+`f3/discussion.json`). Verdict: **ASSENT** for `826d9992a7c1`: the preregistration may be signed and the sealed run
+started once per method.
+
+Non-blocking: two finite errors near the largest double would now be kept with an infinite sum (NB1; the review advises a
+later change, not before the freeze; Gaia's errors are many orders of magnitude smaller); process-wide silence is right as
+it is (NB2); nothing to do for NB3. The code stays as assented. The four runs cost 8.95 USD together.
