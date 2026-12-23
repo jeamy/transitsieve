@@ -96,7 +96,7 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
             continue
         vis.append((r, f, math.hypot(e, add), t))
     if not vis:
-        return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag}
+        return {"outcome": "no usable coverage", "why": "no epoch photometry", "gmag": gmag, "dr4": ident["dr4"]}
     med = statistics.median(e / f for _, f, e, _ in vis if f > 0)
     good = [{"t": g.gaia_to_btjd(t), "flux": f, "err": e} for r, f, e, t in vis if j.visit_ok(r, e / f if f > 0 else math.inf, med)]
     nb = g.neighbours(archive, float(src["ra"]), float(src["dec"]), j.NEIGHBOUR_ARCSEC)
@@ -106,7 +106,7 @@ def gaia_case(archive: g.Archive, renorm, row: dict, fit: dict, depth: float) ->
     fractions = [10 ** (-0.4 * float(n["phot_g_mean_mag"])) / total for n in nb
                  if n["phot_g_mean_mag"] and int(n["source_id"]) != ident["dr4"]]
     res = j.judge(fit, good, depth, fractions)
-    return res | {"gmag": gmag, "raw_visits": len(rows), "kept_visits": len(good), "neighbours": len(fractions),
+    return res | {"dr4": ident["dr4"], "gmag": gmag, "raw_visits": len(rows), "kept_visits": len(good), "neighbours": len(fractions),
                   "known": {k: len(v) for k, v in g.known(archive, ident["dr4"]).items()}}
 
 

@@ -85,7 +85,11 @@ class Archive:
 
     def adql(self, query: str) -> list[dict[str, str]]:
         def get():
-            return self._send(lambda: self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query}))
+            body = self._send(lambda: self.client.post(TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
+                                                                  "QUERY": query}))
+            if not body.strip() or body.lstrip()[:1] == b"<":  # an error document under status 200 is no empty result
+                raise ValueError("the TAP service answered without a CSV table")
+            return body
         return list(csv.DictReader(io.StringIO(self._cached("tap", query, get).decode())))
 
     def epoch_photometry(self, source_id: int) -> list[dict[str, str]]:
@@ -93,7 +97,10 @@ class Archive:
                   "RELEASE": "Gaia DR4"}
 
         def get():
-            return self._send(lambda: self.client.get(DATA, params=params))
+            body = self._send(lambda: self.client.get(DATA, params=params))
+            if body.strip() and b"g_flux" not in body.split(b"\n", 1)[0]:  # an empty body: no epoch photometry
+                raise ValueError("the data server answered without an epoch photometry table")
+            return body
         return list(csv.DictReader(io.StringIO(self._cached("epoch", json.dumps(params, sort_keys=True), get).decode())))
 
     def renorm_table(self) -> list[tuple[float, float, float]]:

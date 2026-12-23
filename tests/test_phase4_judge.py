@@ -76,3 +76,16 @@ def test_server_errors_are_retried_and_client_errors_are_not(tmp_path):
     assert a.calls == 0 and a.adql("q") == [{"a": "1"}]
     with pytest.raises(httpx.HTTPStatusError):
         archive([503, 503, 503, 200]).adql("q")
+
+
+def test_an_error_document_under_status_200_is_not_an_empty_answer(tmp_path):
+    import httpx
+    import pytest
+
+    http = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text="<VOTABLE/>")))
+    a = g.Archive(tmp_path, http, pause_s=0, waits_s=())
+    with pytest.raises(ValueError):
+        a.adql("q")
+    with pytest.raises(ValueError):
+        a.epoch_photometry(1)
+    assert not list(tmp_path.rglob("*.bin"))

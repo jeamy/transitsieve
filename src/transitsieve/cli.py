@@ -193,6 +193,14 @@ def _phase3(a: argparse.Namespace) -> int:
     return 0
 
 
+def _phase4(a: argparse.Namespace) -> int:
+    """P4.4: the sealed shortlist against Gaia DR4 (phase4/run.py); prints counts only, no star."""
+    from .phase4 import run as p4
+
+    print(json.dumps(p4.run(a.cache, a.method, a.preregistration, a.evaluator)))
+    return 0
+
+
 def _phase2(a: argparse.Namespace) -> int:
     """T9: the comparison's cap over arms B and C (phase2/budget.py); prints sums by batch, no star."""
     from .phase2 import budget
@@ -449,6 +457,13 @@ def main(argv: list[str] | None = None) -> int:
     p3.add_argument("--workers", type=int, help="default and ceiling: half the cores (limits.py)")
     p3.add_argument("--cache", type=Path, default=Path("cache-tess"))
     p3.set_defaults(run=_phase3)
+    p4 = commands.add_parser("phase4", help="the frozen shortlist of the evaluation field against Gaia DR4 (P4.4); "
+                                            "sealed rows, public counts; refused before the signed preregistration")
+    p4.add_argument("--method", type=Path, required=True, help="the frozen method file")
+    p4.add_argument("--preregistration", type=Path, required=True, help="the recorded Phase 4 preregistration file")
+    p4.add_argument("--evaluator", default="55129b31bbb6", help="the evaluator digest of the labels joined at the end")
+    p4.add_argument("--cache", type=Path, default=Path("cache-tess"))
+    p4.set_defaults(run=_phase4)
     sp = commands.add_parser("spaces", help="the learning and the evaluator Space: import, verify, recover (T11)")
     sp.add_argument("action", choices=("provision", "import", "verify", "recover"),
                     help="raise a new store's limits (server stopped); import the JSON Lines records (repeatable); "
