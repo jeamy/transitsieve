@@ -1,0 +1,110 @@
+{
+ "ranking": {
+  "kepler-5": {
+   "places": 160,
+   "signals": 1129,
+   "positives": 228,
+   "top20": {
+    "A": 70,
+    "B": 90,
+    "C": 100
+   }
+  },
+  "tess-0": {
+   "places": 140,
+   "signals": 980,
+   "positives": 293,
+   "top20": {
+    "A": 81,
+    "B": 131
+   }
+  },
+  "tess-4": {
+   "places": 120,
+   "signals": 841,
+   "positives": 281,
+   "top20": {
+    "A": 71,
+    "B": 115
+   }
+  }
+ },
+ "gaia_dr4": {
+  "tess-0": {
+   "candidates": {
+    "cases": 21,
+    "judged": 5,
+    "outcomes": {
+     "supporting dimming": 5,
+     "tension": 0,
+     "ambiguous source": 0,
+     "ambiguous": 0,
+     "no usable coverage": 14,
+     "unresolved": 2
+    }
+   },
+   "nulls": {
+    "cases": 148,
+    "judged": 39,
+    "outcomes": {
+     "supporting dimming": 2,
+     "tension": 24,
+     "ambiguous source": 11,
+     "ambiguous": 2,
+     "no usable coverage": 108,
+     "unresolved": 1
+    }
+   },
+   "comparison": {
+    "candidates_judged": 5,
+    "candidates_supporting": 5,
+    "fisher_one_sided_p": 1.9336874129840664e-05,
+    "null_ci95": [
+     0.0063,
+     0.1732
+    ],
+    "null_judged": 39,
+    "null_supporting": 2,
+    "support_usable": true
+   }
+  },
+  "tess-4": {
+   "candidates": {
+    "cases": 14,
+    "judged": 4,
+    "outcomes": {
+     "supporting dimming": 4,
+     "tension": 0,
+     "ambiguous source": 0,
+     "ambiguous": 0,
+     "no usable coverage": 8,
+     "unresolved": 2
+    }
+   },
+   "nulls": {
+    "cases": 143,
+    "judged": 33,
+    "outcomes": {
+     "supporting dimming": 2,
+     "tension": 20,
+     "ambiguous source": 8,
+     "ambiguous": 3,
+     "no usable coverage": 110,
+     "unresolved": 0
+    }
+   },
+   "comparison": {
+    "candidates_judged": 4,
+    "candidates_supporting": 4,
+    "fisher_one_sided_p": 0.00022711787417669768,
+    "null_ci95": [
+     0.0074,
+     0.2023
+    ],
+    "null_judged": 33,
+    "null_supporting": 2,
+    "support_usable": true
+   }
+  }
+ }
+}
