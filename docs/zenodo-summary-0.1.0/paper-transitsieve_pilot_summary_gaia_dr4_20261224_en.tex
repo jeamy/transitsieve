@@ -3,14 +3,13 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage[a4paper,left=1.9cm,right=1.9cm,top=2.2cm,bottom=2.5cm,columnsep=0.75cm]{geometry}
+\usepackage[a4paper,left=1.9cm,right=1.9cm,top=1.9cm,bottom=2.2cm,columnsep=0.75cm]{geometry}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{caption}
 \usepackage{flafter}
-\usepackage{balance}
 \usepackage{xcolor}
 \usepackage{cite}
 \definecolor{link}{HTML}{1F4E8C}
@@ -155,8 +154,8 @@ equalled arm~B.
 
 Two findings limit how the gain can be read. On TESS, eclipsing binaries fill a third of arm~A's places and none of
 arm~B's. The plot sheet shows the marks of a binary, and arm~A uses none of them. On Kepler the result depends on 296 signals
-of ordinary stars that no label explains: arm~A ranks 13 of them in its first 20 and arm~B none. If all were real planets, the gain would shrink to 7 and miss the gates;
-eight of the 13 would be enough for that. On TESS the same worst case leaves the decision as it is.
+of ordinary stars that no label explains: arm~A ranks 13 of them in its first 20 and arm~B none. If all were real planets, the gain would shrink to 7 and miss the gates. Eight
+of the 13 would suffice to fail the McNemar criterion (net gain 12, $p = 0.059$), however they are spread over the batches. On TESS the same worst case leaves the decision as it is.
 
 \section{Asking Gaia: the method}
 \label{sec:gaia}
@@ -283,10 +282,12 @@ share that Gaia would support in general: under binomial assumptions the 95\,\% 
 4 are 47.8--100\,\% and 39.8--100\,\% (calculated afterwards, not preregistered).
 
 \textbf{All supported candidates are confirmed planets} of the table of TESS Objects of Interest (TOI) \cite{guerrero2021},
-matched strictly. (The preregistered grouping also admits aliases; none of the supported ones is an alias.) The candidates that are not confirmed planets, five other TOIs with \texttt{tess-0} and one signal in no
-catalogue with \texttt{tess-4}, all have no usable coverage. Gaia says nothing about them, neither for nor against. No candidate matches a catalogued eclipsing binary. Gaia's own tables were asked as well: 7 candidates of
-\texttt{tess-0} and 5 of \texttt{tess-4} are in \texttt{gaia\_exoplanet\_candidates}, 4 and 3 in
-\texttt{vari\_planetary\_transit}, all of them confirmed planets, and one null case of \texttt{tess-4} is in the former.
+matched strictly. (The preregistered grouping also admits aliases; none of the supported ones is an alias. This was checked in the
+sealed records after the count and cannot be seen from the published sums.) The candidates that are not confirmed planets, five other TOIs with \texttt{tess-0} and one signal in no
+catalogue with \texttt{tess-4}, all have no usable coverage. Gaia says nothing about them, neither for nor against. No candidate matches a catalogued eclipsing binary. Gaia's own tables were asked as well. The stars of 7 candidates of \texttt{tess-0} and
+5 of \texttt{tess-4} are listed in \texttt{gaia\_exoplanet\_candidates}, those of 4 and 3 in
+\texttt{vari\_planetary\_transit}; all these candidates are confirmed planets. The star of one null case of \texttt{tess-4} is in
+the former. These are matches of the star only: periods were not compared.
 
 \textbf{Coverage is the limit.} Of the 14 candidates without usable coverage with \texttt{tess-0}, 9 had no usable visit in a
 transit and 5 were too shallow for the measurements; with \texttt{tess-4} it was 5 and 3.
@@ -297,10 +298,11 @@ therefore no confirmation of the first. This comparison, and the split of the co
 were not preregistered.
 
 \textbf{The null depths scatter a little more than their errors.} Over all null cases with a measured depth (108 and 102), the
-depth in units of its error has a standard deviation of 1.17 and 1.14, where a perfectly known error would give 1. The estimator explains a part: in simulations of Gaussian noise with the same
-numbers of visits it gives 0.99 to 1.09, the more the stars' scatter exceeds the stated errors
-(\file{scripts/phase4-depth-error-sim.py}, made afterwards). The rest is consistent with underestimated errors, but also with
-variability of the stars, correlated errors or single outliers.
+depth in units of its error has a standard deviation of 1.17 and 1.14, where a perfectly known error would give 1. Several causes are
+possible: underestimated errors, variability of the stars, correlated errors, single outliers. The estimator itself can add to
+it. In simulations with the visit numbers of the null cases it gives 1.00 when the noise equals the stated errors, and up to
+1.08 when the noise is two or four times as large (\file{scripts/phase4-depth-error-sim.py}, made afterwards). How much of
+the observed excess comes from that is not known.
 
 \textbf{The signals counted apart.} Of the four signals per method on injected curves that match no simulated transit, Gaia
 could judge one with each method and supported it.
@@ -381,7 +383,6 @@ NASA Exoplanet Archive, and data of the European Space Agency's mission Gaia, pr
 Analysis Consortium (DPAC). The text, the code and the analysis were produced with the help of language models (Claude) under
 the direction of the author.
 
-\balance
 \begin{thebibliography}{99}
 \footnotesize\raggedright
 \setlength{\itemsep}{0em}\setlength{\parsep}{0.1em}
