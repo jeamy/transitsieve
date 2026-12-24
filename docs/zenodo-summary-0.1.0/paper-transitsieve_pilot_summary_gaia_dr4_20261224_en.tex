@@ -7,14 +7,12 @@
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{array}
 \usepackage{amsmath}
 \usepackage{caption}
 \usepackage{flafter}
 \usepackage{balance}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usepackage{xcolor}
+\usepackage{cite}
 \definecolor{link}{HTML}{1F4E8C}
 \usepackage[colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link]{hyperref}
 \hypersetup{
@@ -30,8 +28,6 @@
 \brokenpenalty=10000
 \predisplaypenalty=10000
 
-\definecolor{armA}{HTML}{257DE0}
-\definecolor{armB}{HTML}{F47230}
 \newcommand{\file}[1]{\nolinkurl{#1}}
 
 \title{\textbf{An AI-Ranked Transit Search on Kepler and TESS,\\ Checked against Gaia DR4}\\[0.3em]
@@ -55,8 +51,9 @@ language model that looks at plots fills a fixed number of review places better 
 does. This paper sums up its four phases and reports the last one for the first time. The search recovered 89.9\,\% of the
 eligible injected planets on Kepler and, without a scientific change, 86.1\,\% on TESS. In the same review places the model
 put 90 instead of 70 reference positives on Kepler (160 places) and 131 instead of 81 on TESS (140 places). A panel of three
-models reached 100 on Kepler but did not meet the preregistered criterion against the single model. In the last phase the
-model's TESS candidates were compared with the epoch photometry of Gaia DR4 under preregistered rules. Gaia could judge 5
+models reached 100 on Kepler, under rules amended during the run, but did not meet the preregistered criterion against the single
+model. In the last phase the
+model's TESS candidates were compared with the epoch photometry of Gaia DR4 under preregistered rules, where their transit times were known well enough. Gaia could judge 5
 of 21 candidates, and it showed the predicted dimming in all 5; with a stricter version of the search it was 4 of 14 and all 4, on four of the same stars. One of the five supports rests on a single visit of Gaia and is no
 independent evidence on its own. The same rules reported a false dimming in 2 of 39 and 2 of 33 judged null cases (95\,\%
 intervals 0.6--17.3\,\% and 0.7--20.2\,\%). Every supported candidate is a confirmed planet already, and Gaia could judge none
@@ -102,7 +99,8 @@ the surroundings in units of their scatter, reaches a threshold. On Kepler (\tex
 152 of 169 eligible injected planets of the sealed subset, 89.9\,\% (95\,\% Clopper--Pearson interval 84.4--94.0\,\%). On TESS the same method
 with nothing changed but its adapters to the mission (\texttt{tess-0}) recovered 241 of 280, 86.1\,\% (95\,\% Wilson interval 81.5--89.6\,\%). The
 injections were made in different ways, so the two figures cannot be compared closely. A second TESS version,
-\texttt{tess-4}, has a threshold of 11 set on development data; it recovered 237.
+\texttt{tess-4}, has a threshold of 11 set on development data; it recovered 237 of 280, 84.6\,\% (Wilson 80.0--88.4\,\%). The intervals are those of the two earlier
+papers, which used different methods.
 
 \subsection{The order of the signals}
 
@@ -127,7 +125,9 @@ that share and in how the injections were made, so the heights should be compare
 \begin{table}[t]
 \centering
 \small
-\caption{Arm~B against arm~A in three comparisons. The sign-flip test takes the batch as its unit; its values are the
+\caption{Arm~B against arm~A in three comparisons. McNemar's test treats the discordant positives as
+independent, which signals competing for the same 20 places are not. The sign-flip test takes the batch as its unit and is the
+more appropriate one; its values are the
 smallest that the number of batches allows, or close to it. \texttt{tess-0} and \texttt{tess-4} search the same stars and are
 not independent.}
 \label{tab:arms}
@@ -155,8 +155,8 @@ equalled arm~B.
 
 Two findings limit how the gain can be read. On TESS, eclipsing binaries fill a third of arm~A's places and none of
 arm~B's. The plot sheet shows the marks of a binary, and arm~A uses none of them. On Kepler the result depends on 296 signals
-of ordinary stars that no label explains: arm~A ranks 13 of them in its first 20 and arm~B none. If all were real planets,
-the gain would shrink to 7 and miss the gates. On TESS the same worst case leaves the decision as it is.
+of ordinary stars that no label explains: arm~A ranks 13 of them in its first 20 and arm~B none. If all were real planets, the gain would shrink to 7 and miss the gates;
+eight of the 13 would be enough for that. On TESS the same worst case leaves the decision as it is.
 
 \section{Asking Gaia: the method}
 \label{sec:gaia}
@@ -170,13 +170,13 @@ in about five and a half years, and a transit lasts hours.
 
 \subsection{Candidates and null cases}
 
-The \textbf{candidates} are the signals in arm~B's first 20 on the stars' own light curves. In Phase~3 a gate tested whether
-their transit times can be dated back to the middle of Gaia's observations to within half a transit. With \texttt{tess-0} 21
-of 22 passed, with \texttt{tess-4} 14 of 15.
+Arm~B's first 20 places hold 22 signals on the stars' own light curves with \texttt{tess-0} and 15 with \texttt{tess-4}. In
+Phase~3 a gate tested whether their transit times can be dated back to the middle of Gaia's observations to within half the
+transit's duration. The \textbf{candidates} are those that passed, 21 and 14.
 
-The \textbf{null cases} are signals on light curves into which Phase~3 had multiplied a simulated transit, taken from the
-first 20 of either arm. They had to pass the same gate, which leaves 152 distinct signals with \texttt{tess-0} and 147 with
-\texttt{tess-4}. A signal is a null case if it matches the simulated transit, strictly or as an alias (at half or twice the
+The \textbf{null cases} come from light curves into which Phase~3 had multiplied a simulated transit. The first 20 places of
+both arms hold 153 and 149 distinct signals on such curves; 152 and 147 passed the same gate. A signal is a null case if it
+matches the simulated transit, strictly or as an alias (at half or twice the
 period): 148 and 143. Gaia cannot have seen those transits, so a support among them is counted as false. The other four per
 method match no simulated transit; they may be events of the star itself and are counted apart. The code that judges a case is not told whether it is a candidate or a null.
 
@@ -185,17 +185,19 @@ method match no simulated transit; they may be events of the star itself and are
 \begin{enumerate}\setlength{\itemsep}{0.1em}
 \item \textbf{Identity.} The star's Gaia DR2 number in the TESS catalogue is followed through Gaia's own cross-match tables to
 DR4. Without a unique match the case is \emph{unresolved}.
-\item \textbf{Measurements.} Used are the visits in the G band with at least five CCD measurements, no sign of a multiple
-source and a relative error (error divided by flux) at most five times the star's median one. The additional error that ESA publishes for DR4's epoch
-photometry is added in quadrature.
+\item \textbf{Measurements.} The additional error that ESA publishes for DR4's epoch photometry in the G band is added to each
+visit's error in quadrature. Used are then the visits with at least five CCD measurements, no sign of a multiple source and a
+relative error (error divided by flux) at most five times the star's median one. A much fainter visit therefore fails more
+easily.
 \item \textbf{Timing.} For each visit the uncertainty of the nearest predicted transit is computed from the fit. A visit for which
 it exceeds half the transit's duration is not used. A visit counts as \emph{in transit} only if it lies in the flat bottom of
 the transit (without the first and last 15\,\% of the duration) even with the prediction two standard deviations early or late.
 It counts as \emph{out of transit} if, with the same allowance, it lies at least half a duration outside the transit. Visits
 in between are not used.
 \item \textbf{Depth.} The baseline is the median flux out of transit, from at least five visits. The errors are scaled up
-where the scatter out of transit exceeds them. The depth is the weighted mean of the visits in transit; its error does not
-include the uncertainty of the baseline.
+where the scatter out of transit exceeds them. The depth is the mean relative loss of flux of the visits in transit,
+weighted by the inverse square of their errors; its error does not include the uncertainty of the
+baseline. The \emph{expected} depth is the one that the search measured in the TESS data.
 \item \textbf{Outcome.} The conditions are tested in the order given, and the first that applies decides. \emph{No usable
 coverage}: no visit in transit, too few outside, or an expected depth below three
 errors. \emph{Supporting dimming}: a measured depth of at least three errors. \emph{Tension}: the expected depth is at least
@@ -203,7 +205,8 @@ three errors above the measured one; if a neighbour within 42 arcseconds is brig
 \emph{ambiguous source}. \emph{Ambiguous}: neither. The last four outcomes are called \emph{judged}.
 \end{enumerate}
 
-A support therefore means a dimming at the predicted time. Its depth need not agree with the predicted one. The limit of three
+A support therefore means a dimming at the predicted time. Its depth need not agree with the expected one: a dimming of three
+errors is a support even where a much deeper one was expected and the condition of tension holds as well. The limit of three
 errors is a nominal rule and no calibrated Gaussian three-sigma significance; how often it errs is what the null cases
 measure.
 
@@ -213,7 +216,7 @@ detect a dimming and do not tell a planet from a binary. No threshold was change
 
 \subsection{Preregistration and run}
 
-Inputs, rules and the report were fixed in \file{preregistrations/phase4/2026-12-23.md}, after a review of code and text by a
+Inputs, rules and the report were fixed in the preregistration of Phase~4 (see Code and Data Availability), after a review of code and text by a
 panel of language models (four runs; the first three asked for changes). One rule was set for the null cases: if more than
 10\,\% of the judged ones are supports, a support is not usable as independent evidence. The text was signed before the first
 request about a star of the evaluation field went to ESA's archive. The labels were joined after every case had its outcome.
@@ -221,8 +224,10 @@ This is no complete blinding: the labels of the field had been open to the evalu
 were published. The rules of Phase~4 use no label. There was no deviation.
 
 ESA's data server failed often in the first hours. A failed request gave no outcome and was repeated later; 26 cases of
-\texttt{tess-0} needed a second pass. None of the 192 answers with epoch photometry was empty, so no failure was taken for
-missing data.
+\texttt{tess-0} needed a second pass. The cases of both methods lie on
+192 different Gaia sources with a unique match, and each was answered once. The server answers with an empty body where a
+source has no epoch photometry, and an error text would fail the check of the table's columns. None of the 192 answers was
+empty, so no failure was taken for missing data.
 
 \section{Asking Gaia: the result}
 \label{sec:gaiaresult}
@@ -279,8 +284,9 @@ share that Gaia would support in general: under binomial assumptions the 95\,\% 
 
 \textbf{All supported candidates are confirmed planets} of the table of TESS Objects of Interest (TOI) \cite{guerrero2021},
 matched strictly. (The preregistered grouping also admits aliases; none of the supported ones is an alias.) The candidates that are not confirmed planets, five other TOIs with \texttt{tess-0} and one signal in no
-catalogue with \texttt{tess-4}, all have no usable coverage. Gaia says nothing about them, neither for nor against. No
-candidate matches a catalogued eclipsing binary.
+catalogue with \texttt{tess-4}, all have no usable coverage. Gaia says nothing about them, neither for nor against. No candidate matches a catalogued eclipsing binary. Gaia's own tables were asked as well: 7 candidates of
+\texttt{tess-0} and 5 of \texttt{tess-4} are in \texttt{gaia\_exoplanet\_candidates}, 4 and 3 in
+\texttt{vari\_planetary\_transit}, all of them confirmed planets, and one null case of \texttt{tess-4} is in the former.
 
 \textbf{Coverage is the limit.} Of the 14 candidates without usable coverage with \texttt{tess-0}, 9 had no usable visit in a
 transit and 5 were too shallow for the measurements; with \texttt{tess-4} it was 5 and 3.
@@ -291,8 +297,10 @@ therefore no confirmation of the first. This comparison, and the split of the co
 were not preregistered.
 
 \textbf{The null depths scatter a little more than their errors.} Over all null cases with a measured depth (108 and 102), the
-depth in units of its error has a standard deviation of 1.17 and 1.14, where ideal errors would give 1. That is consistent with
-underestimated errors, but also with variability of the stars, correlated errors or single outliers.
+depth in units of its error has a standard deviation of 1.17 and 1.14, where a perfectly known error would give 1. The estimator explains a part: in simulations of Gaussian noise with the same
+numbers of visits it gives 0.99 to 1.09, the more the stars' scatter exceeds the stated errors
+(\file{scripts/phase4-depth-error-sim.py}, made afterwards). The rest is consistent with underestimated errors, but also with
+variability of the stars, correlated errors or single outliers.
 
 \textbf{The signals counted apart.} Of the four signals per method on injected curves that match no simulated transit, Gaia
 could judge one with each method and supported it.
@@ -343,7 +351,7 @@ candidates are known planets and the one uncatalogued signal got no judgment. On
 
 A language model that looks at plots puts clearly more known and simulated planets into a short review list than the
 detection statistic of the search does, on Kepler and on TESS, for a few dollars. Gaia DR4 supports the candidates it can
-judge, but these are 5 of 21, and all of them were known. The natural next test is a comparison with an established vetting
+judge, but these are 5 of 21, one of them by a single visit, and all of them were known. The natural next test is a comparison with an established vetting
 program, on a sample that is not enriched with binaries. For new candidates Gaia alone will rarely decide; they need
 follow-up observations of their own.
 
@@ -375,8 +383,8 @@ the direction of the author.
 
 \balance
 \begin{thebibliography}{99}
-\small\raggedright
-\setlength{\itemsep}{0.15em}
+\footnotesize\raggedright
+\setlength{\itemsep}{0em}\setlength{\parsep}{0.1em}
 \bibitem{borucki2010} Borucki, W. J., Koch, D., Basri, G., et al. 2010, Kepler planet-detection mission: introduction and first
 results, Science, 327, 977. \href{https://doi.org/10.1126/science.1185402}{doi:\nolinkurl{10.1126/science.1185402}}.
 \bibitem{phase2} Lee, J. 2026, AI-assisted ranking of Kepler transit signals at a fixed review budget, Zenodo.
