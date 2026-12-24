@@ -56,8 +56,8 @@ Where the two disagree, the pilot plan's science wins.
   candidates and supports all of them; all are confirmed planets, and the 4 are on stars of the 5. False support: 2 of 39
   and 2 of 33 judged nulls. Counts only, the evaluation field stays sealed
   ([results/phase4-sealed-gaia-dr4.md](results/phase4-sealed-gaia-dr4.md)).
-- **The whole pilot in one paper**, Phase 4 included: [docs/zenodo-summary-0.1.0/](docs/zenodo-summary-0.1.0/), figures by
-  `scripts/zenodo-summary.py`.
+- **The whole pilot in one paper**, Phase 4 included: [doi:10.5281/zenodo.25598359](https://doi.org/10.5281/zenodo.25598359), the same
+  files in [docs/zenodo-summary-0.1.0/](docs/zenodo-summary-0.1.0/), figures by `scripts/zenodo-summary.py`.
 
 ## Environment
 
