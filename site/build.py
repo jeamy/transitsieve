@@ -21,6 +21,8 @@ BUNDLE3 = ROOT / "docs" / "zenodo-phase3-0.1.0"  # Phase 3: its paper as paper-p
 PAPER3 = "paper-transitsieve_phase3_tess_transfer_20261222_en.pdf"
 NARROW3 = ("phase3_recovery_by_sectors",)  # drawn for one column of the paper
 PAPER4 = ROOT / "docs" / "zenodo-summary-0.1.0" / "paper-transitsieve_pilot_summary_gaia_dr4_20261224_en.pdf"  # the whole pilot, with Phase 4
+# a new address when the paper changes: Cloudflare keeps the old one for hours
+SUMMARY_URL = "../paper-summary.pdf?v=" + hashlib.sha256(PAPER4.read_bytes()).hexdigest()[:10]
 FIGS3 = ("phase3_top20_by_batch", "phase3_top20_composition", "phase3_recovery_by_sectors", "phase3_withheld")
 LANGS = ("de", "en")
 FORUM_URL = "https://codeforum.eibrain.org"
@@ -423,7 +425,7 @@ def fill(body, lang):
     body = re.sub(r"\{\{replay:([\w-]+)\|([^|}]*)\|([^|}]*)\}\}", lambda m: (f'<a class="btn btn--secondary" href="../media/{m.group(1)}-replay.html#{lang}" target="_blank" rel="noopener">{esc(m.group(2 if lang == "de" else 3))} →</a>' if (HERE / "media" / f"{m.group(1)}-replay.html").exists() else ""), body)
     body = body.replace("{{rooms}}", rooms(lang)).replace("{{forum}}", FORUM_URL).replace("{{forum-intro}}", FORUM_INTRO.format(lang=lang)).replace("{{repo}}", REPO)
     body = re.sub(r"\{\{fig:(\w+)\|([^|}]*)\|([^|}]*)\}\}", lambda m: f'<figure{' style="max-width:520px"' if m.group(1) in NARROW3 else ''}><img src="../img/{m.group(1)}.png" alt="{esc(m.group(2 if lang == "de" else 3))}" loading="lazy"><figcaption>{m.group(2 if lang == "de" else 3)}</figcaption></figure>', body)
-    papers = {"paper": "../paper.pdf", "paper3": "../paper-phase3.pdf", "paper4": "../paper-summary.pdf"}
+    papers = {"paper": "../paper.pdf", "paper3": "../paper-phase3.pdf", "paper4": SUMMARY_URL}
     return re.sub(r'href="@([\w-]+)(#[\w-]+)?"', lambda m: f'href="{papers.get(m.group(1), m.group(1) + ".html")}{m.group(2) or ""}"', body)
 
 
@@ -462,7 +464,7 @@ def page(lang, slug, pages):
 <link rel="alternate" hreflang="{other}" href="../{other}/{slug}.html"><link rel="stylesheet" href="../site.css?v={ver("site.css")}">
 <script>try{{document.documentElement.dataset.mode=localStorage.getItem('mode')||'dark'}}catch(e){{}}</script></head>
 <body><header class="bar"><a class="bar__brand" href="index.html">transit<span>sieve</span></a>
-<nav><a href="path.html">{esc(pages["path"][0].get("nav", "")) if "path" in pages else ""}</a><a href="forum.html">FORUM</a><a href="result.html">{esc(pages["result"][0].get("nav", "")) if "result" in pages else ""}</a><a href="../paper.pdf">{t["paper"]} 2</a><a href="../paper-phase3.pdf">{t["paper"]} 3</a><a href="../paper-summary.pdf">{t["paper"]} 1–4</a><a href="{REPO}">GitHub</a></nav>
+<nav><a href="path.html">{esc(pages["path"][0].get("nav", "")) if "path" in pages else ""}</a><a href="forum.html">FORUM</a><a href="result.html">{esc(pages["result"][0].get("nav", "")) if "result" in pages else ""}</a><a href="../paper.pdf">{t["paper"]} 2</a><a href="../paper-phase3.pdf">{t["paper"]} 3</a><a href="{SUMMARY_URL}">{t["paper"]} 1–4</a><a href="{REPO}">GitHub</a></nav>
 <button class="seg menu" id="menu" type="button" aria-expanded="false"><span style="padding:0 10px;line-height:30px">☰ {t["menu"]}</span></button>
 <div class="seg" role="group" aria-label="{t["lang"]}"><a href="../de/{slug}.html"{" aria-current=true" if lang == "de" else ""}>DE</a><a href="../en/{slug}.html"{" aria-current=true" if lang == "en" else ""}>EN</a></div>
 <div class="seg" role="group" aria-label="{t["mode"]}"><button type="button" data-mode-set="dark">{t["dark"]}</button><button type="button" data-mode-set="light">{t["light"]}</button></div></header>
