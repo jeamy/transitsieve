@@ -72,6 +72,8 @@ Not preregistered. They read the sealed rows, print sums only and change no outc
   epoch-photometry answers was empty, so none was taken for "no photometry" by mistake.
 - The counts were recounted from the sealed rows and agree with the recorded result for both methods.
 
-## Not decided here
+## The seal
 
-Whether the evaluation field is unsealed, which a named candidate list would need, is the owner's decision.
+The evaluation field stays sealed (owner's decision, 24 December 2026): there is no named candidate list, and Phase 4 is
+closed with these counts. The supported candidates are known planets already, and the one uncatalogued signal got no
+judgment.

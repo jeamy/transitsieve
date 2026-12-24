@@ -49,7 +49,13 @@ Where the two disagree, the pilot plan's science wins.
   - the exported FORUM rooms of arm C: `phase2/p2-<n>/record/`; the reviews before each freeze: `reviews/`.
 - Per-star labels, pseudonym mappings and the record store stay local; nothing per star of the sealed split is
   published.
-- Next: Phase 3 of the pilot plan (TESS).
+- **Phase 3 (TESS) is closed**, evaluated on 2026-12-22. Outcome: adopt arm B, for both methods (tess-0 and tess-4).
+  Paper: [doi:10.5281/zenodo.25536880](https://doi.org/10.5281/zenodo.25536880), the same files in
+  [docs/zenodo-phase3-0.1.0/](docs/zenodo-phase3-0.1.0/).
+- **Phase 4 (Gaia DR4) is closed**, 2026-12-24. Gaia could judge 5 of 21 (tess-0) and 4 of 14 (tess-4) shortlisted
+  candidates and supports all of them; all are confirmed planets, and the 4 are on stars of the 5. False support: 2 of 39
+  and 2 of 33 judged nulls. Counts only, the evaluation field stays sealed
+  ([results/phase4-sealed-gaia-dr4.md](results/phase4-sealed-gaia-dr4.md)).
 
 ## Environment
 
