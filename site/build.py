@@ -38,22 +38,25 @@ CHAPTERS = [
     ("deviations", "phase2", None, False), ("result", "phase2", None, False),
     ("tess", "phase3", None, False), ("tess-field", "phase3", None, False), ("tess-review", "phase3", None, False),
     ("tess-result", "phase3", None, False), ("tess-checks", "phase3", None, False), ("tess-deviations", "phase3", None, False),
+    ("gaia", "phase4", None, False),
     ("limitations", "ref", None, False), ("glossary", "ref", None, False), ("sources", "ref", None, False),
 ]
-FOLD = ("phase2", "phase3")  # sidebar groups shown folded, but open on their own pages
+FOLD = ("phase2", "phase3", "phase4")  # sidebar groups shown folded, but open on their own pages
 GROUPS = {"overview": ("Überblick", "Overview"), "search": ("Die Suche", "The search"), "forum": ("FORUM", "FORUM"),
           "phase2": ("Der Vergleich (Phase 2)", "The comparison (Phase 2)"),
-          "phase3": ("Übertragung auf TESS (Phase 3)", "Transfer to TESS (Phase 3)"), "ref": ("Nachschlagen", "Reference")}
+          "phase3": ("Übertragung auf TESS (Phase 3)", "Transfer to TESS (Phase 3)"),
+          "phase4": ("Gegenprobe mit Gaia (Phase 4)", "Check against Gaia (Phase 4)"), "ref": ("Nachschlagen", "Reference")}
 T = {
     "de": dict(paper="Paper (PDF)", dark="Dunkel", light="Hell", lang="Sprache", mode="Darstellung", menu="Kapitel",
                prev="←", next="→", table="Als Tabelle", land="Querformat", port="Hochformat", fmt="Videoformat",
-               foot="transitsieve · Jeamy Lee · Papers vom 18.12.2026 (Phase 2) und 22.12.2026 (Phase 3) · Zahlen aus den Aufzeichnungen der Läufe",
+               foot="transitsieve · Jeamy Lee · Papers vom 18.12.2026 (Phase 2) und 22.12.2026 (Phase 3), Phase 4 ohne Paper · Zahlen aus den Aufzeichnungen der Läufe",
                step="FORUM-Schritt {n} von 14", repo="Protokoll des Raums im Repository", desc="transitsieve: KI-gestützte Rangfolge von Kepler-Transitsignalen bei festem Prüfbudget"),
     "en": dict(paper="Paper (PDF)", dark="Dark", light="Light", lang="Language", mode="Appearance", menu="Chapters",
                prev="←", next="→", table="As a table", land="Landscape", port="Portrait", fmt="Video format",
-               foot="transitsieve · Jeamy Lee · papers of 18 December 2026 (Phase 2) and 22 December 2026 (Phase 3) · numbers from the runs' records",
+               foot="transitsieve · Jeamy Lee · papers of 18 December 2026 (Phase 2) and 22 December 2026 (Phase 3), Phase 4 without a paper · numbers from the runs' records",
                step="FORUM step {n} of 14", repo="The room's record in the repository", desc="transitsieve: AI-assisted ranking of Kepler transit signals at a fixed review budget"),
 }
+GAIA = json.loads((ROOT / "phase4" / "result" / "2026-12-24.json").read_text())  # Phase 4: counts only
 S = json.loads((BUNDLE / "phase2_run_summary.json").read_text())
 EXAMPLES = json.loads((HERE / "examples.json").read_text())
 ROOMS = json.loads((HERE / "rooms.json").read_text()) if (HERE / "rooms.json").exists() else {}
@@ -303,7 +306,35 @@ def chart_armb(lang):
             + f'<div class="seg" role="group" aria-label="{"Schritt" if lang == "de" else "Step"}">{btns}<button type="button" data-step-play>▶</button></div>{caps}<p class="note">{note}</p></div>')
 
 
-CHARTS = dict(top20=chart_top20, diffs=chart_diffs, composition=chart_composition, sensitivity=chart_sensitivity, costs=chart_costs, power=chart_power, armb=chart_armb)
+def chart_gaia(lang):
+    """Phase 4: the share of each outcome among the candidates and the control cases (nulls) of both methods."""
+    de, X0, W, b, rows = lang == "de", 170, 640, [], []
+    names = (("Abfall gesehen", "kein Abfall oder unklar", "kein Urteil möglich") if de else ("dimming seen", "no dimming, or unclear", "no judgment possible"))
+    fills = ("var(--accent-readable)", "var(--muted)", "var(--neutral-fill)")
+    y = 10
+    for m in ("tess-0", "tess-4"):
+        for null in (False, True):
+            gs = [g for n, g in GAIA[m]["groups"].items() if (n == "null" if null else n.startswith("candidate, "))]
+            total, judged, sup = (sum(g[k] for g in gs) for k in ("cases", "judged", "supporting"))
+            who = f'{("Gegenprobe" if de else "Control") if null else ("Kandidaten" if de else "Candidates")}, {m}'
+            b.append(text(X0 - 10, y + 20, who, "end", "val"))
+            x = X0
+            for v, nm, f in zip((sup, judged - sup, total - judged), names, fills):
+                w = v / total * W
+                if v:
+                    b.append(rect(x + 1, y, max(w - 2, 2), 30, f, f'{who} · {nm}: {v} {L[lang]["of"]} {total}'))
+                x += w
+            b.append(text(X0 + W + 8, y + 20, f'{sup} / {judged - sup} / {total - judged}', "start", "val"))
+            rows.append([who, sup, judged - sup, total - judged, total])
+            y += 40 if not null else 54
+    for p in (0, 25, 50, 75, 100):
+        b.append(text(X0 + p / 100 * W, y, f"{p} %" if de else f"{p}%"))
+    label = "Anteil der Fälle" if de else "Share of cases"
+    b.append(text(X0 + W / 2, y + 20, label))
+    return legend([(f, n, None) for f, n in zip(fills, names)]) + svg(920, y + 28, b, label) + table(["", *names, "Σ"], rows, lang)
+
+
+CHARTS = dict(gaia=chart_gaia, top20=chart_top20, diffs=chart_diffs, composition=chart_composition, sensitivity=chart_sensitivity, costs=chart_costs, power=chart_power, armb=chart_armb)
 
 
 # ------------------------------------------------------------------------------------------------------- page blocks

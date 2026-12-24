@@ -10,7 +10,7 @@
 <p><b>Phase 3 (TESS).</b> Jeamy Lee: <em>Carrying an AI-Ranked Transit Search from Kepler to TESS. A preregistered test on 2-minute light curves, with blind injections and a withheld sector.</em> 22. Dezember 2026. Das Paketverzeichnis: <code>docs/zenodo-phase3-0.1.0/</code>. Auf Zenodo archiviert, mit den Abbildungen und den Summen dahinter: <a href="https://doi.org/10.5281/zenodo.25536880" target="_blank" rel="noopener">doi:10.5281/zenodo.25536880</a>.</p>
 <h2>Im Repository</h2>
 <div class="tw"><table><thead><tr><th>Was</th><th>Wo</th></tr></thead><tbody>
-<tr><td>Präregistrierungen von Phase 1 bis 3 und die Abweichungen von Phase 3</td><td><code>preregistrations/</code></td></tr>
+<tr><td>Präregistrierungen von Phase 1 bis 4 und die Abweichungen von Phase 3</td><td><code>preregistrations/</code></td></tr>
 <tr><td>Protokoll des Laufs: jeder Schritt, die Abweichungen, die 24 Prüfsummen</td><td><code>phase2/log.md</code></td></tr>
 <tr><td>Die exportierten Räume von Arm C</td><td><code>phase2/p2-&lt;n&gt;/record/</code></td></tr>
 <tr><td>Die Codeprüfungen und die Generalprobe</td><td><code>reviews/</code></td></tr>
@@ -18,13 +18,15 @@
 <tr><td>Die Katalogtreffer nach Einstufung</td><td><code>phase2/result/phase2-catalogue-breakdown.json</code></td></tr>
 <tr><td>Die Ergebnisse von Phase 3: nur Summen</td><td><code>reviews/2026-12-22-phase3-results/</code></td></tr>
 <tr><td>Die Codeprüfungen von Phase 3</td><td><code>reviews/2026-12-21-phase3/</code></td></tr>
+<tr><td>Das Ergebnis von Phase 4: nur Summen</td><td><code>results/phase4-sealed-gaia-dr4.md</code>, <code>phase4/result/2026-12-24.json</code></td></tr>
+<tr><td>Die Codeprüfung von Phase 4</td><td><code>reviews/2026-12-23-phase4/</code></td></tr>
 <tr><td>Das Ergebnis von Phase 1</td><td><code>results/phase1-sealed-kepler-5.md</code></td></tr>
 <tr><td>Diese Seite: Texte, Bauskript, Replay-Werkzeuge</td><td><code>site/</code></td></tr>
 </tbody></table></div>
-<p>Jeder Test der Ergebnistabelle lässt sich aus den Zählungen je Stapel in <code>phase2/result/phase2-result.json</code> nachrechnen. Die Grafiken dieser Seite entstehen beim Bauen aus <code>phase2_run_summary.json</code>; die Abbildungen zu Phase 3 sind die ihres Papers, gezeichnet von <code>scripts/zenodo-phase3.py</code> aus den veröffentlichten Summen.</p>
+<p>Jeder Test der Ergebnistabelle lässt sich aus den Zählungen je Stapel in <code>phase2/result/phase2-result.json</code> nachrechnen. Die Grafiken dieser Seite entstehen beim Bauen aus <code>phase2_run_summary.json</code>, die zu Phase 4 aus <code>phase4/result/2026-12-24.json</code>; die Abbildungen zu Phase 3 sind die ihres Papers, gezeichnet von <code>scripts/zenodo-phase3.py</code> aus den veröffentlichten Summen.</p>
 <h2>Was nicht öffentlich ist</h2>
 <p>Die Etiketten je Stern, die Zuordnung der Pseudonyme, die Dossiers und Rangfolgen der versiegelten Signale und die gespeicherten Lichtkurven bleiben lokal, damit kein Ergebnis je Stern den Auswerter verlässt.</p>
 <h2>FORUM und phi-spaces</h2>
 <p>FORUM ist Teil des phi-spaces-Projekts: <a href="{{forum-intro}}" target="_blank" rel="noopener">Kurzeinführung</a>, <a href="{{forum}}" target="_blank" rel="noopener">FORUM</a>, <a href="https://github.com/jeamy/phi-space" target="_blank" rel="noopener">Quelltext</a>. Die Videos und Replays der drei Prüfungen von kepler-5 stammen von dort und sind aus den Protokollen der Räume nachgestellt.</p>
 <h2>Daten</h2>
-<p>Lichtkurven, Injektionstabellen und Kataloge stammen aus öffentlichen Archiven der Kepler- und der TESS-Mission (NASA Exoplanet Archive, MAST), den Katalogen der Bedeckungsveränderlichen von Kepler und TESS und dem ExoMiner++-Katalog. Die genauen Quellen stehen in den Literaturverzeichnissen der Papers.</p>
+<p>Lichtkurven, Injektionstabellen und Kataloge stammen aus öffentlichen Archiven der Kepler- und der TESS-Mission (NASA Exoplanet Archive, MAST), den Katalogen der Bedeckungsveränderlichen von Kepler und TESS, dem ExoMiner++-Katalog und für Phase 4 aus dem Gaia-Archiv der ESA (Gaia DR4). Die genauen Quellen stehen in den Literaturverzeichnissen der Papers.</p>

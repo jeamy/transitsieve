@@ -10,7 +10,7 @@
 <p><b>Phase 3 (TESS).</b> Jeamy Lee: <em>Carrying an AI-Ranked Transit Search from Kepler to TESS. A preregistered test on 2-minute light curves, with blind injections and a withheld sector.</em> 22 December 2026. The bundle directory: <code>docs/zenodo-phase3-0.1.0/</code>. Archived on Zenodo with the figures and the sums behind them: <a href="https://doi.org/10.5281/zenodo.25536880" target="_blank" rel="noopener">doi:10.5281/zenodo.25536880</a>.</p>
 <h2>In the repository</h2>
 <div class="tw"><table><thead><tr><th>What</th><th>Where</th></tr></thead><tbody>
-<tr><td>Preregistrations of Phases 1 to 3, and the deviations of Phase 3</td><td><code>preregistrations/</code></td></tr>
+<tr><td>Preregistrations of Phases 1 to 4, and the deviations of Phase 3</td><td><code>preregistrations/</code></td></tr>
 <tr><td>Run log: every step, the deviations, the 24 digests</td><td><code>phase2/log.md</code></td></tr>
 <tr><td>The exported rooms of arm C</td><td><code>phase2/p2-&lt;n&gt;/record/</code></td></tr>
 <tr><td>The code reviews and the rehearsal</td><td><code>reviews/</code></td></tr>
@@ -18,13 +18,15 @@
 <tr><td>The catalogue positives by disposition</td><td><code>phase2/result/phase2-catalogue-breakdown.json</code></td></tr>
 <tr><td>The results of Phase 3: aggregates only</td><td><code>reviews/2026-12-22-phase3-results/</code></td></tr>
 <tr><td>The code reviews of Phase 3</td><td><code>reviews/2026-12-21-phase3/</code></td></tr>
+<tr><td>The result of Phase 4: aggregates only</td><td><code>results/phase4-sealed-gaia-dr4.md</code>, <code>phase4/result/2026-12-24.json</code></td></tr>
+<tr><td>The code review of Phase 4</td><td><code>reviews/2026-12-23-phase4/</code></td></tr>
 <tr><td>The result of Phase 1</td><td><code>results/phase1-sealed-kepler-5.md</code></td></tr>
 <tr><td>This site: texts, build script, replay tools</td><td><code>site/</code></td></tr>
 </tbody></table></div>
-<p>Every test of the result table can be recomputed from the per-batch counts in <code>phase2/result/phase2-result.json</code>. The charts of this site are made at build time from <code>phase2_run_summary.json</code>; the Phase 3 figures are those of its paper, drawn by <code>scripts/zenodo-phase3.py</code> from the published sums.</p>
+<p>Every test of the result table can be recomputed from the per-batch counts in <code>phase2/result/phase2-result.json</code>. The charts of this site are made at build time from <code>phase2_run_summary.json</code>, the Phase 4 chart from <code>phase4/result/2026-12-24.json</code>; the Phase 3 figures are those of its paper, drawn by <code>scripts/zenodo-phase3.py</code> from the published sums.</p>
 <h2>What is not public</h2>
 <p>The per-star labels, the pseudonym mappings, the dossiers and rankings of the sealed signals and the cached light curves stay local, so that no per-star result leaves the evaluator.</p>
 <h2>FORUM and phi-spaces</h2>
 <p>FORUM is part of the phi-spaces project: <a href="{{forum-intro}}" target="_blank" rel="noopener">short introduction</a>, <a href="{{forum}}" target="_blank" rel="noopener">FORUM</a>, <a href="https://github.com/jeamy/phi-space" target="_blank" rel="noopener">source code</a>. The videos and replays of the three reviews of kepler-5 come from there and are re-enacted from the records of the rooms.</p>
 <h2>Data</h2>
-<p>Light curves, injection tables and catalogues come from public archives of the Kepler and TESS missions (NASA Exoplanet Archive, MAST), the Kepler and TESS catalogues of eclipsing binaries and the ExoMiner++ catalogue. The exact sources are in the bibliographies of the papers.</p>
+<p>Light curves, injection tables and catalogues come from public archives of the Kepler and TESS missions (NASA Exoplanet Archive, MAST), the Kepler and TESS catalogues of eclipsing binaries, the ExoMiner++ catalogue and, for Phase 4, ESA's Gaia archive (Gaia DR4). The exact sources are in the bibliographies of the papers.</p>

@@ -1,0 +1,40 @@
+<!-- title: Phase 4: does Gaia see the same transits? | nav: Candidates in Gaia | kicker: Phase 4 · Gaia DR4 · 22–24 December 2026 -->
+<p class="lead">The Gaia spacecraft observed the same stars, for the most part years before TESS did. Phase 4 asks for each of arm B's candidates: was the star dimmer at the predicted times in Gaia's own brightness measurements?</p>
+<div class="tiles">
+<div class="tile"><b>5 of 5</b><span>candidates Gaia can judge with tess-0 where it sees the dimming</span></div>
+<div class="tile"><b>4 of 4</b><span>the same with tess-4, on four of the same five stars</span></div>
+<div class="tile"><b>5 of 21</b><span>candidates Gaia can judge at all with tess-0 (tess-4: 4 of 14)</span></div>
+<div class="tile"><b>2 of 39</b><span>false supports in the control with tess-0 (tess-4: 2 of 33)</span></div>
+</div>
+<h2>The answer in short</h2>
+<p>Where Gaia can judge, it supports every candidate. But those are few, and <b>all of them are confirmed planets already</b>. About the candidates that are not yet confirmed (five with tess-0, one with tess-4) Gaia says nothing, neither for nor against. So Phase 4 shows that Gaia recognises known planets in arm B's shortlist, and it finds no new one.</p>
+{{chart:gaia}}
+<h2>How the question was asked</h2>
+<ol>
+<li><b>The candidates.</b> The signals in arm B's first 20 on the stars' own curves whose transit times are known well enough back to Gaia's measurements (the <a href="@tess-checks">gate to Gaia</a> of Phase 3): 21 with tess-0 and 14 with tess-4.</li>
+<li><b>The measurements.</b> Gaia visits a star a few dozen times in a little over five years. For each visit it is computed whether it falls safely inside a transit, safely outside, or neither.</li>
+<li><b>The judgment.</b> A candidate is <b>supported</b> when the star was dimmer in the transits by at least three measurement errors. Without a visit in transit, or with a dip too small for Gaia, there is no judgment.</li>
+<li><b>The control.</b> The same rules ran over signals on curves with artificial, injected transits. Gaia cannot have seen those, so every support there is false. The part of the program that judges was not told which cases they were.</li>
+</ol>
+<p>Rules and thresholds were tried on stars with open labels, then reviewed in FORUM and signed before the first request about a sealed star went to the archive. The review took four runs ($8.95): three ended in REQUIRED CHANGES, the fourth in ASSENT. There was no deviation from the signed procedure.</p>
+<h2>The numbers</h2>
+<div class="tw"><table><thead><tr><th></th><th class="num">Candidates tess-0</th><th class="num">Control tess-0</th><th class="num">Candidates tess-4</th><th class="num">Control tess-4</th></tr></thead><tbody>
+<tr><td>Cases</td><td class="num">21</td><td class="num">148</td><td class="num">14</td><td class="num">143</td></tr>
+<tr><td><b>Judged</b></td><td class="num"><b>5</b></td><td class="num"><b>39</b></td><td class="num"><b>4</b></td><td class="num"><b>33</b></td></tr>
+<tr><td>Dimming seen (supported)</td><td class="num">5</td><td class="num">2</td><td class="num">4</td><td class="num">2</td></tr>
+<tr><td>No dimming of the expected depth</td><td class="num">0</td><td class="num">24</td><td class="num">0</td><td class="num">20</td></tr>
+<tr><td>The same, but the dip in TESS could come from a neighbouring star</td><td class="num">0</td><td class="num">11</td><td class="num">0</td><td class="num">8</td></tr>
+<tr><td>Unclear</td><td class="num">0</td><td class="num">2</td><td class="num">0</td><td class="num">3</td></tr>
+<tr><td>No usable measurements</td><td class="num">14</td><td class="num">108</td><td class="num">8</td><td class="num">110</td></tr>
+<tr><td>Star without a unique match in Gaia</td><td class="num">2</td><td class="num">1</td><td class="num">2</td><td class="num">0</td></tr>
+</tbody></table></div>
+<p>In the control, support is false in 5.1% (tess-0) and 6.1% (tess-4) of the judged cases. The limit set beforehand was 10%; below it, a support counts as independent evidence.</p>
+<h2>What this does not show</h2>
+<ul>
+<li><b>No confirmation of a planet.</b> A dimming at the right time can also come from a binary star or from a neighbour that Gaia does not separate. One of the five supports with tess-0 rests on a single visit and does not count as evidence on its own.</li>
+<li><b>Not two independent results.</b> The four supported candidates of tess-4 are on four of tess-0's five stars, and the two false supports are on the same stars in both cases as well. This was checked only after the count.</li>
+<li><b>The error rate is known only roughly.</b> The 95% intervals run from 0.6 to 17.3% and from 0.7 to 20.2%. A true rate above 10% is therefore not excluded, and on strongly variable stars it can be higher.</li>
+<li><b>No argument against the others.</b> Missing measurements do not count against a candidate.</li>
+</ul>
+<h2>The field stays sealed</h2>
+<p>A list of candidates by name would have required unsealing the evaluation field. Since the supported candidates are known planets already and the one uncatalogued signal got no judgment, it stays sealed. Only sums are published: in the <a href="{{repo}}/blob/master/results/phase4-sealed-gaia-dr4.md" target="_blank" rel="noopener">report</a> and the <a href="{{repo}}/blob/master/preregistrations/phase4/2026-12-23.md" target="_blank" rel="noopener">preregistration</a>. There is no paper on Phase 4. Phase 4 is closed with this.</p>
