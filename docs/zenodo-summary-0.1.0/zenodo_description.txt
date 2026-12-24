@@ -2,7 +2,7 @@ This paper sums up the four phases of the transitsieve pilot and reports the las
 
 The search recovered 89.9 % of the eligible injected planets on Kepler and, without a scientific change, 86.1 % on TESS. In the same review places the model put 90 instead of 70 reference positives on Kepler (160 places) and 131 instead of 81 on TESS (140 places). A panel of three models reached 100 on Kepler but did not meet the preregistered criterion against the single model.
 
-In Phase 4 the model's TESS candidates were compared with the epoch photometry of Gaia DR4 under preregistered rules. Gaia could judge 5 of 21 candidates and showed the predicted dimming in all 5; with a stricter version of the search it was 4 of 14 and all 4, on four of the same stars. The same rules reported a false dimming in 2 of 39 and 2 of 33 judged null cases (95 % intervals 0.6-17.3 % and 0.7-20.2 %).
+In Phase 4 the model's TESS candidates were compared with the epoch photometry of Gaia DR4 under preregistered rules. Gaia could judge 5 of 21 candidates and showed the predicted dimming in all 5; with a stricter version of the search it was 4 of 14 and all 4, on four of the same stars. One of the five supports rests on a single Gaia visit and is no independent evidence on its own. The same rules reported a false dimming in 2 of 39 and 2 of 33 judged null cases (95 % intervals 0.6-17.3 % and 0.7-20.2 %).
 
 Limits: every supported candidate is a confirmed planet already, and Gaia could judge none of the others. The pilot shows no new planet. The model was compared with a simple order by signal strength, not with a vetting program, a trained classifier or an expert.
 

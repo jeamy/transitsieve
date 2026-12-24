@@ -33,11 +33,13 @@ def collect(root: Path) -> dict:
     p3 = json.loads((root / "docs/zenodo-phase3-0.1.0/phase3_run_summary.json").read_text())
     p4 = json.loads((root / "phase4/result/2026-12-24.json").read_text())
     rank = {"kepler-5": {"places": 160, "signals": p2["totals"]["signals"], "positives": p2["totals"]["positives"],
+                         "chance": sum(b["positives"] / b["signals"] for b in p2["batches"]) / len(p2["batches"]),
                          "top20": {a: sum(b["top20"][a] for b in p2["batches"]) for a in "ABC"}}}
     for m in ("tess-0", "tess-4"):
         rows = p3[f"decide-{m}"]["per_batch"].values()
         rank[m] = {"places": 20 * len(rows), "signals": sum(r["signals"] for r in rows),
                    "positives": sum(r["positives"] for r in rows),
+                   "chance": sum(r["positives"] / r["signals"] for r in rows) / len(rows),  # 20 random places in each batch
                    "top20": {a: sum(r["top20"][a]["positives"] for r in rows) for a in "AB"}}
     gaia = {}
     for m, r in p4.items():
@@ -73,9 +75,9 @@ def fig_places(s: dict, out: Path) -> None:
             x, v = i + (j - (len(arms) - 1) / 2) * 0.27, 100 * r["top20"][a] / r["places"]
             ax.bar(x, v, 0.24, color=ARM[a], label=f"arm {a}" if i == 0 else None)
             ax.text(x, v + 1.5, str(r["top20"][a]), ha="center", fontsize=7.5, color=TEXT)
-        base = 100 * r["positives"] / r["signals"]
+        base = 100 * r["chance"]
         ax.plot([i - 0.45, i + 0.45], [base, base], color=TEXT, linewidth=1, linestyle=(0, (3, 2)),
-                label="share among all signals" if i == 0 else None)
+                label="random order" if i == 0 else None)
     ax.set_xticks(range(3), [f"{n}\n{s['ranking'][m]['places']} places" for m, n in names], fontsize=8)
     ax.set_ylim(0, 105)
     ax.set_ylabel("places with a reference positive (%)", fontsize=8, color=TEXT)

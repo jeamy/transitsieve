@@ -12,6 +12,7 @@
 \usepackage{amsmath}
 \usepackage{caption}
 \usepackage{flafter}
+\usepackage{balance}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \definecolor{link}{HTML}{1F4E8C}
@@ -56,8 +57,8 @@ eligible injected planets on Kepler and, without a scientific change, 86.1\,\% o
 put 90 instead of 70 reference positives on Kepler (160 places) and 131 instead of 81 on TESS (140 places). A panel of three
 models reached 100 on Kepler but did not meet the preregistered criterion against the single model. In the last phase the
 model's TESS candidates were compared with the epoch photometry of Gaia DR4 under preregistered rules. Gaia could judge 5
-of 21 candidates, and it showed the predicted dimming in all 5; with a stricter version of the search it was 4 of 14 and all
-4, on four of the same stars. The same rules reported a false dimming in 2 of 39 and 2 of 33 judged null cases (95\,\%
+of 21 candidates, and it showed the predicted dimming in all 5; with a stricter version of the search it was 4 of 14 and all 4, on four of the same stars. One of the five supports rests on a single visit of Gaia and is no
+independent evidence on its own. The same rules reported a false dimming in 2 of 39 and 2 of 33 judged null cases (95\,\%
 intervals 0.6--17.3\,\% and 0.7--20.2\,\%). Every supported candidate is a confirmed planet already, and Gaia could judge none
 of the others. The pilot therefore shows a cheap way to order a review list, tested on known and simulated planets. It shows
 no new planet, and it did not test the model against a vetting program or an expert.
@@ -98,8 +99,8 @@ before. Section~\ref{sec:discussion} says what the pilot as a whole shows and wh
 The search removes slow variations from a light curve and fits a periodic box-shaped dip at every trial period from 0.5 to
 100 days (box least squares \cite{kovacs2002}). A signal is a peak whose signal detection efficiency (SDE), its height above
 the surroundings in units of their scatter, reaches a threshold. On Kepler (\texttt{kepler-5}, threshold 9.5) it recovered
-152 of 169 eligible injected planets of the sealed subset, 89.9\,\% (95\,\% interval 84.4--94.0\,\%). On TESS the same method
-with nothing changed but its adapters to the mission (\texttt{tess-0}) recovered 241 of 280, 86.1\,\% (81.5--89.6\,\%). The
+152 of 169 eligible injected planets of the sealed subset, 89.9\,\% (95\,\% Clopper--Pearson interval 84.4--94.0\,\%). On TESS the same method
+with nothing changed but its adapters to the mission (\texttt{tess-0}) recovered 241 of 280, 86.1\,\% (95\,\% Wilson interval 81.5--89.6\,\%). The
 injections were made in different ways, so the two figures cannot be compared closely. A second TESS version,
 \texttt{tess-4}, has a threshold of 11 set on development data; it recovered 237.
 
@@ -107,16 +108,18 @@ injections were made in different ways, so the two figures cannot be compared cl
 
 The signals were ranked in batches of about 140 under pseudonyms, and the first 20 of each batch counted as the places a
 reviewer can afford. \textbf{Arm~A} sorts by the detection statistic. \textbf{Arm~B} is one language model (Claude Opus 5.5)
-that sees a plot sheet of every signal and nothing else. \textbf{Arm~C}, on Kepler only, lets a panel of three models rerank
-arm~B's ranks 11 to 30. A \emph{reference positive} is a signal that matches an injected planet, or a catalogued event on a
-star with a confirmed planet. Measure, tests and decision rules were preregistered, and the labels were read after all
+that sees the plot sheets and no other data. It scores groups of at most 20 signals, each together with the same two reference
+examples, a clear planet and a clear false alarm, which put the scores of different calls on one scale; a last call orders
+the 40 best. \textbf{Arm~C}, on Kepler only, lets a panel of three models rerank
+arm~B's ranks 11 to 30. A \emph{reference positive} is a signal that strictly matches an injected planet, or a catalogued event
+on a star with a confirmed planet; an alias at half or twice the period does not count. Measure, tests and decision rules were preregistered, and the labels were read after all
 rankings had been frozen.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{summary_review_places.png}
-\caption{Review places filled by reference positives; the numbers are counts. The dashed lines give the share of reference
-positives among all signals of the batches, which an order without information would reach on average. The missions differ in
+\caption{Review places filled by reference positives; the numbers are counts. The dashed lines give the mean share of
+reference positives in a batch, which an order without information would reach on average. The missions differ in
 that share and in how the injections were made, so the heights should be compared within a mission only.}
 \label{fig:places}
 \end{figure}
@@ -172,9 +175,10 @@ their transit times can be dated back to the middle of Gaia's observations to wi
 of 22 passed, with \texttt{tess-4} 14 of 15.
 
 The \textbf{null cases} are signals on light curves into which Phase~3 had multiplied a simulated transit, taken from the
-first 20 of either arm. Gaia cannot have seen those transits, so every support among them is false. There are 148 and 143.
-Four more signals per method on such curves do not match the simulated transit; they may be events of the star itself and
-are counted apart. The code that judges a case is not told whether it is a candidate or a null.
+first 20 of either arm. They had to pass the same gate, which leaves 152 distinct signals with \texttt{tess-0} and 147 with
+\texttt{tess-4}. A signal is a null case if it matches the simulated transit, strictly or as an alias (at half or twice the
+period): 148 and 143. Gaia cannot have seen those transits, so a support among them is counted as false. The other four per
+method match no simulated transit; they may be events of the star itself and are counted apart. The code that judges a case is not told whether it is a candidate or a null.
 
 \subsection{The rules}
 
@@ -182,22 +186,30 @@ are counted apart. The code that judges a case is not told whether it is a candi
 \item \textbf{Identity.} The star's Gaia DR2 number in the TESS catalogue is followed through Gaia's own cross-match tables to
 DR4. Without a unique match the case is \emph{unresolved}.
 \item \textbf{Measurements.} Used are the visits in the G band with at least five CCD measurements, no sign of a multiple
-source and an error at most five times the star's median error. The additional error that ESA publishes for DR4's epoch
+source and a relative error (error divided by flux) at most five times the star's median one. The additional error that ESA publishes for DR4's epoch
 photometry is added in quadrature.
-\item \textbf{Timing.} For each visit the uncertainty of the predicted transit time is computed from the fit. A visit counts
-as \emph{in transit} only if it lies in the flat bottom of the transit even with the prediction two standard deviations
-early or late, and as \emph{out of transit} by the same margin.
+\item \textbf{Timing.} For each visit the uncertainty of the nearest predicted transit is computed from the fit. A visit for which
+it exceeds half the transit's duration is not used. A visit counts as \emph{in transit} only if it lies in the flat bottom of
+the transit (without the first and last 15\,\% of the duration) even with the prediction two standard deviations early or late.
+It counts as \emph{out of transit} if, with the same allowance, it lies at least half a duration outside the transit. Visits
+in between are not used.
 \item \textbf{Depth.} The baseline is the median flux out of transit, from at least five visits. The errors are scaled up
-where the scatter out of transit exceeds them.
-\item \textbf{Outcome.} \emph{No usable coverage}: no visit in transit, too few outside, or an expected depth below three
+where the scatter out of transit exceeds them. The depth is the weighted mean of the visits in transit; its error does not
+include the uncertainty of the baseline.
+\item \textbf{Outcome.} The conditions are tested in the order given, and the first that applies decides. \emph{No usable
+coverage}: no visit in transit, too few outside, or an expected depth below three
 errors. \emph{Supporting dimming}: a measured depth of at least three errors. \emph{Tension}: the expected depth is at least
 three errors above the measured one; if a neighbour within 42 arcseconds is bright enough to carry the signal, this is
 \emph{ambiguous source}. \emph{Ambiguous}: neither. The last four outcomes are called \emph{judged}.
 \end{enumerate}
 
+A support therefore means a dimming at the predicted time. Its depth need not agree with the predicted one. The limit of three
+errors is a nominal rule and no calibrated Gaussian three-sigma significance; how often it errs is what the null cases
+measure.
+
 The rules were set first and then tried on Phase~3's development stars, whose labels are open. There Gaia could judge 9 of
-48 planets and planet candidates and supported all 9, with no false support in 17 judged injections. No threshold was changed
-afterwards.
+48 planets and planet candidates and supported all 9, with no false support in 17 judged injections. It also supported 21 of 23 judged eclipsing binaries: the rules
+detect a dimming and do not tell a planet from a binary. No threshold was changed afterwards.
 
 \subsection{Preregistration and run}
 
@@ -205,7 +217,8 @@ Inputs, rules and the report were fixed in \file{preregistrations/phase4/2026-12
 panel of language models (four runs; the first three asked for changes). One rule was set for the null cases: if more than
 10\,\% of the judged ones are supports, a support is not usable as independent evidence. The text was signed before the first
 request about a star of the evaluation field went to ESA's archive. The labels were joined after every case had its outcome.
-There was no deviation.
+This is no complete blinding: the labels of the field had been open to the evaluation program since Phase~3, and their sums
+were published. The rules of Phase~4 use no label. There was no deviation.
 
 ESA's data server failed often in the first hours. A failed request gave no outcome and was repeated later; 26 cases of
 \texttt{tess-0} needed a second pass. None of the 192 answers with epoch photometry was empty, so no failure was taken for
@@ -256,12 +269,16 @@ Fisher exact $p$, one-sided & $1.9\times10^{-5}$ & $2.3\times10^{-4}$ \\
 \end{table}
 
 \textbf{Every candidate that Gaia could judge is supported}: 5 of 5 with \texttt{tess-0} and 4 of 4 with \texttt{tess-4}
-(Table~\ref{tab:gaia}, Figure~\ref{fig:gaia}). The false-support rate stays below the preregistered 10\,\%, so a support counts
-as usable independent evidence. The intervals reach 17 and 20\,\%, so a true rate above 10\,\% is not excluded. The Fisher
-test compares the share of supports among candidates and nulls; it is descriptive.
+(Table~\ref{tab:gaia}, Figure~\ref{fig:gaia}). The false-support rate stays below the preregistered 10\,\%, so by the
+preregistered rule supports are usable as independent evidence. One of the five supports of \texttt{tess-0} rests on a single
+Gaia visit and, as preregistered, is not claimed as corroboration on its own; four supports with each method rest on several
+visits. The intervals of the false-support rate reach 17 and 20\,\%, so a true rate above 10\,\% is not excluded. The Fisher
+test compares the share of supports among candidates and nulls; it is descriptive. So few candidates say little about the
+share that Gaia would support in general: under binomial assumptions the 95\,\% Clopper--Pearson intervals of 5 of 5 and 4 of
+4 are 47.8--100\,\% and 39.8--100\,\% (calculated afterwards, not preregistered).
 
-\textbf{All supported candidates are confirmed planets} of the table of TESS Objects of Interest (TOI)
-\cite{guerrero2021}. The candidates that are not confirmed planets, five other TOIs with \texttt{tess-0} and one signal in no
+\textbf{All supported candidates are confirmed planets} of the table of TESS Objects of Interest (TOI) \cite{guerrero2021},
+matched strictly. (The preregistered grouping also admits aliases; none of the supported ones is an alias.) The candidates that are not confirmed planets, five other TOIs with \texttt{tess-0} and one signal in no
 catalogue with \texttt{tess-4}, all have no usable coverage. Gaia says nothing about them, neither for nor against. No
 candidate matches a catalogued eclipsing binary.
 
@@ -273,8 +290,12 @@ supported with \texttt{tess-0}, and the two false supports are on the same two s
 therefore no confirmation of the first. This comparison, and the split of the coverage above, were made after the count and
 were not preregistered.
 
-\textbf{The errors are slightly too small.} Over all null cases with a measured depth, the depth in units of its error scatters by
-1.17 and 1.14 where 1 is expected.
+\textbf{The null depths scatter a little more than their errors.} Over all null cases with a measured depth (108 and 102), the
+depth in units of its error has a standard deviation of 1.17 and 1.14, where ideal errors would give 1. That is consistent with
+underestimated errors, but also with variability of the stars, correlated errors or single outliers.
+
+\textbf{The signals counted apart.} Of the four signals per method on injected curves that match no simulated transit, Gaia
+could judge one with each method and supported it.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -314,9 +335,9 @@ injections alone argues against this as the main cause.
 
 \subsection{The candidates stay unnamed}
 
-A ranked list of named candidates would have required opening the results of single stars, which the preregistrations kept
-sealed. The supported candidates are known planets, and the one uncatalogued signal got no judgment. The evaluation field
-therefore stays sealed, and only sums are published.
+A ranked list of named candidates would have required opening the results of single stars, which are sealed. The preregistration left open whether that
+would happen later. The author decided on 24 December 2026 to keep the evaluation field sealed, because the supported
+candidates are known planets and the one uncatalogued signal got no judgment. Only sums are published.
 
 \section{Conclusion}
 
@@ -352,6 +373,7 @@ NASA Exoplanet Archive, and data of the European Space Agency's mission Gaia, pr
 Analysis Consortium (DPAC). The text, the code and the analysis were produced with the help of language models (Claude) under
 the direction of the author.
 
+\balance
 \begin{thebibliography}{99}
 \small\raggedright
 \setlength{\itemsep}{0.15em}

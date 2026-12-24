@@ -4,6 +4,7 @@
    "places": 160,
    "signals": 1129,
    "positives": 228,
+   "chance": 0.20205020169621607,
    "top20": {
     "A": 70,
     "B": 90,
@@ -14,6 +15,7 @@
    "places": 140,
    "signals": 980,
    "positives": 293,
+   "chance": 0.2989795918367347,
    "top20": {
     "A": 81,
     "B": 131
@@ -23,6 +25,7 @@
    "places": 120,
    "signals": 841,
    "positives": 281,
+   "chance": 0.33406788247213776,
    "top20": {
     "A": 71,
     "B": 115
