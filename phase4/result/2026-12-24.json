@@ -1,0 +1,201 @@
+{
+ "tess-0": {
+  "cases": 173,
+  "comparison": {
+   "candidates_judged": 5,
+   "candidates_supporting": 5,
+   "fisher_one_sided_p": 1.9336874129840664e-05,
+   "null_ci95": [
+    0.0063,
+    0.1732
+   ],
+   "null_judged": 39,
+   "null_supporting": 2,
+   "support_usable": true
+  },
+  "constants": {
+   "DETECT": 3.0,
+   "INGRESS": 0.15,
+   "K": 2.0,
+   "MAX_ERR_RATIO": 5.0,
+   "MIN_CCD": 5,
+   "NEIGHBOUR_ARCSEC": 42.0,
+   "OUT_MARGIN": 0.5,
+   "SENS_MIN": 3.0,
+   "TOLERANCE": 0.5
+  },
+  "evaluator": "55129b31bbb6",
+  "groups": {
+   "candidate, TOI confirmed": {
+    "cases": 16,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 7,
+     "vari_planetary_transit": 4
+    },
+    "judged": 5,
+    "measured": 9,
+    "outcomes": {
+     "no usable coverage": 9,
+     "supporting dimming": 5,
+     "unresolved": 2
+    },
+    "supporting": 5,
+    "supporting_from_one_visit": 1,
+    "z_stdev": 2.868
+   },
+   "candidate, other TOI": {
+    "cases": 5,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 0,
+     "vari_planetary_transit": 0
+    },
+    "judged": 0,
+    "measured": 1,
+    "outcomes": {
+     "no usable coverage": 5
+    },
+    "supporting": 0,
+    "supporting_from_one_visit": 0,
+    "z_stdev": null
+   },
+   "injected curve, another signal": {
+    "cases": 4,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 0,
+     "vari_planetary_transit": 0
+    },
+    "judged": 1,
+    "measured": 2,
+    "outcomes": {
+     "no usable coverage": 3,
+     "supporting dimming": 1
+    },
+    "supporting": 1,
+    "supporting_from_one_visit": 0,
+    "z_stdev": null
+   },
+   "null": {
+    "cases": 148,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 0,
+     "vari_planetary_transit": 0
+    },
+    "judged": 39,
+    "measured": 108,
+    "outcomes": {
+     "ambiguous": 2,
+     "ambiguous source": 11,
+     "no usable coverage": 108,
+     "supporting dimming": 2,
+     "tension": 24,
+     "unresolved": 1
+    },
+    "supporting": 2,
+    "supporting_from_one_visit": 1,
+    "z_stdev": 1.168
+   }
+  },
+  "method": "69ab6b5ed61e6c297146ac8407af4400fef8c78b5c86eab3f3a6265d9c3aaf59",
+  "preregistration": "4ef17e2dded62473b45ea194ab36e61101beb67c0cfa86d52274f96dc6e8906e",
+  "sample": "tess/eval"
+ },
+ "tess-4": {
+  "cases": 161,
+  "comparison": {
+   "candidates_judged": 4,
+   "candidates_supporting": 4,
+   "fisher_one_sided_p": 0.00022711787417669768,
+   "null_ci95": [
+    0.0074,
+    0.2023
+   ],
+   "null_judged": 33,
+   "null_supporting": 2,
+   "support_usable": true
+  },
+  "constants": {
+   "DETECT": 3.0,
+   "INGRESS": 0.15,
+   "K": 2.0,
+   "MAX_ERR_RATIO": 5.0,
+   "MIN_CCD": 5,
+   "NEIGHBOUR_ARCSEC": 42.0,
+   "OUT_MARGIN": 0.5,
+   "SENS_MIN": 3.0,
+   "TOLERANCE": 0.5
+  },
+  "evaluator": "55129b31bbb6",
+  "groups": {
+   "candidate, TOI confirmed": {
+    "cases": 13,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 5,
+     "vari_planetary_transit": 3
+    },
+    "judged": 4,
+    "measured": 7,
+    "outcomes": {
+     "no usable coverage": 7,
+     "supporting dimming": 4,
+     "unresolved": 2
+    },
+    "supporting": 4,
+    "supporting_from_one_visit": 0,
+    "z_stdev": 2.852
+   },
+   "candidate, not catalogued": {
+    "cases": 1,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 0,
+     "vari_planetary_transit": 0
+    },
+    "judged": 0,
+    "measured": 0,
+    "outcomes": {
+     "no usable coverage": 1
+    },
+    "supporting": 0,
+    "supporting_from_one_visit": 0,
+    "z_stdev": null
+   },
+   "injected curve, another signal": {
+    "cases": 4,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 0,
+     "vari_planetary_transit": 0
+    },
+    "judged": 1,
+    "measured": 1,
+    "outcomes": {
+     "no usable coverage": 3,
+     "supporting dimming": 1
+    },
+    "supporting": 1,
+    "supporting_from_one_visit": 0,
+    "z_stdev": null
+   },
+   "null": {
+    "cases": 143,
+    "in_gaia_tables": {
+     "gaia_exoplanet_candidates": 1,
+     "vari_planetary_transit": 0
+    },
+    "judged": 33,
+    "measured": 102,
+    "outcomes": {
+     "ambiguous": 3,
+     "ambiguous source": 8,
+     "no usable coverage": 110,
+     "supporting dimming": 2,
+     "tension": 20
+    },
+    "supporting": 2,
+    "supporting_from_one_visit": 1,
+    "z_stdev": 1.14
+   }
+  },
+  "method": "beff59438f601385825b9a26a287cd1966321bb29adfd340409f78de2bd28fe6",
+  "preregistration": "4ef17e2dded62473b45ea194ab36e61101beb67c0cfa86d52274f96dc6e8906e",
+  "sample": "tess/eval"
+ }
+}
