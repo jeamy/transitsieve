@@ -104,8 +104,14 @@ def render_curve(cache: Path, method_path: Path, kic: int, variant: str, pid: st
         store.put("Dossier", f"{prefix}{name}/{batch}/{tsha[:12]}/{spid}", rec)
         # arm A's input (T7): the frozen score at full precision under the pseudonym, since the dossier shows it
         # rounded and the arms may not read the sealed ledger that links a pseudonym to its signal
+        # A+ (Phase 5) uses only diagnostics already written by the blinded signal measurement.
+        # Keeping them under the pseudonym avoids any sealed-ledger access by the ranking arm.
+        centroid = sig.get("centroid") or {}
         store.put("PoolScore", f"{prefix}{name}/{batch}/{tsha[:12]}/{spid}",
-                  {"pid": spid, "method": sha, "sde": sig["sde"], "snr": sig.get("snr")})
+                  {"pid": spid, "method": sha, "sde": sig["sde"], "snr": sig.get("snr"),
+                   "odd_even_sigma": sig.get("odd_even_sigma"), "secondary_sigma": sig.get("secondary_sigma"),
+                   "centroid_sigma": centroid.get("significance_sigma"), "crowdsap": sig.get("crowdsap"),
+                   "flfrcsap": sig.get("flfrcsap")})
         written.append(rec)
     return written
 

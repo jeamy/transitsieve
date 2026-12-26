@@ -1,0 +1,13 @@
+# Deterministic diagnostic baseline for Phase 5.
+# Frozen after open Phase 3 development/threshold rehearsal; do not tune on sealed rows.
+name = "A+"
+version = "phase5-open-2026-12-26"
+rule = "clean diagnostics first, then SDE descending, SNR descending, pseudonym ascending"
+odd_even_sigma_max = 3.0
+secondary_sigma_max = 3.0
+centroid_sigma_max = 3.0
+crowdsap_min = 0.8
+flfrcsap_min = 0.8
+missing_diagnostic = "not-a-penalty"
+tie_break = "sde descending, snr descending, pseudonym ascending"
+source = "scripts/a_plus_dev_yield_tess.py; open t3dev-1..8"
