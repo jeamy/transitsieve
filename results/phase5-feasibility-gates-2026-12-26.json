@@ -1,0 +1,115 @@
+{
+  "script_sha256": "24d74d5b5a62be5b46f47bfc8e1f7e1aa6e6aa5a2069db4184c494e0676dfaa6",
+  "seed": 20261226,
+  "sims": 5000,
+  "stars": 22500,
+  "assumptions": {
+    "candidate_rate": 0.008894536213468869,
+    "null_rate": 0.09085133418043202,
+    "candidate_coverage": 0.2857142857142857,
+    "null_coverage": 0.23076923076923078,
+    "signal_rate": 0.669,
+    "union_factor": 1.8,
+    "strata_model": true,
+    "strata": {
+      "field": {
+        "fraction": 0.3452566096423017,
+        "candidate_rate": 0.01,
+        "null_rate": 0.18
+      },
+      "eb": {
+        "fraction": 0.1150855365474339,
+        "candidate_rate": 0.005,
+        "null_rate": 0.22
+      },
+      "confirmed": {
+        "fraction": 0.026438569206842923,
+        "candidate_rate": 0.08,
+        "null_rate": 0.03
+      },
+      "toi": {
+        "fraction": 0.05287713841368585,
+        "candidate_rate": 0.05,
+        "null_rate": 0.05
+      },
+      "inj": {
+        "fraction": 0.3452566096423017,
+        "candidate_rate": 0.0,
+        "null_rate": 0.0
+      },
+      "inv": {
+        "fraction": 0.05702436495593572,
+        "candidate_rate": 0.0,
+        "null_rate": 0.0
+      },
+      "scr": {
+        "fraction": 0.058061171591498185,
+        "candidate_rate": 0.0,
+        "null_rate": 0.0
+      }
+    },
+    "withheld_reproduction": 0.7,
+    "withheld_false_reproduction": 0.05
+  },
+  "targets": {
+    "judged_candidates": 40,
+    "judged_nulls": 200
+  },
+  "gate_power_approximation": {
+    "b_vs_a": 0.3467,
+    "b_vs_a_plus": 0.0005,
+    "b_vs_a_gain_per_batch": 4.5,
+    "b_vs_a_plus_gain_per_batch": 2.0,
+    "batch_gain_sd": 3.0,
+    "note": "normal planning approximation; final analysis uses exact frozen batch permutation"
+  },
+  "provider_scenarios": {
+    "retry_rate": 0.05,
+    "price_multiplier": 1.0,
+    "calls_without_retries": 856,
+    "expected_calls_with_retries": 898.8,
+    "expected_usd_with_retries": 187.62,
+    "abort_if_model_changes": true
+  },
+  "simulation": {
+    "probability_both_targets": 0.991,
+    "judged_candidates_mean": 56.35,
+    "judged_candidates_p05_p95": [
+      45,
+      69
+    ],
+    "judged_nulls_mean": 472.16,
+    "judged_nulls_p05_p95": [
+      437,
+      508
+    ],
+    "withheld": {
+      "reproduced_mean": 138.24,
+      "false_reproduced_mean": 102.49
+    },
+    "batches": {
+      "mean": 107.0,
+      "fixed": 107
+    },
+    "model_usd": {
+      "mean": 178.69,
+      "fixed": 178.69
+    },
+    "gaia_union_cases": {
+      "mean": 3852.0,
+      "fixed": 3852
+    }
+  },
+  "fixed_run_resources": {
+    "ranked_signals": 15052,
+    "tess_methods": 2,
+    "cpu_hours_two_methods": 75.0,
+    "download_gb": 149.4,
+    "model_calls": 856,
+    "model_usd": 178.69,
+    "gaia_cases": 3852,
+    "gaia_request_hours": 0.16,
+    "a_plus_cpu_hours": 0.12,
+    "warning": "aggregate planning assumptions; not a signed budget or power result"
+  }
+}

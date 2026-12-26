@@ -11,7 +11,7 @@ Example:
 """
 from __future__ import annotations
 
-import argparse, hashlib, json
+import argparse, hashlib, json, math
 from pathlib import Path
 
 import numpy as np
@@ -59,6 +59,12 @@ def main() -> int:
     ap.add_argument("--withheld-reproduction", type=float, default=0.70)
     ap.add_argument("--withheld-false-reproduction", type=float, default=0.05)
     ap.add_argument("--gaia-request-seconds", type=float, default=0.15)
+    ap.add_argument("--gate-sims", type=int, default=10000)
+    ap.add_argument("--b-vs-a-gain", type=float, default=4.5)
+    ap.add_argument("--b-vs-ap-gain", type=float, default=2.0)
+    ap.add_argument("--batch-gain-sd", type=float, default=3.0)
+    ap.add_argument("--retry-rate", type=float, default=0.05)
+    ap.add_argument("--provider-price-multiplier", type=float, default=1.0)
     a = ap.parse_args()
     if min(a.stars, a.sims, a.batch_signals, a.top) <= 0:
         ap.error("stars, sims, batch-signals and top must be positive")
@@ -96,6 +102,21 @@ def main() -> int:
     signals = round(stars * a.signal_rate)
     nb = signals // a.batch_signals
     union = round(nb * a.top * a.union_factor)
+    def gate_power(mean_gain: float) -> float:
+        passed = 0
+        # Normal approximation to the one-sided paired-batch sign-flip gate. This is a
+        # planning estimate; the signed run must use the exact frozen permutation rule.
+        for _ in range(a.gate_sims):
+            d = np.rint(rng.normal(mean_gain, a.batch_gain_sd, nb)).astype(int)
+            total = int(d.sum())
+            z = total / (a.batch_gain_sd * math.sqrt(nb)) if a.batch_gain_sd else 0.0
+            p = 0.5 * math.erfc(z / math.sqrt(2))
+            passed += p < 0.05 and total >= 8 and int(d.min()) > -3
+        return round(passed / a.gate_sims, 4)
+
+    gate_ba = gate_power(a.b_vs_a_gain)
+    gate_bap = gate_power(a.b_vs_ap_gain)
+    retry_calls = nb * a.calls_per_batch * (1 + a.retry_rate)
     out = {
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "seed": a.seed, "sims": a.sims, "stars": stars,
@@ -106,6 +127,21 @@ def main() -> int:
                         "withheld_reproduction": a.withheld_reproduction,
                         "withheld_false_reproduction": a.withheld_false_reproduction},
         "targets": {"judged_candidates": 40, "judged_nulls": 200},
+        "gate_power_approximation": {
+            "b_vs_a": gate_ba, "b_vs_a_plus": gate_bap,
+            "b_vs_a_gain_per_batch": a.b_vs_a_gain,
+            "b_vs_a_plus_gain_per_batch": a.b_vs_ap_gain,
+            "batch_gain_sd": a.batch_gain_sd,
+            "note": "normal planning approximation; final analysis uses exact frozen batch permutation"
+        },
+        "provider_scenarios": {
+            "retry_rate": a.retry_rate,
+            "price_multiplier": a.provider_price_multiplier,
+            "calls_without_retries": nb * a.calls_per_batch,
+            "expected_calls_with_retries": round(retry_calls, 1),
+            "expected_usd_with_retries": round(retry_calls / a.calls_per_batch * a.model_usd_per_batch * a.provider_price_multiplier, 2),
+            "abort_if_model_changes": True,
+        },
         "simulation": {
             "probability_both_targets": round(meets / a.sims, 4),
             "judged_candidates_mean": round(sum(candidate_judged) / a.sims, 2),
