@@ -1,0 +1,53 @@
+{
+  "script_sha256": "c03f0f7bf68554c99d7f89c5228b4573033c5c844fa545c287e2e65a7fd65419",
+  "seed": 20261226,
+  "sims": 20000,
+  "stars": 22500,
+  "assumptions": {
+    "candidate_rate": 0.008894536213468869,
+    "null_rate": 0.09085133418043202,
+    "candidate_coverage": 0.2857142857142857,
+    "null_coverage": 0.23076923076923078,
+    "signal_rate": 0.5336721728081322,
+    "union_factor": 1.8
+  },
+  "targets": {
+    "judged_candidates": 40,
+    "judged_nulls": 200
+  },
+  "simulation": {
+    "probability_both_targets": 0.9923,
+    "judged_candidates_mean": 57.17,
+    "judged_candidates_p05_p95": [
+      45,
+      70
+    ],
+    "judged_nulls_mean": 471.48,
+    "judged_nulls_p05_p95": [
+      437,
+      507
+    ],
+    "batches": {
+      "mean": 85.0,
+      "fixed": 85
+    },
+    "model_usd": {
+      "mean": 141.95,
+      "fixed": 141.95
+    },
+    "gaia_union_cases": {
+      "mean": 3060.0,
+      "fixed": 3060
+    }
+  },
+  "fixed_run_resources": {
+    "ranked_signals": 12008,
+    "tess_methods": 2,
+    "cpu_hours_two_methods": 75.0,
+    "download_gb": 149.4,
+    "model_calls": 680,
+    "model_usd": 141.95,
+    "gaia_cases": 3060,
+    "warning": "aggregate planning assumptions; not a signed budget or power result"
+  }
+}
