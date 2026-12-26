@@ -1,0 +1,59 @@
+{
+  "source": "open development and threshold splits only",
+  "stars": 1929,
+  "by_split": {
+    "dev-pilot": 995,
+    "dev-threshold": 934
+  },
+  "by_stratum": {
+    "field": 666,
+    "eb": 222,
+    "confirmed": 51,
+    "inj": 666,
+    "inv": 110,
+    "scr": 112,
+    "toi": 102
+  },
+  "methods": {
+    "tess-0": {
+      "signals_by_split": {
+        "dev-pilot": 835,
+        "dev-threshold": 732
+      },
+      "stars_with_signals_by_split": {
+        "dev-pilot": 507,
+        "dev-threshold": 433
+      },
+      "signals_per_star_by_split": {
+        "dev-pilot": 1.6469,
+        "dev-threshold": 1.6905
+      },
+      "strict_matches_by_split_stratum_kind": {
+        "dev-pilot:eb:catalogue": 64,
+        "dev-pilot:inj:injected": 354,
+        "dev-pilot:confirmed:catalogue": 62,
+        "dev-pilot:toi:catalogue": 38,
+        "dev-threshold:inj:injected": 159,
+        "dev-threshold:eb:catalogue": 25,
+        "dev-threshold:toi:catalogue": 13
+      }
+    },
+    "tess-4": {
+      "signals_by_split": {
+        "dev-threshold": 625
+      },
+      "stars_with_signals_by_split": {
+        "dev-threshold": 395
+      },
+      "signals_per_star_by_split": {
+        "dev-threshold": 1.5823
+      },
+      "strict_matches_by_split_stratum_kind": {
+        "dev-threshold:inj:injected": 154,
+        "dev-threshold:eb:catalogue": 25,
+        "dev-threshold:toi:catalogue": 10
+      }
+    }
+  },
+  "script_sha256": "ca8d3659f3774d0591917801f403f52c7b553117d75493f9ae3779d3946693c1"
+}

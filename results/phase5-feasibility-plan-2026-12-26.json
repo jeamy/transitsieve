@@ -8,7 +8,7 @@
     "null_rate": 0.09085133418043202,
     "candidate_coverage": 0.2857142857142857,
     "null_coverage": 0.23076923076923078,
-    "signal_rate": 0.5336721728081322,
+    "signal_rate": 0.6691648822269807,
     "union_factor": 1.8
   },
   "targets": {
@@ -28,26 +28,26 @@
       507
     ],
     "batches": {
-      "mean": 85.0,
-      "fixed": 85
+      "mean": 107.0,
+      "fixed": 107
     },
     "model_usd": {
-      "mean": 141.95,
-      "fixed": 141.95
+      "mean": 178.69,
+      "fixed": 178.69
     },
     "gaia_union_cases": {
-      "mean": 3060.0,
-      "fixed": 3060
+      "mean": 3852.0,
+      "fixed": 3852
     }
   },
   "fixed_run_resources": {
-    "ranked_signals": 12008,
+    "ranked_signals": 15056,
     "tess_methods": 2,
     "cpu_hours_two_methods": 75.0,
     "download_gb": 149.4,
-    "model_calls": 680,
-    "model_usd": 141.95,
-    "gaia_cases": 3060,
+    "model_calls": 856,
+    "model_usd": 178.69,
+    "gaia_cases": 3852,
     "warning": "aggregate planning assumptions; not a signed budget or power result"
   }
 }
