@@ -18,7 +18,7 @@ The plans are in the [phi-spaces repository](https://github.com/jeamy/phi-space)
 
 Where the two disagree, the pilot plan's science wins.
 
-**State** (2026-12-18):
+**State** (2026-12-24; pilot closed):
 
 - **Phase 1 is closed.** The search (`kepler-5`, SDE threshold 9.5) ran on 5,000 Kepler stars
   (`config/sample-phase1.toml`), split by star into development, threshold, sealed and reserve. The sealed split was
@@ -58,6 +58,8 @@ Where the two disagree, the pilot plan's science wins.
   ([results/phase4-sealed-gaia-dr4.md](results/phase4-sealed-gaia-dr4.md)).
 - **The whole pilot in one paper**, Phase 4 included: [doi:10.5281/zenodo.25598359](https://doi.org/10.5281/zenodo.25598359), the same
   files in [docs/zenodo-summary-0.1.0/](docs/zenodo-summary-0.1.0/), figures by `scripts/zenodo-summary.py`.
+- **Pilot status:** Phases 1–4 are closed. The sealed evaluation fields remain sealed; no result is a planet claim.
+  The next step is an independently sampled Phase 5, planned in [docs/phase5-plan-2026-12-24.md](docs/phase5-plan-2026-12-24.md).
 
 ## Environment
 

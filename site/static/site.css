@@ -91,6 +91,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 footer { border-top: 1px solid var(--line); margin-top: 26px; padding-top: 14px; color: var(--muted); font-size: 12.5px; }
 dl.gloss dt { color: var(--text-strong); font-weight: 600; margin-top: 12px; } dl.gloss dd { margin: 2px 0 0; font-size: 14.5px; max-width: 760px; }
 @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .bar nav { display: none; } .bar { flex-wrap: wrap; gap: 8px; padding: 6px 12px; }
+  body, .page p, .page li { font-size: 16px; }
   .menu { display: inline-flex; margin-left: auto; } .side { display: none; position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line-strong); padding: 6px 12px 18px; }
   body.nav-open .side { display: block; } .path li { grid-template-columns: 74px 22px 1fr; } }
 .stepper g[data-step] { opacity: 0.32; transition: opacity .25s; }
