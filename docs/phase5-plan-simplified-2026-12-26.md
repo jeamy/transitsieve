@@ -85,12 +85,30 @@ This drops claims about new planets and about Gaia's error rate. It does not wea
 
 ## Steps
 
-Step 1 was finished on 26 December 2026. Step 3's count is done; matches with the Kepler stars are resolved at the draw.
+Steps 1 and 2 were finished on 26 December 2026. Step 3's count is done; matches with the Kepler stars are resolved at
+the draw. Next is step 4.
+
+**The frozen `A+`** is [config/a-plus-1.toml](../config/a-plus-1.toml), SHA-256
+`c96139e2d0195a2bf978548ec58e32471fd6a0f87f7f34bbd465973e60f11b52`. A signal goes behind the others if its odd and
+even depths differ by 5 sigma, it has a secondary eclipse at 3 sigma, its centroid moves at 5 sigma, less than 70% of the
+aperture's light is the star's, or it is deeper than 2.5%. It was the best of 432 rules on the open tess-4 signals of
+1,491 stars, and the same rule won with 10%, 15% and 20% injected stars
+([result](../results/phase5-a-plus-choice-2026-12-26.json)).
+
+| Simulated batches, 20% injected | True signals in the first 20 |
+|---|---:|
+| Arm A | 11.5 |
+| `A+` | 14.9 |
+| `A+` chosen on half of the stars, scored on the other half | 14.5 |
+
+About 30 of 140 signals in a batch are true, and `A+` fills 19 or 20 places in 5% of the batches. So B has room to be
+better, and 20% injected stars can stay. Arm B was not read. The first rehearsal's grid on tess-0, with its 126 and 133
+positives, played no part in the choice and is not used further.
 
 | Step | Work | Done when |
 |---|---|---|
 | 1 | Repair `A+`: old `PoolScore` format back, diagnostics in their own record, stop if they are missing, a command and tests. In the withheld test, a dip without a measurable centroid becomes `centroid unavailable`. | The test suite passes and old digests are unchanged |
-| 2 | Choose `A+` on the open tess-4 signals. Archive the comparison, including the earlier grid. | The rule is frozen by digest |
+| 2 | Choose `A+` on the open tess-4 signals. Archive the comparison. | The rule is frozen by digest |
 | 3 | Build the exclusion list and count eligible stars and sectors. | At least 15,500 are available, or the size is revised |
 | 4 | Rehearse the whole chain on about three open batches in the planned mix. | The chain runs; yield, spread and cost are known |
 | 5 | Set the final size, write the preregistration, review it in FORUM, sign. | ASSENT and signature |

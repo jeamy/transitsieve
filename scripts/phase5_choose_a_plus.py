@@ -30,6 +30,7 @@ METHOD = "tess-4"
 OPEN = {"tess/dev-pilot": "development", "tess/dev-threshold": "threshold"}
 STOCK = Path("results/phase5-stock-2026-12-26.json")
 OFF = None
+REUSED: dict[int, int] = {}  # stars drawn from -> times a pool was used up within a batch
 
 
 def family() -> list[dict]:
@@ -73,7 +74,7 @@ def load(cache: Path) -> tuple[dict[int, str], dict[int, list[dict]]]:
 
 
 def batches(rng, stratum, signals, share, draws, stars, weights):
-    """Lists of signal indices per batch. Stars are drawn without replacement inside a batch."""
+    """Lists of signal indices per batch. A star comes again within a batch only after its pool is used up."""
     pools = {s: [t for t in stars if stratum[t] == s] for s in ("inj", *weights)}
     names = list(weights)
     probs = np.array([weights[n] for n in names]) / sum(weights.values())
@@ -84,8 +85,10 @@ def batches(rng, stratum, signals, share, draws, stars, weights):
         while len(got) < 140:
             s = "inj" if rng.random() < share else names[int(rng.choice(len(names), p=probs))]
             t = next(order[s], None)
-            if t is None:
-                raise SystemExit(f"too few open stars of {s} for one batch")
+            if t is None:  # the pool is used up (it happens on half the stars): its stars come again
+                REUSED[len(stars)] = REUSED.get(len(stars), 0) + 1
+                order[s] = iter(rng.permutation(pools[s]))
+                t = next(order[s])
             got += signals[int(t)]
         out.append(np.array(got))
     return out
@@ -148,6 +151,8 @@ def main() -> int:
            "chosen_top20_p05_p95": [float(v) for v in np.percentile(y[win], [5, 95])],
            "batches_with_19_or_20": float((y[win] >= 19).mean()),
            "half_split": {"chosen_on_the_other_half": float(h[0]), "arm_a": float(h[1]), "best_in_hindsight": float(h[2])},
+           "pools_used_up": {"all_stars": REUSED.get(len(stars), 0),
+                             "half_the_stars": sum(v for k, v in REUSED.items() if k != len(stars))},
            "next_best": [{"rule": rules[i], "top20": float(m[i])} for i in top]}
     print(json.dumps(out, indent=1))
     return 0

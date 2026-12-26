@@ -109,3 +109,15 @@ def test_a_dip_without_a_centroid_error_is_not_on_target():
     assert withheld.outcome(row) == "centroid unavailable"
     assert withheld.outcome(row | {"centroid_sigma": 0.5}) == "reproduced on target"
     assert withheld.outcome({"outcome": "insufficient coverage", "centroid_sigma": None}) == "insufficient coverage"
+
+
+def test_the_frozen_rule_is_the_one_that_was_chosen():
+    import hashlib
+    import json
+
+    root = Path(__file__).parents[1]
+    rule, sha = a_plus.load_rule(root / "config/a-plus-1.toml")
+    chosen = json.loads((root / "results/phase5-a-plus-choice-2026-12-26.json").read_text())["chosen"]
+    assert (rule["order"], rule["limits"]) == (chosen["order"], chosen["limits"])
+    plan = (root / "docs/phase5-plan-simplified-2026-12-26.md").read_text()
+    assert sha == hashlib.sha256((root / "config/a-plus-1.toml").read_bytes()).hexdigest() and sha in plan
