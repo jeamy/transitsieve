@@ -1,0 +1,99 @@
+{
+  "script_sha256": "1ee32f838567dcb5fd935be9509165566968c14a91ef3b9b41ae3be3fdc11f48",
+  "seed": 20261226,
+  "sims": 20000,
+  "stars": 22500,
+  "assumptions": {
+    "candidate_rate": 0.008894536213468869,
+    "null_rate": 0.09085133418043202,
+    "candidate_coverage": 0.2857142857142857,
+    "null_coverage": 0.23076923076923078,
+    "signal_rate": 0.669,
+    "union_factor": 1.8,
+    "strata_model": true,
+    "strata": {
+      "field": {
+        "fraction": 0.3452566096423017,
+        "candidate_rate": 0.01,
+        "null_rate": 0.18
+      },
+      "eb": {
+        "fraction": 0.1150855365474339,
+        "candidate_rate": 0.005,
+        "null_rate": 0.22
+      },
+      "confirmed": {
+        "fraction": 0.026438569206842923,
+        "candidate_rate": 0.08,
+        "null_rate": 0.03
+      },
+      "toi": {
+        "fraction": 0.05287713841368585,
+        "candidate_rate": 0.05,
+        "null_rate": 0.05
+      },
+      "inj": {
+        "fraction": 0.3452566096423017,
+        "candidate_rate": 0.0,
+        "null_rate": 0.0
+      },
+      "inv": {
+        "fraction": 0.05702436495593572,
+        "candidate_rate": 0.0,
+        "null_rate": 0.0
+      },
+      "scr": {
+        "fraction": 0.058061171591498185,
+        "candidate_rate": 0.0,
+        "null_rate": 0.0
+      }
+    },
+    "withheld_reproduction": 0.7,
+    "withheld_false_reproduction": 0.05
+  },
+  "targets": {
+    "judged_candidates": 40,
+    "judged_nulls": 200
+  },
+  "simulation": {
+    "probability_both_targets": 0.9901,
+    "judged_candidates_mean": 56.47,
+    "judged_candidates_p05_p95": [
+      44,
+      69
+    ],
+    "judged_nulls_mean": 471.94,
+    "judged_nulls_p05_p95": [
+      437,
+      507
+    ],
+    "withheld": {
+      "reproduced_mean": 138.35,
+      "false_reproduced_mean": 102.31
+    },
+    "batches": {
+      "mean": 107.0,
+      "fixed": 107
+    },
+    "model_usd": {
+      "mean": 178.69,
+      "fixed": 178.69
+    },
+    "gaia_union_cases": {
+      "mean": 3852.0,
+      "fixed": 3852
+    }
+  },
+  "fixed_run_resources": {
+    "ranked_signals": 15052,
+    "tess_methods": 2,
+    "cpu_hours_two_methods": 75.0,
+    "download_gb": 149.4,
+    "model_calls": 856,
+    "model_usd": 178.69,
+    "gaia_cases": 3852,
+    "gaia_request_hours": 0.16,
+    "a_plus_cpu_hours": 0.12,
+    "warning": "aggregate planning assumptions; not a signed budget or power result"
+  }
+}

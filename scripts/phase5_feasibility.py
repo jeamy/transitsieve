@@ -11,12 +11,25 @@ Example:
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, math, random
+import argparse, hashlib, json
 from pathlib import Path
 
+import numpy as np
 
-def binom(rng: random.Random, n: int, p: float) -> int:
-    return sum(rng.random() < p for _ in range(n))
+# Provisional open-data stratum model. Replace with measured Phase-5 open-split estimates before signing.
+STRATA = {
+    "field": {"fraction": 666 / 1929, "candidate_rate": 0.010, "null_rate": 0.180},
+    "eb": {"fraction": 222 / 1929, "candidate_rate": 0.005, "null_rate": 0.220},
+    "confirmed": {"fraction": 51 / 1929, "candidate_rate": 0.080, "null_rate": 0.030},
+    "toi": {"fraction": 102 / 1929, "candidate_rate": 0.050, "null_rate": 0.050},
+    "inj": {"fraction": 666 / 1929, "candidate_rate": 0.0, "null_rate": 0.0},
+    "inv": {"fraction": 110 / 1929, "candidate_rate": 0.0, "null_rate": 0.0},
+    "scr": {"fraction": 112 / 1929, "candidate_rate": 0.0, "null_rate": 0.0},
+}
+
+
+def binom(rng: np.random.Generator, n: int, p: float) -> int:
+    return int(rng.binomial(n, p))
 
 
 def main() -> int:
@@ -42,23 +55,41 @@ def main() -> int:
                     help="all ranked signals per star, Phase 3 aggregate")
     ap.add_argument("--union-factor", type=float, default=1.8,
                     help="distinct union top-20 cases relative to one arm's top 20")
+    ap.add_argument("--strata-model", action="store_true", help="use the provisional open-data stratum model")
+    ap.add_argument("--withheld-reproduction", type=float, default=0.70)
+    ap.add_argument("--withheld-false-reproduction", type=float, default=0.05)
+    ap.add_argument("--gaia-request-seconds", type=float, default=0.15)
     a = ap.parse_args()
     if min(a.stars, a.sims, a.batch_signals, a.top) <= 0:
         ap.error("stars, sims, batch-signals and top must be positive")
-    rng = random.Random(a.seed)
+    rng = np.random.default_rng(a.seed)
     candidate_judged, null_judged, batches, model_cost, gaia_cases = [], [], [], [], []
+    reproduced, false_reproduced = [], []
     meets = 0
     for _ in range(a.sims):
-        selected_candidates = binom(rng, a.stars, a.candidate_rate)
-        selected_nulls = binom(rng, a.stars, a.null_rate)
-        jc = binom(rng, selected_candidates, a.candidate_coverage)
-        jn = binom(rng, selected_nulls, a.null_coverage)
+        if a.strata_model:
+            remaining, selected_candidates, selected_nulls = a.stars, 0, 0
+            for i, spec in enumerate(STRATA.values()):
+                n = remaining if i == len(STRATA) - 1 else binom(rng, remaining, spec["fraction"] / sum(s["fraction"] for s in list(STRATA.values())[i:]))
+                remaining -= n
+                selected_candidates += binom(rng, n, spec["candidate_rate"])
+                selected_nulls += binom(rng, n, spec["null_rate"])
+            # Natural strata omitted from the table (reserve) are intentionally not assigned signals.
+            jc = binom(rng, selected_candidates, a.candidate_coverage)
+            jn = binom(rng, selected_nulls, a.null_coverage)
+        else:
+            selected_candidates = binom(rng, a.stars, a.candidate_rate)
+            selected_nulls = binom(rng, a.stars, a.null_rate)
+            jc = binom(rng, selected_candidates, a.candidate_coverage)
+            jn = binom(rng, selected_nulls, a.null_coverage)
         signals = max(0, round(a.stars * a.signal_rate))
         nb = signals // a.batch_signals
         union = round(nb * a.top * a.union_factor)
         candidate_judged.append(jc); null_judged.append(jn); batches.append(nb)
         gaia_cases.append(union)
         model_cost.append(nb * a.model_usd_per_batch)
+        reproduced.append(binom(rng, selected_candidates, a.withheld_reproduction))
+        false_reproduced.append(binom(rng, selected_nulls, a.withheld_false_reproduction))
         meets += jc >= 40 and jn >= 200
     # Fixed-run resource estimates (not probability distributions).
     stars = a.stars
@@ -70,7 +101,10 @@ def main() -> int:
         "seed": a.seed, "sims": a.sims, "stars": stars,
         "assumptions": {"candidate_rate": a.candidate_rate, "null_rate": a.null_rate,
                         "candidate_coverage": a.candidate_coverage, "null_coverage": a.null_coverage,
-                        "signal_rate": a.signal_rate, "union_factor": a.union_factor},
+                        "signal_rate": a.signal_rate, "union_factor": a.union_factor,
+                        "strata_model": a.strata_model, "strata": STRATA if a.strata_model else None,
+                        "withheld_reproduction": a.withheld_reproduction,
+                        "withheld_false_reproduction": a.withheld_false_reproduction},
         "targets": {"judged_candidates": 40, "judged_nulls": 200},
         "simulation": {
             "probability_both_targets": round(meets / a.sims, 4),
@@ -78,6 +112,8 @@ def main() -> int:
             "judged_candidates_p05_p95": [sorted(candidate_judged)[int(a.sims*.05)], sorted(candidate_judged)[int(a.sims*.95)]],
             "judged_nulls_mean": round(sum(null_judged) / a.sims, 2),
             "judged_nulls_p05_p95": [sorted(null_judged)[int(a.sims*.05)], sorted(null_judged)[int(a.sims*.95)]],
+            "withheld": {"reproduced_mean": round(sum(reproduced) / a.sims, 2),
+                          "false_reproduced_mean": round(sum(false_reproduced) / a.sims, 2)},
             "batches": {"mean": round(sum(batches) / a.sims, 2), "fixed": nb},
             "model_usd": {"mean": round(sum(model_cost) / a.sims, 2), "fixed": round(nb * a.model_usd_per_batch, 2)},
             "gaia_union_cases": {"mean": round(sum(gaia_cases) / a.sims, 2), "fixed": union},
@@ -90,6 +126,8 @@ def main() -> int:
             "model_calls": nb * a.calls_per_batch,
             "model_usd": round(nb * a.model_usd_per_batch, 2),
             "gaia_cases": union,
+            "gaia_request_hours": round(union * a.gaia_request_seconds / 3600, 2),
+            "a_plus_cpu_hours": round(stars * 0.02 / 3600, 2),
             "warning": "aggregate planning assumptions; not a signed budget or power result",
         },
     }
