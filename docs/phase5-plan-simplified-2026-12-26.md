@@ -1,0 +1,128 @@
+# Phase 5: one question, one run
+
+26 December 2026. **Accepted by the owner with a cap of 130 USD. Not yet preregistered; no Phase 5 star has been drawn.**
+
+This plan replaces the [long design](phase5-plan-2026-12-24.md) and the
+[readiness plan](phase5-readiness-plan-2026-12-26.md). Both stay as background.
+
+## Question
+
+On new TESS stars, does the language model (arm B) place more true transit signals in a 20-signal shortlist than a good
+simple rule (`A+`) that uses the diagnostics the search already computes?
+
+Phase 3 showed that B beats a ranking by signal strength alone (arm A). That is a weak opponent. `A+` is the fair one.
+
+## Design
+
+| Item | Choice |
+|---|---|
+| Search | tess-4 only, unchanged |
+| Stars | One random draw from eligible 2-minute targets, none used before, no enrichment by catalogue |
+| Injections | Blind injected transits on a random 20% of the stars, with Phase 3's recipe |
+| Batches | 50 batches of at least 140 and at most 198 signals; all signals of a star in one batch |
+| Arms | A, `A+` and B rank the same signals; the first 20 of each count |
+| Last sector of each star | Withheld from the search, opened after all rankings are frozen |
+
+Draw about 15,500 stars. The open tess-4 threshold stars gave 0.41 signals per field star and 0.91 per injected star,
+so 50 batches need about 13,800; the rest is a margin. The number is fixed at signing, together with the rule that
+unfilled batches are dropped before any ranking.
+
+**Stock** ([count](../results/phase5-stock-2026-12-26.json), `scripts/phase5_stock.py`): 36,679 unused stars have at least
+three sectors within year 1 or year 2 of TESS, so the draw is possible. Only 21 of them host a confirmed planet; a
+random draw of 15,500 holds about 9. The primary test therefore rests almost entirely on injected transits, and nothing
+will be concluded about confirmed planets.
+
+## Primary test
+
+- **True signal:** a strict match to an injected transit or to a confirmed planet, as in Phase 3.
+- **Measure:** B's count minus `A+`'s count in the first 20, per batch.
+- **Test:** the exact sign-flip test over batches, one-sided, 5%. It is computed from the distribution of the sum,
+  because listing all 2^50 swaps is impossible.
+- **Report:** the mean gain with a 95% interval, and every batch's difference.
+
+There is one confirmatory test and no other gate. A gain of 1 signal per batch (5% of the places) counts as worthwhile.
+The simulated chance of detecting it with 50 batches is 96% if the differences spread by 2 per batch, 86% at 2.5 and 73%
+at 3. The eight open batches showed a spread of about 2, on tess-0 and a different mix of stars.
+
+| Result | Conclusion |
+|---|---|
+| Significant, mean gain at least 1 | B adds a worthwhile gain over a simple rule |
+| Significant, mean gain below 1 | B adds something, but little |
+| Not significant, interval below 1 | No worthwhile gain: use `A+` |
+| Not significant, interval reaches 1 | Undecided |
+
+All four are published. No stars or batches are added afterwards.
+
+## Described, not tested
+
+- B against A, to compare with Phase 3.
+- Confirmed planets, listed only: about 9 are expected. The claim is about injected transits and says so.
+- **Signals without a catalogue entry:** for each arm, how many it selects and how many recur in the withheld sector.
+  This is no score: an unlisted eclipsing binary recurs as well, so a higher count is not automatically better.
+
+## Left out, and why
+
+| Left out | Reason |
+|---|---|
+| tess-0 | Shares its stars with tess-4 and is no independent evidence |
+| Gaia as a test | It could judge only 4 of 14 candidates in Phase 4. It remains a tool for single candidates |
+| A separate natural sample | 80% of the draw is already natural |
+| ExoMiner++, a FORUM arm, a human arm | Different questions |
+| A veto on batch losses | With 50 batches a single bad one is expected by chance |
+
+This drops claims about new planets and about Gaia's error rate. It does not weaken the primary test.
+
+## Safeguards
+
+1. `A+` is chosen on open data and frozen before the draw. The strongest rule of a small, listed family is taken.
+2. Stars of all earlier phases, reserves included, are excluded by a hashed list. Ambiguous matches are excluded too.
+3. Rankings are frozen and hashed before any label or withheld sector is read.
+4. Failed calls follow one written retry rule. The first valid ranking counts.
+5. The model's name and the version the provider reports are recorded. If a fixed version exists, it is used. If not,
+   the run is kept short and one open batch is ranked at the start, middle and end to show drift. The result then holds
+   for the model as served on those days.
+6. An API key billed per token, and a hard spending cap.
+
+## Steps
+
+Step 1 was finished on 26 December 2026. Step 3's count is done; matches with the Kepler stars are resolved at the draw.
+
+| Step | Work | Done when |
+|---|---|---|
+| 1 | Repair `A+`: old `PoolScore` format back, diagnostics in their own record, stop if they are missing, a command and tests. In the withheld test, a dip without a measurable centroid becomes `centroid unavailable`. | The test suite passes and old digests are unchanged |
+| 2 | Choose `A+` on the open tess-4 signals. Archive the comparison, including the earlier grid. | The rule is frozen by digest |
+| 3 | Build the exclusion list and count eligible stars and sectors. | At least 15,500 are available, or the size is revised |
+| 4 | Rehearse the whole chain on about three open batches in the planned mix. | The chain runs; yield, spread and cost are known |
+| 5 | Set the final size, write the preregistration, review it in FORUM, sign. | ASSENT and signature |
+| 6 | Draw, search, rank, freeze, evaluate once. | The result is recorded |
+| 7 | Publish the result, whatever it is, with deviations. | Paper and website |
+
+Step 4 may raise the number of batches before signing, never after. If more than 60 were needed to detect a gain of 1,
+the plan goes back to the owner. Three batches measure the spread only roughly; they also show whether the first 20
+places are nearly full of true signals in every arm, which would hide a difference. In that case the share of
+injections is lowered.
+
+## Effort
+
+| Item | Estimate | Basis |
+|---|---:|---|
+| Download | about 105 GB | 6.8 MB per star in Phase 3 |
+| Search | about 30 hours | Phase 3's rate, one GPU worker |
+| Arm B, 50 batches | about 84 USD | 1.67 USD per batch |
+| Rehearsal, drift checks, retries | about 15 USD | same price |
+| Review | about 10 to 20 USD | 8.95 USD in Phase 4 |
+| **Cap** | **130 USD** | |
+
+## New candidates
+
+A signal without a catalogue entry is a candidate, never a planet. After the result is published, the owner may open the
+shortlisted ones. Each gets the same checks: odd and even transits, secondary eclipse, centroid, neighbours, the
+withheld sector, current catalogues and Gaia where it has data. All are listed with their result, including those that
+fail. Opening them ends the use of this star sample for blind tests.
+
+## Limits of the result
+
+- Nearly all true signals will be simulated transits.
+- 2-minute targets were selected by TESS and are not a random sample of the sky.
+- The result holds for one search method, one model and a shortlist of 20.
+- `A+` is a simple rule, not a trained classifier or an expert.

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Summarise only open TESS development/threshold data for Phase 5 planning.
 
-No evaluation or reserve rows are read. The output is an engineering calibration input, not a
+Correction (26 December 2026): the script reads the whole ledger and filters it, and its star counts include the 194
+reserve stars of the two open samples (995 + 934 against 895 + 840 without them). The output is an engineering calibration input, not a
 scientific result: the open field is enriched and is not the Phase 5 natural population.
 """
 from __future__ import annotations

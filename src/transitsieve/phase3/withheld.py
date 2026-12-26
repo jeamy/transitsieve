@@ -108,8 +108,10 @@ def measure_withheld(cache: Path, method_path: Path, tic: int, files: list[dict[
                                (m.get("centroid") or {}).get("significance_sigma"))}
 
 
-def run(cache: Path, method_path: Path, sample_key: str, batches: list[str], template: str) -> dict[str, Any]:
-    """The test on the frozen rankings of `batches` (arm A and arm B of the method); returns the public counts."""
+def run(cache: Path, method_path: Path, sample_key: str, batches: list[str], template: str,
+        arms_of: tuple[str, ...] = ("A", "B"), reclassify=None) -> dict[str, Any]:
+    """The test on the frozen rankings of `batches` (arm A and arm B of the method); returns the public counts.
+    Phase 5 (`phase5/withheld.py`) names its three arms and a `reclassify(row)` that returns a measured row's outcome."""
     from ..analysis.run import load_method, stellar_row
     from ..archive import tess
     from ..archive.fetch import Fetcher, client
@@ -124,7 +126,7 @@ def run(cache: Path, method_path: Path, sample_key: str, batches: list[str], tem
     rankings: dict[str, dict[str, list[str]]] = {}
     for b in batches:
         rankings[b] = {}
-        for arm in ("A", "B"):
+        for arm in arms_of:
             rec = store.get("Ranking", f"{arm}/{name}/{b}/{template}")
             if rec is None:
                 raise PermissionError(f"the ranking {arm}/{name}/{b}/{template} is not frozen: no withheld sector opens")
@@ -183,6 +185,8 @@ def run(cache: Path, method_path: Path, sample_key: str, batches: list[str], tem
                     row["reason"] = "withheld sector not available"
                 else:
                     row |= measure_withheld(cache, method_path, tic, files, sig, stellar_row(cache, tic, "tess"))
+                    if reclassify is not None:
+                        row["outcome"] = reclassify(row)
             sealed.put("WithheldRow", f"{key}/{b}/{pid}", row)
             for arm in in_arms:
                 counts[(arm, variant, row["outcome"])] += 1

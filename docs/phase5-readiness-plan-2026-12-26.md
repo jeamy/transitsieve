@@ -1,5 +1,8 @@
 # Phase 5 readiness plan
 
+> **Superseded, kept as background.** The plan in force is [phase5-plan-simplified-2026-12-26.md](phase5-plan-simplified-2026-12-26.md).
+> Accepted by the owner on 26 December 2026.
+
 26 December 2026. **Preparation may proceed. The open draw and sealed evaluation are both on hold.**
 
 This review covers commits `ab7c254` through `54acc81`. The [Phase 5 design](phase5-plan-2026-12-24.md)

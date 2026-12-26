@@ -10,7 +10,7 @@ check (and, since only this module knows the star, that the star's number is in 
 template's SHA-256, so a changed template is a new version beside the old one. The public `Dossier` record, keyed
 `<method>/<batch>/<template>/<pid>`, holds the digests, sizes, JPEG quality, method and template digests: no star, no signal key.
 The public `PoolScore` record under the same key holds the signal's SDE and SNR at full precision, arm A's input
-(`arms/a.py`); the dossier shows them rounded. Workers run within the
+(`arms/a.py`); the dossier shows them rounded. `PoolDiagnostics` beside it holds what arm A+ reads. Workers run within the
 machine's limits as the analysis does (`limits.py`).
 """
 
@@ -45,6 +45,14 @@ def signals_of(store: RecordStore, name: str) -> dict[tuple[int, str], list[tupl
             continue
         out.setdefault((int(parts[1]), parts[2]), []).append((int(parts[3]), r.payload))
     return {k: sorted(v, key=lambda x: x[0]) for k, v in out.items()}
+
+
+def diagnostics_of(spid: str, sig: dict[str, Any]) -> dict[str, Any]:
+    """The `PoolDiagnostics` payload of a signal: what arm A+ may read of it, under the pseudonym. A record of its own,
+    so that the `PoolScore` of an earlier dossier set keeps its digest. None: the search could not measure it. Pure."""
+    return {"pid": spid, "method": sig["method"], "odd_even_sigma": sig["odd_even_sigma"],
+            "secondary_sigma": sig["secondary_sigma"], "centroid_sigma": sig["centroid"]["significance_sigma"],
+            "crowdsap": sig["crowdsap"], "depth_ppm": sig["depth_ppm"]}
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -104,14 +112,9 @@ def render_curve(cache: Path, method_path: Path, kic: int, variant: str, pid: st
         store.put("Dossier", f"{prefix}{name}/{batch}/{tsha[:12]}/{spid}", rec)
         # arm A's input (T7): the frozen score at full precision under the pseudonym, since the dossier shows it
         # rounded and the arms may not read the sealed ledger that links a pseudonym to its signal
-        # A+ (Phase 5) uses only diagnostics already written by the blinded signal measurement.
-        # Keeping them under the pseudonym avoids any sealed-ledger access by the ranking arm.
-        centroid = sig.get("centroid") or {}
-        store.put("PoolScore", f"{prefix}{name}/{batch}/{tsha[:12]}/{spid}",
-                  {"pid": spid, "method": sha, "sde": sig["sde"], "snr": sig.get("snr"),
-                   "odd_even_sigma": sig.get("odd_even_sigma"), "secondary_sigma": sig.get("secondary_sigma"),
-                   "centroid_sigma": centroid.get("significance_sigma"), "crowdsap": sig.get("crowdsap"),
-                   "flfrcsap": sig.get("flfrcsap")})
+        key = f"{prefix}{name}/{batch}/{tsha[:12]}/{spid}"
+        store.put("PoolScore", key, {"pid": spid, "method": sha, "sde": sig["sde"], "snr": sig.get("snr")})
+        store.put("PoolDiagnostics", key, diagnostics_of(spid, sig))  # arm A+'s input besides the score (Phase 5)
         written.append(rec)
     return written
 

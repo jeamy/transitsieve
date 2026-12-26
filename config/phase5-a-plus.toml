@@ -1,5 +1,6 @@
+# SUPERSEDED (26 December 2026): the rule of the first tess-0 rehearsal, kept for the record. Not read by any code.
+# The rule in force is chosen by scripts/phase5_choose_a_plus.py.
 # Deterministic diagnostic baseline for Phase 5.
-# Frozen after open Phase 3 development/threshold rehearsal; do not tune on sealed rows.
 name = "A+"
 version = "phase5-open-2026-12-26"
 rule = "clean diagnostics first, then SDE descending, SNR descending, pseudonym ascending"

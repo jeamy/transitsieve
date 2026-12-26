@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Feasibility simulation for Phase 5, using aggregate pilot rates only.
+"""SUPERSEDED: its candidate and null rates per stratum were set by hand, not measured. Do not cite its results.
+
+Feasibility simulation for Phase 5, using aggregate pilot rates only.
 
 This is planning code, not an evaluator. It never reads sealed rows. It models the proposed
 large fixed draw, natural candidate/null attrition, ranked batches, model calls, Gaia requests,
@@ -16,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-# Provisional open-data stratum model. Replace with measured Phase-5 open-split estimates before signing.
+# Only the fractions are measured (open samples); the rates were set by hand. Replace with measured Phase-5 open-split estimates before signing.
 STRATA = {
     "field": {"fraction": 666 / 1929, "candidate_rate": 0.010, "null_rate": 0.180},
     "eb": {"fraction": 222 / 1929, "candidate_rate": 0.005, "null_rate": 0.220},

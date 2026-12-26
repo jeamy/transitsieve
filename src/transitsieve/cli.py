@@ -137,6 +137,12 @@ def _rank_a(a: argparse.Namespace) -> int:
     return arm_a.cmd_rank_a(a.cache, a.method, a.batch, a.template)
 
 
+def _rank_a_plus(a: argparse.Namespace) -> int:
+    from .arms import a_plus
+
+    return a_plus.cmd_rank_a_plus(a.cache, a.method, a.batch, a.template, a.config)
+
+
 def _rank_b(a: argparse.Namespace) -> int:
     from .arms import b as arm_b
 
@@ -404,6 +410,13 @@ def main(argv: list[str] | None = None) -> int:
     ra.add_argument("--batch", required=True, help="the batch the pseudonyms belong to")
     ra.add_argument("--template", required=True, help="the dossier template, its first 12 hex digits")
     ra.set_defaults(run=_rank_a)
+    rp = commands.add_parser("rank-a-plus", help="arm A+: arm A's order with diagnostically suspicious signals last")
+    rp.add_argument("--cache", type=Path, default=Path("cache"))
+    rp.add_argument("--method", required=True, help="the method's name, e.g. tess-4")
+    rp.add_argument("--batch", required=True, help="the batch the pseudonyms belong to")
+    rp.add_argument("--template", required=True, help="the dossier template, its first 12 hex digits")
+    rp.add_argument("--config", type=Path, required=True, help="the rule file of arm A+")
+    rp.set_defaults(run=_rank_a_plus)
     rb = commands.add_parser("rank-b", help="arm B: one model ranks a dossier set in seeded groups with two anchors, "
                                             "then merges the top, through FORUM's model process (T7; paid calls)")
     rb.add_argument("--cache", type=Path, default=Path("cache"))

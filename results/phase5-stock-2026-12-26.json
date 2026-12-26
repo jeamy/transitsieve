@@ -1,0 +1,128 @@
+{
+ "samples_excluded": {
+  "tess/smoke": 5,
+  "tess/inject-fixture": 6,
+  "tess/inject-fixture-short": 6,
+  "tess/dev-pilot": 995,
+  "tess/dev-threshold": 934,
+  "tess/short-inj": 200,
+  "tess/eval": 1750
+ },
+ "excluded_stars": 3891,
+ "exclusion_sha256": "3476e9101165fe453358a079ca6efe5b9754815bb53d8aa476090084bc91efef",
+ "stock": {
+  "at least 2 sectors, year 1": {
+   "eligible": 35815,
+   "unused": 33674,
+   "confirmed planet": 72,
+   "other TOI or planet host": 277,
+   "catalogued eclipsing binary": 507,
+   "ExoMiner++ candidate only": 12,
+   "no entry": 32806
+  },
+  "at least 2 sectors, year 2": {
+   "eligible": 43837,
+   "unused": 42087,
+   "confirmed planet": 85,
+   "other TOI or planet host": 341,
+   "catalogued eclipsing binary": 931,
+   "ExoMiner++ candidate only": 38,
+   "no entry": 40692
+  },
+  "at least 2 sectors, either year": {
+   "eligible": 79652,
+   "unused": 75761,
+   "confirmed planet": 157,
+   "other TOI or planet host": 618,
+   "catalogued eclipsing binary": 1438,
+   "ExoMiner++ candidate only": 50,
+   "no entry": 73498
+  },
+  "at least 3 sectors, year 1": {
+   "eligible": 15195,
+   "unused": 13055,
+   "confirmed planet": 0,
+   "other TOI or planet host": 113,
+   "catalogued eclipsing binary": 88,
+   "ExoMiner++ candidate only": 7,
+   "no entry": 12847
+  },
+  "at least 3 sectors, year 2": {
+   "eligible": 25374,
+   "unused": 23624,
+   "confirmed planet": 21,
+   "other TOI or planet host": 204,
+   "catalogued eclipsing binary": 347,
+   "ExoMiner++ candidate only": 24,
+   "no entry": 23028
+  },
+  "at least 3 sectors, either year": {
+   "eligible": 40569,
+   "unused": 36679,
+   "confirmed planet": 21,
+   "other TOI or planet host": 317,
+   "catalogued eclipsing binary": 435,
+   "ExoMiner++ candidate only": 31,
+   "no entry": 35875
+  },
+  "at least 4 sectors, year 1": {
+   "eligible": 10834,
+   "unused": 9293,
+   "confirmed planet": 0,
+   "other TOI or planet host": 83,
+   "catalogued eclipsing binary": 62,
+   "ExoMiner++ candidate only": 6,
+   "no entry": 9142
+  },
+  "at least 4 sectors, year 2": {
+   "eligible": 16687,
+   "unused": 15502,
+   "confirmed planet": 15,
+   "other TOI or planet host": 138,
+   "catalogued eclipsing binary": 195,
+   "ExoMiner++ candidate only": 15,
+   "no entry": 15139
+  },
+  "at least 4 sectors, either year": {
+   "eligible": 27521,
+   "unused": 24795,
+   "confirmed planet": 15,
+   "other TOI or planet host": 221,
+   "catalogued eclipsing binary": 257,
+   "ExoMiner++ candidate only": 21,
+   "no entry": 24281
+  }
+ },
+ "sector_counts": {
+  "year 1": {
+   "1": 92443,
+   "2": 20620,
+   "3": 4361,
+   "4": 1182,
+   "5": 891,
+   "6": 744,
+   "7": 603,
+   "8": 503,
+   "9": 902,
+   "10": 855,
+   "11": 1178,
+   "12": 2148,
+   "13": 1828
+  },
+  "year 2": {
+   "1": 60462,
+   "2": 18463,
+   "3": 8687,
+   "4": 4217,
+   "5": 1879,
+   "6": 1266,
+   "7": 864,
+   "8": 726,
+   "9": 585,
+   "10": 676,
+   "11": 1333,
+   "12": 3098,
+   "13": 2043
+  }
+ }
+}

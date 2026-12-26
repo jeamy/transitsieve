@@ -59,7 +59,7 @@ Where the two disagree, the pilot plan's science wins.
 - **The whole pilot in one paper**, Phase 4 included: [doi:10.5281/zenodo.25598359](https://doi.org/10.5281/zenodo.25598359), the same
   files in [docs/zenodo-summary-0.1.0/](docs/zenodo-summary-0.1.0/), figures by `scripts/zenodo-summary.py`.
 - **Pilot status:** Phases 1–4 are closed. The sealed evaluation fields remain sealed; no result is a planet claim.
-  The next step is an independently sampled Phase 5, planned in [docs/phase5-plan-2026-12-24.md](docs/phase5-plan-2026-12-24.md).
+  The next step is an independently sampled Phase 5, planned in [docs/phase5-plan-simplified-2026-12-26.md](docs/phase5-plan-simplified-2026-12-26.md).
 
 ## Environment
 
