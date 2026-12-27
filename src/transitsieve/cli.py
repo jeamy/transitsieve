@@ -40,6 +40,9 @@ def _fetch(a: argparse.Namespace) -> int:
     if a.stage == "tess-field":  # Phase 3, P3.7: a field sample drawn by strata, then its capped sectors fetched
         from .archive import tess_field
         return tess_field.cmd_field(a.cache, a.config, a.max_gb, a.draw_only, a.preregistration)
+    if a.stage == "tess-natural":  # Phase 5: a random draw without enrichment, then its searched sectors fetched
+        from .archive import tess_natural
+        return tess_natural.cmd_natural(a.cache, a.config, a.max_gb, a.draw_only, a.preregistration)
     if a.stage == "tess-catalogs":  # Phase 3, P3.2: ExoMiner++ v1.0.0 and the TESS EB catalogue (decision 5)
         from .archive import tess
         return tess.cmd_catalogs(a.cache, a.config)
@@ -200,8 +203,29 @@ def _phase3(a: argparse.Namespace) -> int:
 
 
 def _phase5(a: argparse.Namespace) -> int:
-    """The rehearsal of Phase 5 on open stars (phase5/dev.py); prints counts only, no star."""
-    from .phase5 import dev
+    """Phase 5: the rehearsal on open stars (phase5/dev.py) and the evaluation (phase5/run.py); counts only, no star."""
+    from .phase5 import dev, run, withheld
+
+    if a.action in ("draw", "decide") and a.preregistration is None:
+        print(f"phase5 {a.action} needs --preregistration", file=sys.stderr)
+        return 2
+    if a.action == "draw":
+        print(json.dumps(run.draw_batches(a.cache, a.preregistration)))
+        return 0
+    if a.action == "dossiers":
+        if not a.batch:
+            print("phase5 dossiers needs --batch", file=sys.stderr)
+            return 2
+        return run.dossiers(a.cache, a.batch, a.workers)
+    if a.action == "decide":
+        print(json.dumps(run.open_and_decide(a.cache, a.preregistration, a.workers), indent=1))
+        return 0
+    if a.action == "withheld":
+        from .records import RecordStore
+
+        print(json.dumps(withheld.run(a.cache, run.METHOD_FILE, run.SAMPLE, run.names(RecordStore(a.cache / "records")),
+                                      run.TEMPLATE)))
+        return 0
 
     if a.action == "dev-dossiers":
         if a.batch not in dev.SOURCES:
@@ -333,17 +357,18 @@ def main(argv: list[str] | None = None) -> int:
                        ("tess-smoke", "Phase 3: catalogues, sector scripts and light curves of the TESS smoke systems"),
                        ("tess-inject-fixture", "Phase 3: TOI-free hosts and their light curves for the injection fixture"),
                        ("tess-catalogs", "Phase 3: ExoMiner++ v1.0.0 and the TESS EB catalogue, pinned"),
-                       ("tess-field", "Phase 3: draw a field sample by strata and fetch its capped sectors")):
+                       ("tess-field", "Phase 3: draw a field sample by strata and fetch its capped sectors"),
+                       ("tess-natural", "Phase 5: draw stars without enrichment and fetch their searched sectors")):
         p = stages.add_parser(name, help=text)
         p.add_argument("--cache", type=Path, default=Path("cache-tess" if name.startswith("tess-") else "cache"),
                        help="the persistent cache (default ./cache, ./cache-tess for the tess stages)")
         if name.startswith("tess-"):
             p.add_argument("--config", type=Path, default=Path(f"config/{name}.toml"))
-        if name == "tess-field":
+        if name in ("tess-field", "tess-natural"):
             p.add_argument("--max-gb", type=float, default=None, help="stop admitting files past this many GB")
             p.add_argument("--draw-only", action="store_true", help="draw and record the sample, fetch no light curve")
             p.add_argument("--preregistration", type=Path, default=None,
-                           help="the recorded Phase 3 preregistration (needed for an evaluation field)")
+                           help="the recorded preregistration of Phase 3 or 5 (needed for an evaluation field)")
         if name == "catalogs":
             p.add_argument("--scripts", action="store_true")
         if name == "sample":
@@ -490,9 +515,12 @@ def main(argv: list[str] | None = None) -> int:
     p4.add_argument("--evaluator", default="55129b31bbb6", help="the evaluator digest of the labels joined at the end")
     p4.add_argument("--cache", type=Path, default=Path("cache-tess"))
     p4.set_defaults(run=_phase4)
-    p5 = commands.add_parser("phase5", help="the rehearsal of Phase 5 on open stars: draw, dossiers, report")
-    p5.add_argument("action", choices=("dev-draw", "dev-dossiers", "dev-report"))
-    p5.add_argument("--batch", help="for dev-dossiers: p5dev-1 or p5dev-2")
+    p5 = commands.add_parser("phase5", help="arm B against arm A+ on new TESS stars: rehearsal and evaluation")
+    p5.add_argument("action", choices=("dev-draw", "dev-dossiers", "dev-report", "draw", "dossiers", "decide", "withheld"),
+                    help="dev-*: the rehearsal on open stars; draw the batches; render one's dossiers; open the labels "
+                         "on the frozen rankings and decide; the withheld sectors of the shortlists")
+    p5.add_argument("--preregistration", type=Path, help="the recorded Phase 5 preregistration (draw, decide)")
+    p5.add_argument("--batch", help="for dev-dossiers (p5dev-1, p5dev-2) and dossiers (p5-<n>)")
     p5.add_argument("--workers", type=int)
     p5.add_argument("--cache", type=Path, default=Path("cache-tess"))
     p5.set_defaults(run=_phase5)

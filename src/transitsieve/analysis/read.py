@@ -20,6 +20,7 @@ import numpy as np
 from astropy.io import fits
 
 from ..records import RecordStore
+from ..records.store import Record
 
 PRODUCT = {"dr25": "kplr_llc", "inj1": "kplr_inj1_llc", "inj2": "kplr_inj2_llc", "inj3": "kplr_inj3_llc",
            "tess": "tess_spoc_lc", "inj": "tess_inj_lc"}  # Phase 3: inj is a TESS curve with an injection (P3.4)
@@ -53,10 +54,39 @@ def keep_mask(quality: np.ndarray, time: np.ndarray, flux: np.ndarray, bitmask: 
     return ~flagged & ~missing, flagged, missing
 
 
+class _Manifest:
+    """The light-curve items of one `ManifestItem.jsonl` by `<prefix>/<star>`, as far as this process has read the
+    file. The store only ever appends, so a later call reads what was added since. Without it every star would parse the
+    whole manifest (Phase 5: some 100,000 items)."""
+
+    def __init__(self) -> None:
+        self.offset, self.by_star = 0, {}
+
+    def catch_up(self, path: Path) -> None:
+        if not path.exists():
+            return
+        if path.stat().st_size < self.offset:  # not the file that was read
+            self.__init__()
+        with open(path, "rb") as fh:
+            fh.seek(self.offset)
+            for line in fh:
+                if not line.endswith(b"\n"):
+                    break
+                self.offset += len(line)
+                r = Record.parse(line)
+                self.by_star.setdefault(r.key.rpartition("/")[0], []).append((r.key, r.payload))
+
+
+_MANIFESTS: dict[Path, _Manifest] = {}
+
+
 def files_of(store: RecordStore, kic: int, variant: str) -> list[dict[str, Any]]:
-    prefix = {"dr25": f"lc/{kic}/", "tess": f"tess/lc/{kic}/", "inj": f"tess/inj/{kic}/"}.get(variant, f"{variant}/{kic}/")
-    return sorted((r.payload | {"key": r.key} for r in store.records("ManifestItem")
-                   if r.key.startswith(prefix) and r.payload["product"] == PRODUCT[variant]), key=lambda p: p["key"])
+    prefix = {"dr25": f"lc/{kic}", "tess": f"tess/lc/{kic}", "inj": f"tess/inj/{kic}"}.get(variant, f"{variant}/{kic}")
+    path = (store.root / "ManifestItem.jsonl").resolve()
+    m = _MANIFESTS.setdefault(path, _Manifest())
+    m.catch_up(path)
+    return sorted((p | {"key": k} for k, p in m.by_star.get(prefix, []) if p["product"] == PRODUCT[variant]),
+                  key=lambda p: p["key"])
 
 
 def read_star(cache: Path, files: list[dict[str, Any]], method: dict[str, Any]) -> tuple[Series, dict[str, Any]]:

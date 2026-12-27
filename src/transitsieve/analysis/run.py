@@ -40,6 +40,8 @@ def load_method(path: Path) -> tuple[dict[str, Any], str]:
 
 
 _STELLAR: tuple[Path, dict[int, dict[str, Any]]] | None = None
+_TIC: tuple[tuple, dict[int, dict[str, Any]]] | None = None
+_STORES: dict[Path, RecordStore] = {}  # a worker's stores: a new one would read every record again for each star
 TESS_VARIANTS = ("tess", "inj")  # Phase 3: the SPOC curve and its blind injection (P3.4)
 
 
@@ -58,11 +60,17 @@ def stellar_row(cache: Path, kic: int, variant: str = "dr25") -> dict[str, Any] 
     """Radius and mass of the star: the DR25 stellar table for Kepler, the cached TIC rows for TESS (`kic` is then
     the TIC id)."""
     if variant in TESS_VARIANTS:
-        rows = {}
-        for p in sorted((Path(cache) / "catalogs").glob("tic-*.json")):
-            rows |= {int(r["ID"]): r for r in json.loads(p.read_text())["data"]}
-        row = rows.get(kic)
-        return None if row is None else {"radius": row.get("rad"), "mass": row.get("mass")}
+        global _TIC
+        files = sorted((Path(cache).resolve() / "catalogs").glob("tic-*.json"))
+        seen = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
+        if _TIC is None or _TIC[0] != seen:  # read once a process, again when a chunk was added
+            rows: dict[int, dict[str, Any]] = {}
+            for p in files:
+                rows |= {int(r["ID"]): {"radius": r.get("rad"), "mass": r.get("mass")}
+                         for r in json.loads(p.read_text())["data"]}
+            _TIC = (seen, rows)
+        row = _TIC[1].get(kic)
+        return None if row is None else dict(row)
     from ..archive.catalogs import catalog_path, read_tap_csv
     global _STELLAR
     root = Path(cache).resolve()
@@ -142,7 +150,7 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
                  *, backend: str = "cpu", traces: bool = False) -> dict[str, Any]:
     method, sha = load_method(method_path)
     name = method["name"]
-    store = RecordStore(cache / "records")
+    store = _STORES.setdefault((cache / "records").resolve(), RecordStore(cache / "records"))
     cpu0, wall0 = time.process_time(), time.time()
     control = order = None
     base = "tess" if method.get("mission") == "TESS" else "dr25"  # the curve a control is built from

@@ -1,4 +1,7 @@
+import pytest
+
 from transitsieve.phase3 import withheld as w
+from transitsieve.phase5 import withheld as w5
 
 
 def test_an_event_counts_when_half_its_cadences_are_there():
@@ -22,7 +25,8 @@ def test_the_shortlist_is_the_union_of_both_arms_first_twenty():
     assert len(s) == 30 and s["A0"] == {"A", "B"} and s["A15"] == {"A"} and s["B0"] == {"B"}
 
 
-def test_the_whole_run_on_synthetic_stars(tmp_path, monkeypatch):
+@pytest.mark.parametrize("run, arms", [(w.run, ("A", "B")), (w5.run, ("A", "A+", "B"))])  # Phase 3's and Phase 5's
+def test_the_whole_run_on_synthetic_stars(tmp_path, monkeypatch, run, arms):
     """Opening, fetch, the injection put into the withheld file, the measurement, sealed rows and public counts: an
     injected star with a deep transit comes back on target, a flat one is covered without a dip, and a star whose
     withheld sector is not to be had, holds no predicted event or no good cadence has insufficient coverage."""
@@ -57,7 +61,7 @@ def test_the_whole_run_on_synthetic_stars(tmp_path, monkeypatch):
             "period": 90.0 if tic == 14 else 3.0,  # star 14: its next event is after the sector
             "t0": 1740.0, "duration_hours": inj.duration_days() * 24, "sde": 20.0, "pass": 1, "depth_ppm": 10000.0})
         order.append(f"P{tic}-1")
-    for arm in ("A", "B"):
+    for arm in arms:
         store.put("Ranking", f"{arm}/tess-0/b1/t", {"order": order})
 
     def get(self, key, url, rel, **kw):
@@ -78,12 +82,13 @@ def test_the_whole_run_on_synthetic_stars(tmp_path, monkeypatch):
     monkeypatch.setattr(tess, "fetch_scripts", lambda f, sectors: [])
     monkeypatch.setattr(tess, "plan", lambda scripts, tics: [tess.Item(f"tess/lc/{t}/f", "u", f"lc/{t}/f.fits", t, 16)
                                                              for t in (11, 12, 14, 15)])
-    out = w.run(cache, Path("config/method-tess-0.toml"), "tess/x", ["b1"], "t")
-    assert out["counts"] == {f"{arm}/{v}": n for arm in "AB" for v, n in (
-        ("inj/reproduced on target", 1), ("tess/covered but missing dip", 1), ("tess/insufficient coverage", 3))}
+    out = run(cache, Path("config/method-tess-0.toml"), "tess/x", ["b1"], "t")
+    assert out["counts"] == {f"{arm}/{v}": n for arm in arms for v, n in (
+        # the synthetic centroids have no scatter, so no error bar: Phase 5 does not call that "on target"
+        ("inj/reproduced on target" if run is w.run else "inj/centroid unavailable", 1), ("tess/covered but missing dip", 1), ("tess/insufficient coverage", 3))}
     reasons = [sealed.get("WithheldRow", f"tess/x/tess-0/b1/P{t}-1").payload["reason"] for t in (13, 14, 15)]
     assert reasons == ["withheld sector not available", "no cadence in a predicted event", "no cadence passes the cuts"]
     row = sealed.get("WithheldRow", "tess/x/tess-0/b1/P11-1").payload
     assert row["covered"] >= 7 and 7000 < row["depth_ppm"] < 13000
     assert "11" not in json.dumps(out["counts"]) and sealed.get("WithheldOpening", "tess/x/tess-0") is not None
-    assert w.run(cache, Path("config/method-tess-0.toml"), "tess/x", ["b1"], "t") == out  # a repeat writes the same
+    assert run(cache, Path("config/method-tess-0.toml"), "tess/x", ["b1"], "t") == out  # a repeat writes the same

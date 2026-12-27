@@ -1,0 +1,18 @@
+# Phase 5: the evaluation sample (docs/phase5-plan-simplified-2026-12-26.md), drawn by archive/tess_natural.py only after
+# the Phase 5 preregistration is recorded, which pins this file's SHA-256. One random draw without enrichment from every
+# star with 2-minute light curves in at least three sectors of year 1 or of year 2; the last of its capped sectors is
+# withheld. No star of an earlier TESS sample (reserves included) and none of Kepler's (exclude_kic).
+kind = "tess-natural"
+name = "phase5"
+master_seed = 7183511495998900293  # drawn 2026-12-27 by secrets.randbits(63)
+catalogs = "config/tess-catalogs.toml"
+years = [[1, 13], [14, 26]]
+min_sectors = 3
+max_sectors = 6
+withhold_last = true
+stars = 30000
+injected = 0.07       # of the stars, drawn among those that can host an injection
+exclude = ["tess/smoke", "tess/inject-fixture", "tess/inject-fixture-short", "tess/dev-pilot", "tess/dev-threshold",
+           "tess/short-inj", "tess/eval"]
+exclude_kic = "config/phase5-exclude-kic.txt"  # the KIC numbers of Phase 1's and the pilot's Kepler samples
+exclude_kic_sha256 = "145342d920b07e385e11cc2fbf53f83b932be5595083f0e655af0b2d0a6a44dc"

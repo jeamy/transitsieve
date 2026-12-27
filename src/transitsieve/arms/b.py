@@ -132,6 +132,8 @@ class RunConfig:
                                  f"evaluation batches (<method>-e1 to -e8, -r1), or Phase 5's, not {batch!r}")
             text = text.replace("{batch}", batch)
         doc = tomllib.loads(text)
+        if "serves" in doc and (batch is None or not doc["serves"][0] <= int(batch.rsplit("-", 1)[1]) <= doc["serves"][1]):
+            raise ValueError(f"{path.name} serves the batches {doc['serves'][0]} to {doc['serves'][1]}, not {batch}")
         here = path.parent
         seed_file = here / doc["seed_config"]
         master = tomllib.loads(seed_file.read_text(encoding="utf-8"))["master_seed"]
