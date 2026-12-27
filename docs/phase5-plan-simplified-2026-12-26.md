@@ -18,18 +18,18 @@ Phase 3 showed that B beats a ranking by signal strength alone (arm A). That is 
 |---|---|
 | Search | tess-4 only, unchanged |
 | Stars | One random draw from eligible 2-minute targets, none used before, no enrichment by catalogue |
-| Injections | Blind injected transits on a random 20% of the stars, with Phase 3's recipe |
+| Injections | Blind injected transits on a random 10% of the stars, with Phase 3's recipe (20% before the rehearsal) |
 | Batches | 50 batches of at least 140 and at most 198 signals; all signals of a star in one batch |
 | Arms | A, `A+` and B rank the same signals; the first 20 of each count |
 | Last sector of each star | Withheld from the search, opened after all rankings are frozen |
 
-Draw about 15,500 stars. The open tess-4 threshold stars gave 0.41 signals per field star and 0.91 per injected star,
-so 50 batches need about 13,800; the rest is a margin. The number is fixed at signing, together with the rule that
+Draw about 17,500 stars. The open stars gave about 0.39 tess-4 signals per natural star and 0.97 per injected star,
+so 50 batches need about 15,800; the rest is a margin. The number is fixed at signing, together with the rule that
 unfilled batches are dropped before any ranking.
 
 **Stock** ([count](../results/phase5-stock-2026-12-26.json), `scripts/phase5_stock.py`): 36,679 unused stars have at least
 three sectors within year 1 or year 2 of TESS, so the draw is possible. Only 21 of them host a confirmed planet; a
-random draw of 15,500 holds about 9. The primary test therefore rests almost entirely on injected transits, and nothing
+random draw of 17,500 holds about 10. The primary test therefore rests almost entirely on injected transits, and nothing
 will be concluded about confirmed planets.
 
 ## Primary test
@@ -56,7 +56,7 @@ All four are published. No stars or batches are added afterwards.
 ## Described, not tested
 
 - B against A, to compare with Phase 3.
-- Confirmed planets, listed only: about 9 are expected. The claim is about injected transits and says so.
+- Confirmed planets, listed only: about 10 are expected. The claim is about injected transits and says so.
 - **Signals without a catalogue entry:** for each arm, how many it selects and how many recur in the withheld sector.
   This is no score: an unlisted eclipsing binary recurs as well, so a higher count is not automatically better.
 
@@ -86,7 +86,7 @@ This drops claims about new planets and about Gaia's error rate. It does not wea
 ## Steps
 
 Steps 1 and 2 were finished on 26 December 2026. Step 3's count is done; matches with the Kepler stars are resolved at
-the draw. Next is step 4.
+the draw. Of step 4, the three rankings are rehearsed; the draw of the new stars and the withheld-sector run are not.
 
 **The frozen `A+`** is [config/a-plus-1.toml](../config/a-plus-1.toml), SHA-256
 `c96139e2d0195a2bf978548ec58e32471fd6a0f87f7f34bbd465973e60f11b52`. A signal goes behind the others if its odd and
@@ -102,30 +102,48 @@ aperture's light is the star's, or it is deeper than 2.5%. It was the best of 43
 | `A+` chosen on half of the stars, scored on the other half | 14.5 |
 
 About 30 of 140 signals in a batch are true, and `A+` fills 19 or 20 places in 5% of the batches. So B has room to be
-better, and 20% injected stars can stay. Arm B was not read. The first rehearsal's grid on tess-0, with its 126 and 133
+better. Arm B was not read. The first rehearsal's grid on tess-0, with its 126 and 133
 positives, played no part in the choice and is not used further.
+
+**The rehearsal of the rankings** ([result](../results/phase5-rehearsal-2026-12-26.json), `transitsieve phase5`) ran on two
+open batches of 140 signals with 20% injected stars; the open samples do not fill a third.
+
+| True signals in the first 20 | A | `A+` | B |
+|---|---:|---:|---:|
+| p5dev-1 (37 true) | 14 | 20 | 20, and 20 when repeated |
+| p5dev-2 (28 true) | 12 | 12 | 20 |
+
+- **The measure saturates.** B filled all 20 places each time, so the count could not show how much better it is. With
+  fewer injected stars there is room. Imitated on the same rankings
+  ([estimate](../results/phase5-ceiling-2026-12-26.json), `scripts/phase5_ceiling.py`), B fills every place in 38% of the
+  batches at 15% injected stars and in 5% at 10%; below that the true signals themselves become scarce. The share is
+  therefore 10%. The frozen `A+` was also the best rule at that share.
+- **These two batches do not show that B is better.** They are open, few, and `A+` was chosen on their stars.
+- **Repeatability:** two runs of B on p5dev-1 share 16 of their first 20 signals.
+- **Cost:** 1.67 USD a batch as planned, 3.80 USD in all; FORUM reported claude-opus-5-5 for all 24 calls. That is a
+  name, not a fixed version, so the drift checks stay.
+- **Rooms:** a FORUM room holds 30 tasks and a batch needs one, so the run needs two rooms, set up before it starts.
 
 | Step | Work | Done when |
 |---|---|---|
 | 1 | Repair `A+`: old `PoolScore` format back, diagnostics in their own record, stop if they are missing, a command and tests. In the withheld test, a dip without a measurable centroid becomes `centroid unavailable`. | The test suite passes and old digests are unchanged |
 | 2 | Choose `A+` on the open tess-4 signals. Archive the comparison. | The rule is frozen by digest |
-| 3 | Build the exclusion list and count eligible stars and sectors. | At least 15,500 are available, or the size is revised |
+| 3 | Build the exclusion list and count eligible stars and sectors. | At least 17,500 are available, or the size is revised |
 | 4 | Rehearse the whole chain on about three open batches in the planned mix. | The chain runs; yield, spread and cost are known |
 | 5 | Set the final size, write the preregistration, review it in FORUM, sign. | ASSENT and signature |
 | 6 | Draw, search, rank, freeze, evaluate once. | The result is recorded |
 | 7 | Publish the result, whatever it is, with deviations. | Paper and website |
 
 Step 4 may raise the number of batches before signing, never after. If more than 60 were needed to detect a gain of 1,
-the plan goes back to the owner. Three batches measure the spread only roughly; they also show whether the first 20
-places are nearly full of true signals in every arm, which would hide a difference. In that case the share of
-injections is lowered.
+the plan goes back to the owner. Two batches do not measure the spread; the number of batches rests on the
+assumed spreads above.
 
 ## Effort
 
 | Item | Estimate | Basis |
 |---|---:|---|
-| Download | about 105 GB | 6.8 MB per star in Phase 3 |
-| Search | about 30 hours | Phase 3's rate, one GPU worker |
+| Download | about 119 GB | 6.8 MB per star in Phase 3 |
+| Search | about 34 hours | Phase 3's rate, one GPU worker |
 | Arm B, 50 batches | about 84 USD | 1.67 USD per batch |
 | Rehearsal, drift checks, retries | about 15 USD | same price |
 | Review | about 10 to 20 USD | 8.95 USD in Phase 4 |

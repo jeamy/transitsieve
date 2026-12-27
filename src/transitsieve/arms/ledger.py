@@ -149,6 +149,8 @@ class Ledger:
             usd = self.price.cost_of(reply.usage or {}, reply.tokens_in, reply.tokens_out)
             entry = {"tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out, "request_id": reply.request_id,
                      "stop": reply.stop, "usage": reply.usage, "forum_usd": reply.forum_usd}
+            if reply.model:
+                entry["model_answered"] = reply.model
         else:  # sent, no reply: perhaps billed, booked at the worst case
             usd, entry = worst, {"tokens_in": None, "tokens_out": None, "request_id": "", "stop": "", "usage": {},
                                  "forum_usd": None}

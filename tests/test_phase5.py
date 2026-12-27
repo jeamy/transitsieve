@@ -121,3 +121,34 @@ def test_the_frozen_rule_is_the_one_that_was_chosen():
     assert (rule["order"], rule["limits"]) == (chosen["order"], chosen["limits"])
     plan = (root / "docs/phase5-plan-simplified-2026-12-26.md").read_text()
     assert sha == hashlib.sha256((root / "config/a-plus-1.toml").read_bytes()).hexdigest() and sha in plan
+
+
+def test_the_cap_counts_every_phase5_run_and_refuses_a_subscription(tmp_path):
+    from transitsieve.phase5 import budget
+
+    store = RecordStore(tmp_path)
+    for i, (run, batch, usd) in enumerate((("p5-1", "p5-1", 60.0), ("p5dev-1-again", "p5dev-1", 47.0),
+                                           ("t3dev-1", "t3dev-1", 500.0))):
+        store.put("ArmBPlan", f"B/{run}", {"run": run, "batch": batch})
+        store.put("ArmBCall", f"B/{run}/c{i}", {"run": f"B/{run}", "usd": usd})
+    assert budget.admit(store, batch="p5-2", run="B/p5-2", reserve_usd=3.0, subscription=False)["spent_usd"] == 107.0
+    with pytest.raises(budget.BudgetStop, match="cap of Phase 5"):
+        budget.admit(store, batch="p5-3", run="B/p5-3", reserve_usd=3.1, subscription=False)
+    with pytest.raises(budget.BudgetStop, match="API key"):
+        budget.admit(store, batch="p5-3", run="B/p5-3", reserve_usd=0.0, subscription=True)
+    assert budget.is_phase5("p5dev-2") and not budget.is_phase5("p5-0") and not budget.is_phase5("tess-4-e1")
+
+
+def test_a_rehearsal_batch_holds_whole_stars_once_and_enough_signals():
+    import numpy as np
+
+    from transitsieve.phase5 import dev
+
+    pools = {"inj": list(range(300)), "field": list(range(1000, 1600)), "eb": list(range(2000, 2050)),
+             "toi": list(range(3000, 3050))}
+    signals = {t: t % 2 for p in pools.values() for t in p}
+    stars = dev.draw_batch(np.random.default_rng(1), pools, signals)
+    assert stars == dev.draw_batch(np.random.default_rng(1), pools, signals) and len(set(stars)) == len(stars)
+    assert sum(signals[t] for t in stars) == 140 and any(signals[t] == 0 for t in stars)
+    with pytest.raises(ValueError, match="run out"):
+        dev.draw_batch(np.random.default_rng(1), pools | {"field": [1000]}, signals)

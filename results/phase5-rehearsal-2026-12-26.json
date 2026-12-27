@@ -1,0 +1,52 @@
+{
+ "p5dev-1": {
+  "signals": 140,
+  "true": 37,
+  "top20_true": {
+   "A": 14,
+   "A+": 20,
+   "B": 20,
+   "B again": 20
+  },
+  "top20": {
+   "A": {
+    "injected, strict": 14,
+    "unmatched, injected curve": 2,
+    "unmatched, natural curve": 4
+   },
+   "A+": {
+    "injected, strict": 20
+   },
+   "B": {
+    "injected, strict": 20
+   },
+   "B again": {
+    "injected, strict": 20
+   }
+  },
+  "b_top20_shared_by_both_runs": 16
+ },
+ "p5dev-2": {
+  "signals": 140,
+  "true": 28,
+  "top20_true": {
+   "A": 12,
+   "A+": 12,
+   "B": 20
+  },
+  "top20": {
+   "A": {
+    "injected, strict": 12,
+    "unmatched, natural curve": 8
+   },
+   "A+": {
+    "injected, strict": 12,
+    "unmatched, injected curve": 1,
+    "unmatched, natural curve": 7
+   },
+   "B": {
+    "injected, strict": 20
+   }
+  }
+ }
+}

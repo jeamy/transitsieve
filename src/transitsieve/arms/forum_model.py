@@ -151,7 +151,7 @@ class ForumModel:
                     raise ProviderError("no text in the answer", sent=True)
                 cost = u.get("costUsd")
                 return Reply(r["text"], tin, int(u.get("output", 0)), call_id, "", u,
-                             float(cost) if isinstance(cost, (int, float)) else None)
+                             float(cost) if isinstance(cost, (int, float)) else None, str(r.get("model") or ""))
             if state == "lost":
                 raise ProviderError("no model process took the call in time", sent=True)
             if self.clock() >= until:

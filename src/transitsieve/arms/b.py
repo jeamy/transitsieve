@@ -47,6 +47,7 @@ from typing import Any, Protocol
 
 from ..phase2 import budget as phase2
 from ..phase3 import budget as phase3
+from ..phase5 import budget as phase5
 from ..records import RecordStore
 from ..records.seeds import stream, stream_entropy
 from ..records.store import digest
@@ -126,9 +127,9 @@ class RunConfig:
         if ("{batch}" in text) != (batch is not None):
             raise ValueError(f"{path.name}: a run file with {{batch}} needs --batch, and only such a file takes it")
         if batch is not None:
-            if not phase2.is_phase2(batch) and not phase3.method_of(batch):  # only batches a cap's check holds for
+            if not (phase2.is_phase2(batch) or phase3.method_of(batch) or phase5.is_phase5(batch)):  # only batches a cap's check holds for
                 raise ValueError(f"{path.name} serves the Phase 2 batches only (p2-1 to p2-8, p2-r1), or Phase 3's "
-                                 f"evaluation batches (<method>-e1 to -e8, -r1), not {batch!r}")
+                                 f"evaluation batches (<method>-e1 to -e8, -r1), or Phase 5's, not {batch!r}")
             text = text.replace("{batch}", batch)
         doc = tomllib.loads(text)
         here = path.parent
@@ -410,6 +411,10 @@ class ArmB:
         if phase3.method_of(cfg.dossier_batch) and self.store.get(TYPE, cfg.ranking_key) is None:
             # Phase 3's evaluation batches: the API key and the cap over the method's batches (phase3/budget.py)
             phase3.admit(self.store, batch=cfg.dossier_batch, run=f"B/{cfg.run}",
+                         reserve_usd=max(0.0, cfg.cap_usd - self.ledger.spent),
+                         subscription=bool(self.access["subscription"]))
+        if phase5.is_phase5(cfg.dossier_batch) and self.store.get(TYPE, cfg.ranking_key) is None:
+            phase5.admit(self.store, batch=cfg.dossier_batch, run=f"B/{cfg.run}",
                          reserve_usd=max(0.0, cfg.cap_usd - self.ledger.spent),
                          subscription=bool(self.access["subscription"]))
         plan = self.plan()

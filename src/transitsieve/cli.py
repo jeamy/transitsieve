@@ -199,6 +199,19 @@ def _phase3(a: argparse.Namespace) -> int:
     return 0
 
 
+def _phase5(a: argparse.Namespace) -> int:
+    """The rehearsal of Phase 5 on open stars (phase5/dev.py); prints counts only, no star."""
+    from .phase5 import dev
+
+    if a.action == "dev-dossiers":
+        if a.batch not in dev.SOURCES:
+            print(f"phase5 dev-dossiers needs --batch, one of {', '.join(dev.SOURCES)}", file=sys.stderr)
+            return 2
+        return dev.dossiers(a.cache, a.batch, a.workers)
+    print(json.dumps(dev.draw(a.cache) if a.action == "dev-draw" else dev.report(a.cache), indent=1))
+    return 0
+
+
 def _phase4(a: argparse.Namespace) -> int:
     """P4.4: the sealed shortlist against Gaia DR4 (phase4/run.py); prints counts only, no star."""
     from .phase4 import run as p4
@@ -477,6 +490,12 @@ def main(argv: list[str] | None = None) -> int:
     p4.add_argument("--evaluator", default="55129b31bbb6", help="the evaluator digest of the labels joined at the end")
     p4.add_argument("--cache", type=Path, default=Path("cache-tess"))
     p4.set_defaults(run=_phase4)
+    p5 = commands.add_parser("phase5", help="the rehearsal of Phase 5 on open stars: draw, dossiers, report")
+    p5.add_argument("action", choices=("dev-draw", "dev-dossiers", "dev-report"))
+    p5.add_argument("--batch", help="for dev-dossiers: p5dev-1 or p5dev-2")
+    p5.add_argument("--workers", type=int)
+    p5.add_argument("--cache", type=Path, default=Path("cache-tess"))
+    p5.set_defaults(run=_phase5)
     sp = commands.add_parser("spaces", help="the learning and the evaluator Space: import, verify, recover (T11)")
     sp.add_argument("action", choices=("provision", "import", "verify", "recover"),
                     help="raise a new store's limits (server stopped); import the JSON Lines records (repeatable); "

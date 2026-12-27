@@ -32,6 +32,7 @@ class Reply:
     stop: str = ""
     usage: dict[str, Any] = field(default_factory=dict)
     forum_usd: float | None = None  # FORUM's cost of the call, as pi-ai's catalog prices it
+    model: str = ""  # the model FORUM says answered (Phase 5 records it)
 
 
 class ProviderError(Exception):
