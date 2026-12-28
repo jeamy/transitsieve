@@ -46,3 +46,13 @@ Opus 5.5 unchanged. Run `rmy7tek6t322de5cc` completed with 952,431 tokens, 4.290
 - Recomputed the evaluator digest (`72d614a9e00f`); the draft now pins this digest. Earlier phase records are untouched.
 - The draft clarifies N1–N4 without changing the research design: unplanned drift allowance, answered calls versus estimates,
   public operational tasks versus pseudonymous dossiers, and the development-only saturation figure.
+
+## F2, at `e5c66d171862`
+
+Task `bmy7tu1xtdf76b8f6`, run `rmy7tuphq223aa64f`, same three models as the completed F1. The table accepted in round 1.
+206,255 tokens, 0.821394 USD; total review spend 9.682830 USD of the 20 USD allowance.
+Verdict: **ASSENT** at `e5c66d171862c0b7bbd3e495dba322751d2c6d9c`; E1 closed (`f2/result.md`, `f2/discussion.json`).
+
+Tests on the assented build: `uv run pytest -q`: 347 passed, 7 skipped (427.78 s);
+`TRANSITSIEVE_TEST_CUDA=1 uv run pytest -q tests/test_cuda.py`: 5 passed (47.25 s).
+No Phase 5 assent or preregistration ledger record has been written; the signature and star draw are still pending.
