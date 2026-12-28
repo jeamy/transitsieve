@@ -26,11 +26,11 @@ Phase 3 showed that B beats a ranking by signal strength alone (arm A). That is 
 **30,000 stars** are drawn. This was corrected on 27 December: the earlier 17,500 used the rates of the development stars,
 which are searched on all their sectors. With one sector withheld, as in Phase 3's evaluation field, a field star gives
 only 0.215 tess-4 signals instead of about 0.39, and an injected star 0.72. So 50 batches need about 26,300 stars; 30,000
-should give 57. If fewer than 50 fill, as many as fill are used, but at least 40. Phase 3 lost batches to the same error.
+should give about 56. If fewer than 50 fill, as many as fill are used, but at least 40. Phase 3 lost batches to the same error.
 
 **Stock** ([count](../results/phase5-stock-2026-12-26.json), `scripts/phase5_stock.py`): 36,679 unused stars have at least
 three sectors within year 1 or year 2 of TESS, so the draw is possible. Only 21 of them host a confirmed planet; a
-random draw of 30,000 holds about 18. The primary test therefore rests almost entirely on injected transits, and nothing
+random draw of 30,000 holds about 16. The primary test therefore rests almost entirely on injected transits, and nothing
 will be concluded about confirmed planets.
 
 ## Primary test
@@ -57,7 +57,7 @@ All four are published. No stars or batches are added afterwards.
 ## Described, not tested
 
 - B against A, to compare with Phase 3.
-- Confirmed planets, listed only: about 18 host stars are expected. The claim is about injected transits and says so.
+- Confirmed planets, listed only: about 16 host stars are expected. The claim is about injected transits and says so.
 - **Signals without a catalogue entry:** for each arm, how many it selects and how many recur in the withheld sector.
   This is no score: an unlisted eclipsing binary recurs as well, so a higher count is not automatically better.
 

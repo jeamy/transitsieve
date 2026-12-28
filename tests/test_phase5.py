@@ -131,11 +131,16 @@ def test_the_cap_counts_every_phase5_run_and_refuses_a_subscription(tmp_path):
                                            ("t3dev-1", "t3dev-1", 500.0))):
         store.put("ArmBPlan", f"B/{run}", {"run": run, "batch": batch})
         store.put("ArmBCall", f"B/{run}/c{i}", {"run": f"B/{run}", "usd": usd})
+    for i in (1, 2, 3):  # the drift checks are done: nothing is held back for them
+        store.put("ArmBPlan", f"B/p5-drift-{i}", {"run": f"p5-drift-{i}", "batch": "p5dev-2"})
     assert budget.admit(store, batch="p5-2", run="B/p5-2", reserve_usd=3.0, subscription=False)["spent_usd"] == 107.0
     with pytest.raises(budget.BudgetStop, match="cap of Phase 5"):
         budget.admit(store, batch="p5-3", run="B/p5-3", reserve_usd=3.1, subscription=False)
     with pytest.raises(budget.BudgetStop, match="API key"):
         budget.admit(store, batch="p5-3", run="B/p5-3", reserve_usd=0.0, subscription=True)
+    fresh = RecordStore(tmp_path / "fresh")
+    assert budget.admit(fresh, batch="p5-1", run="B/p5-1", reserve_usd=4.0, subscription=False)["reserve_usd"] == 16.0
+    assert budget.admit(fresh, batch="p5dev-2", run="B/p5-drift-1", reserve_usd=4.0, subscription=False)["reserve_usd"] == 4.0
     assert budget.is_phase5("p5dev-2") and not budget.is_phase5("p5-0") and not budget.is_phase5("tess-4-e1")
 
 

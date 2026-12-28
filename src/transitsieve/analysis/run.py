@@ -42,6 +42,7 @@ def load_method(path: Path) -> tuple[dict[str, Any], str]:
 _STELLAR: tuple[Path, dict[int, dict[str, Any]]] | None = None
 _TIC: tuple[tuple, dict[int, dict[str, Any]]] | None = None
 _STORES: dict[Path, RecordStore] = {}  # a worker's stores: a new one would read every record again for each star
+_SEARCHED: dict[tuple[Path, str], dict[int, set[int]]] = {}
 TESS_VARIANTS = ("tess", "inj")  # Phase 3: the SPOC curve and its blind injection (P3.4)
 
 
@@ -146,6 +147,16 @@ def _round(x: Any) -> Any:
     return x
 
 
+def searched_sectors(store: RecordStore, sample_key: str) -> dict[int, set[int]]:
+    """Star -> the sectors it may be searched on, for a sample that withholds sectors; empty for any other. A `Sample` is
+    written once, so it is read once a process."""
+    at = (store.root.resolve(), sample_key)
+    if at not in _SEARCHED:
+        rec = store.get("Sample", sample_key)
+        _SEARCHED[at] = {int(s["tic"]): set(s["sectors"]) for s in (rec.payload["stars"] if rec else []) if "withheld" in s}
+    return _SEARCHED[at]
+
+
 def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_key: str = "sample-40",
                  *, backend: str = "cpu", traces: bool = False) -> dict[str, Any]:
     method, sha = load_method(method_path)
@@ -173,6 +184,9 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
                 raise ValueError(f"the injected files of {kic} are not those of {sample_key}'s injection")
     if not files:
         raise ValueError(f"no {variant} files of {kic} in the manifest")
+    allowed = searched_sectors(store, sample_key).get(kic) if method.get("mission") == "TESS" else None
+    if allowed is not None and sorted(f["facts"]["sector"] for f in files) != sorted(allowed):
+        raise ValueError(f"the {variant} files of {kic} are not exactly its searched sectors")
     s, cuts = read_star(cache, files, method)
     star = stellar_row(cache, kic, base if control else variant)
     trace_root = trace_id = None

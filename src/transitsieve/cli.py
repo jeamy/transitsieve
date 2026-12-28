@@ -114,6 +114,11 @@ def _dossiers(a: argparse.Namespace) -> int:
 
 
 def _evaluate(a: argparse.Namespace) -> int:
+    from .phase5.run import SAMPLE as PHASE5
+
+    if a.sample == PHASE5:  # its labels open only on frozen rankings (phase5/run.py open_and_decide)
+        print(f"{PHASE5} is evaluated by `phase5 decide` alone", file=sys.stderr)
+        return 2
     from .analysis.run import load_method
     from .evaluate import run
 

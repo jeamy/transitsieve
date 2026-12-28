@@ -1,0 +1,90 @@
+{
+ "sims": 4000,
+ "seed": 20261227,
+ "cells": [
+  {
+   "spread": 2.0,
+   "gain": 0.0,
+   "batches": 50,
+   "significant": 0.036,
+   "worthwhile": 0.0
+  },
+  {
+   "spread": 2.0,
+   "gain": 0.0,
+   "batches": 40,
+   "significant": 0.039,
+   "worthwhile": 0.001
+  },
+  {
+   "spread": 2.0,
+   "gain": 1.0,
+   "batches": 50,
+   "significant": 0.962,
+   "worthwhile": 0.519
+  },
+  {
+   "spread": 2.0,
+   "gain": 1.0,
+   "batches": 40,
+   "significant": 0.906,
+   "worthwhile": 0.509
+  },
+  {
+   "spread": 2.5,
+   "gain": 0.0,
+   "batches": 50,
+   "significant": 0.047,
+   "worthwhile": 0.004
+  },
+  {
+   "spread": 2.5,
+   "gain": 0.0,
+   "batches": 40,
+   "significant": 0.047,
+   "worthwhile": 0.005
+  },
+  {
+   "spread": 2.5,
+   "gain": 1.0,
+   "batches": 50,
+   "significant": 0.852,
+   "worthwhile": 0.506
+  },
+  {
+   "spread": 2.5,
+   "gain": 1.0,
+   "batches": 40,
+   "significant": 0.782,
+   "worthwhile": 0.521
+  },
+  {
+   "spread": 3.0,
+   "gain": 0.0,
+   "batches": 50,
+   "significant": 0.044,
+   "worthwhile": 0.01
+  },
+  {
+   "spread": 3.0,
+   "gain": 0.0,
+   "batches": 40,
+   "significant": 0.042,
+   "worthwhile": 0.018
+  },
+  {
+   "spread": 3.0,
+   "gain": 1.0,
+   "batches": 50,
+   "significant": 0.736,
+   "worthwhile": 0.499
+  },
+  {
+   "spread": 3.0,
+   "gain": 1.0,
+   "batches": 40,
+   "significant": 0.633,
+   "worthwhile": 0.5
+  }
+ ]
+}

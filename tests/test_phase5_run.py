@@ -147,3 +147,118 @@ def test_a_growing_manifest_is_read_on(tmp_path):
     put("tess/lc/1/a", "tess_spoc_lc"); put("tess/inj/1/a", "tess_inj_lc")
     assert [f["key"] for f in files_of(s, 1, "tess")] == ["tess/lc/1/a", "tess/lc/1/b"]
     assert [f["key"] for f in files_of(s, 1, "inj")] == ["tess/inj/1/a"]
+
+
+def test_the_selection_on_a_small_sky(tmp_path, monkeypatch):
+    """Exclusions with reserves, Kepler stars, unclassifiable stars, hosts, the capped and withheld sectors, and that the
+    operator's line says nothing about the drawn stars."""
+    from transitsieve.archive import tess
+
+    monkeypatch.chdir(ROOT)
+    (tmp_path / "catalogs").mkdir()
+    (tmp_path / "catalogs" / "toi.csv").write_text("tid,tfopwg_disp\n101,CP\n102,FP\n")
+    seen = {n: set(range(100, 400)) if n in (13, 2, 5, 7, 1, 9, 4) else set() for n in range(1, 27)}
+    for n in (14, 20, 26):
+        seen[n] = set(range(400, 600))
+    monkeypatch.setattr(tess, "script_tics", lambda n: seen[n])
+    monkeypatch.setattr(tess, "known_hosts", lambda c: {101, 102})
+    monkeypatch.setattr(tess, "excluded_hosts", lambda c, p: {101, 102, 103, 104})
+    monkeypatch.setattr(tess, "vizier_rows", lambda p: [{"TIC": "103"}])
+    store = RecordStore(tmp_path / "r")
+    store.put("Sample", "tess/old", {"stars": [{"tic": t} for t in range(110, 120)]})  # its reserve is listed as well
+    (tmp_path / "kic").write_text("7\n")
+    row = {"ra": 10.0, "dec": 10.0, "KIC": None, "Teff": 5000, "logg": 4.5, "rad": 1.0, "mass": 1.0}
+    rows = {t: dict(row) for t in range(100, 600)}
+    rows[120]["KIC"], rows[121]["KIC"] = "7", "8"
+    rows[122] |= {"ra": 290.0, "dec": 45.0}
+    del rows[123]
+    rows[124]["rad"] = None
+    cfg = {"master_seed": 1, "name": "x", "stars": 487, "injected": 0.5, "years": [[1, 13], [14, 26]], "min_sectors": 3,
+           "max_sectors": 6, "catalogs": "config/tess-catalogs.toml", "exclude": ["tess/old"],
+           "exclude_kic": str(tmp_path / "kic"), "exclude_kic_sha256": hashlib.sha256(b"7\n").hexdigest()}
+    drawn, said = tn.select(tmp_path, cfg, store, {n: n for n in range(1, 27)}, lambda ids: rows)  # the whole pool
+    got = {s.tic: s for s in drawn}
+    assert set(got) == set(range(100, 600)) - set(range(110, 120)) - {120, 122, 123}
+    assert got[121].sectors == (1, 2, 4, 5, 7, 9) and got[500].sectors == (14, 20, 26)
+    assert [got[t].stratum for t in (101, 102, 103, 104)] == ["confirmed", "toi", "eb", "candidate"]
+    assert got[124].stratum == "field"
+    assert said["left_out_kepler"] == {"unknown": 2, "used": 1} and "drawn" not in said and "inj" not in str(said)
+    store.put("Sample", "tess/forgotten", {"stars": []})
+    with pytest.raises(SystemExit, match="neither excluded"):
+        tn.select(tmp_path, cfg, store, {n: n for n in range(1, 27)}, lambda ids: rows)
+
+
+def test_a_star_is_searched_on_exactly_its_searched_sectors(tmp_path, monkeypatch):
+    from transitsieve.analysis import run as analysis
+
+    s = RecordStore(tmp_path / "records")
+    s.put("Sample", "tess/y", {"stars": [{"tic": 5, "sectors": [1, 2], "withheld": [3], "tasks": ["tess"]}]})
+    put = lambda n: s.put("ManifestItem", f"tess/lc/5/{n}", {"product": "tess_spoc_lc", "facts": {"sector": n}, "sha256": "x"})
+    monkeypatch.setattr(analysis, "read_star", lambda *a: (_ for _ in ()).throw(RuntimeError("read")))
+    go = lambda: analysis.analyse_star(tmp_path, ROOT / "config/method-tess-4.toml", 5, "tess", "tess/y")
+    put(1)
+    with pytest.raises(ValueError, match="not exactly its searched sectors"):  # one missing
+        go()
+    put(2)
+    with pytest.raises(RuntimeError, match="read"):
+        go()
+    put(3)
+    with pytest.raises(ValueError, match="not exactly its searched sectors"):  # the withheld one beside them
+        go()
+
+
+def test_one_process_sees_what_another_store_wrote(tmp_path):
+    """The per-process stores of the analysis: a conflicting record is refused also when it was appended elsewhere."""
+    from transitsieve.records import DigestConflict
+
+    a, b = RecordStore(tmp_path), RecordStore(tmp_path)
+    a.put("Signal", "k0", {"v": 0})
+    b.put("Signal", "k1", {"v": 1})
+    assert a.get("Signal", "k1").payload == {"v": 1} and a.put("Signal", "k1", {"v": 1}) == "exists"
+    with pytest.raises(DigestConflict):
+        a.put("Signal", "k1", {"v": 2})
+    assert sum(r.key == "k1" for r in a.records("Signal")) == 1  # so a key never stands twice in the manifest
+
+
+def test_the_general_evaluator_refuses_the_phase5_sample(monkeypatch, capsys, tmp_path):
+    from transitsieve import cli
+    from transitsieve.records import sealed
+
+    monkeypatch.setattr(sealed.SealedLedger, "__init__", lambda *a, **k: pytest.fail("the sealed ledger was opened"))
+    for extra in ([], ["--open", "--split", "sealed"]):
+        assert cli.main(["evaluate", "--cache", str(tmp_path), "--method", str(ROOT / "config/method-tess-4.toml"),
+                         "--sample", "tess/phase5", *extra]) == 2
+    assert "phase5 decide" in capsys.readouterr().err
+
+
+def test_another_model_ends_the_comparison(tmp_path, monkeypatch):
+    monkeypatch.chdir(ROOT)
+    s = RecordStore(tmp_path)
+    _rank(s, "p5-1", run.ARMS, rule=hashlib.sha256((ROOT / "config/a-plus-1.toml").read_bytes()).hexdigest())
+    s.put("ArmBCall", "B/p5-1/a", {"run": "B/p5-1", "estimated": False, "model_answered": run.MODEL})
+    s.put("ArmBCall", "B/p5-1/b", {"run": "B/p5-1", "estimated": True})  # no answer came
+    s.put("ArmBCall", "B/p5dev-1/a", {"run": "B/p5dev-1", "estimated": False, "model_answered": "x"})
+    run.frozen_rankings(s, ["p5-1"])
+    s.put("ArmBCall", "B/p5-1/c", {"run": "B/p5-1", "estimated": False, "model_answered": "anthropic/other"})
+    with pytest.raises(PermissionError, match="no primary result"):
+        run.frozen_rankings(s, ["p5-1"])
+
+
+def test_the_withheld_run_wants_a_withheld_sector_of_every_star(tmp_path):
+    from transitsieve.phase5 import withheld
+
+    s = RecordStore(tmp_path / "records")
+    s.put("Sample", "tess/a", {"rules": {"sectors": [1, 13]}, "stars": [{"tic": 1, "withheld": [3]}, {"tic": 2, "withheld": [20]}]})
+    s.put("Sample", "tess/b", {"rules": {"sectors": [1, 26]}, "stars": [{"tic": 1, "withheld": [3]}, {"tic": 2}]})
+    for k in ("tess/a", "tess/b"):
+        with pytest.raises(PermissionError, match="nothing opens"):
+            withheld.run(tmp_path, Path("m"), k, ["p5-1"], "t")
+
+
+def test_the_first_and_last_batch_of_the_run_files(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    for f, good, bad in (("config/arm-b-p5-01-25.toml", (1, 25), (26, 50)), ("config/arm-b-p5-26-50.toml", (26, 43, 50), (25, 51))):
+        assert [RunConfig.load(Path(f), f"p5-{n}").cap_usd for n in good] == [4.0] * len(good)
+        for n in bad:
+            with pytest.raises(ValueError, match="serves the batches"):
+                RunConfig.load(Path(f), f"p5-{n}")

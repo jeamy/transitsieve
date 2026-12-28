@@ -59,8 +59,8 @@ def load(cache: Path) -> tuple[dict[int, str], dict[int, list[dict]]]:
         if k[0] == "tess" and k[1] == METHOD and OPEN.get(f"tess/{k[2]}") == k[3]:
             p = r.payload
             if p.get("match") == "strict" and p.get("kind") == "injected" and p.get("variant") == "inj":
-                true.add((int(p["tic"]), int(p["signal"])))
-    if not all(any(member[t] == s for t, _ in true) for s in OPEN):
+                true.add((int(p["tic"]), "inj", int(p["signal"])))
+    if not all(any(member[t] == s for t, *_ in true) for s in OPEN):
         raise SystemExit("an open sample has no evaluation rows")
     signals: dict[int, list[dict]] = {t: [] for t in stratum}
     for r in store.records("Signal"):
@@ -69,7 +69,7 @@ def load(cache: Path) -> tuple[dict[int, str], dict[int, list[dict]]]:
             t, n = int(k[2]), int(k[4])
             pid = hashlib.sha256(f"{t}/{n}".encode()).hexdigest()[:12]
             signals[t].append({"score": {"pid": pid, "sde": r.payload["sde"], "snr": r.payload.get("snr")},
-                               "diag": diagnostics_of(pid, r.payload), "true": (t, n) in true})
+                               "diag": diagnostics_of(pid, r.payload), "true": (t, k[3], n) in true})
     return stratum, signals
 
 

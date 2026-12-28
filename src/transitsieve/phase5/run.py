@@ -34,6 +34,7 @@ STREAM = "phase5/batches"
 MIN_SIGNALS, MAX_SIGNALS = 140, 198
 MIN_BATCHES, MAX_BATCHES = 40, 50
 ARMS = ("A", "A+", "B")
+MODEL = "anthropic/claude-opus-5-5"
 PREREGISTRATION, ASSENT = "phase5", "phase5/tess-4"
 
 
@@ -136,6 +137,11 @@ def frozen_rankings(store: RecordStore, batches: list[str]) -> tuple[dict[str, d
             orders[b][arm] = list(p["order"])
         if any(sorted(o) != sorted(pool[b]) for o in orders[b].values()):
             raise ValueError(f"{b}: an arm did not rank exactly the batch's signals")
+    runs = {f"B/{b}" for b in batches}
+    other = {str(r.payload.get("model_answered")) for r in store.records("ArmBCall")
+             if r.payload["run"] in runs and not r.payload["estimated"]} - {MODEL}
+    if other:
+        raise PermissionError(f"arm B was answered by {sorted(other)}, not by {MODEL} alone: no primary result")
     digests = {f"{arm}/{b}": hashlib.sha256(json.dumps(o).encode()).hexdigest()
                for b, arms in orders.items() for arm, o in arms.items()}
     return orders, digests

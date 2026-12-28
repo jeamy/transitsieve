@@ -3,7 +3,8 @@
 
 - **Pool.** Every star with light curves in at least `min_sectors` sectors of one of the `years` (the first year that
   has enough), its sectors capped at the first `max_sectors`. Left out: every star of an earlier TESS sample, and every
-  star whose TIC row names a KIC number of an earlier Kepler sample.
+  star whose TIC row names a KIC number of an earlier Kepler sample; also, as unclassifiable, a star without a TIC row
+  and one inside the Kepler field (`KEPLER_FIELD`) whose TIC row has no KIC number.
 - **Draw.** `stars` of the pool, uniformly. Then `injected` of that number among the drawn stars that can host an injection
   (`tess_field.host_ok`, no TOI, planet, catalogued binary or ExoMiner++ candidate): so the injected stars are a random
   part of the hosts, not of all stars, which differ in having a TIC radius, mass, T_eff and log g.
@@ -28,6 +29,7 @@ from ..records.seeds import stream
 from .tess_field import TIC_CHUNK, Star, capped_sectors, host_ok, sample_record
 
 PREREGISTRATION = "phase5"
+KEPLER_FIELD = {"ra": (279.0, 303.0), "dec": (35.5, 53.0)}  # a box around the field of view, degrees
 
 
 def pool_of(by_year: list[dict[int, set[int]]], min_n: int, max_n: int, exclude: set[int]) -> dict[int, tuple[int, ...]]:
@@ -38,6 +40,17 @@ def pool_of(by_year: list[dict[int, set[int]]], min_n: int, max_n: int, exclude:
             if t not in exclude:
                 out.setdefault(t, s)
     return out
+
+
+def kepler_status(row: dict[str, Any] | None, kics: set[int]) -> str:
+    """"used" (an earlier Kepler sample's star), "unknown" (no TIC row, or in the Kepler field without a KIC number) or
+    "clear". Pure."""
+    if row is None:
+        return "unknown"
+    if row.get("KIC") not in (None, ""):
+        return "used" if int(row["KIC"]) in kics else "clear"
+    inside = all(lo <= float(row[k]) <= hi for k, (lo, hi) in KEPLER_FIELD.items())
+    return "unknown" if inside else "clear"
 
 
 def label(t: int, confirmed: set[int], known: set[int], eb: set[int], excluded: set[int]) -> str:
@@ -86,7 +99,8 @@ def excluded_kic(cfg: dict[str, Any]) -> set[int]:
 
 
 def select(cache: Path, cfg: dict[str, Any], store: Any, scripts: dict[int, Path], tic_rows_of) -> tuple[list[Star], dict]:
-    """The draw from the pinned files; `tic_rows_of(ids)` returns the stars' TIC rows. Also counts for the operator."""
+    """The draw from the pinned files; `tic_rows_of(ids)` returns the stars' TIC rows. Beside it what is said of it: the
+    pool and the exclusions, never the composition of the drawn stars, which stays sealed until the rankings are frozen."""
     from . import tess
 
     exclude: set[int] = set()
@@ -108,8 +122,8 @@ def select(cache: Path, cfg: dict[str, Any], store: Any, scripts: dict[int, Path
     sectors = pool_of(by_year, int(cfg["min_sectors"]), int(cfg["max_sectors"]), exclude)
     rows = tic_rows_of(sorted(sectors))
     kics = excluded_kic(cfg)
-    kepler = {t for t in sectors if (rows.get(t) or {}).get("KIC") not in (None, "") and int(rows[t]["KIC"]) in kics}
-    sectors = {t: s for t, s in sectors.items() if t not in kepler}
+    status = {t: kepler_status(rows.get(t), kics) for t in sectors}
+    sectors = {t: s for t, s in sectors.items() if status[t] == "clear"}
     cats = Path(cfg["catalogs"])
     known, excluded = tess.known_hosts(cache), tess.excluded_hosts(cache, cats)
     with open(cache / "catalogs" / "toi.csv", newline="") as fh:
@@ -118,9 +132,9 @@ def select(cache: Path, cfg: dict[str, Any], store: Any, scripts: dict[int, Path
     eb = {int(r["TIC"]) for r in tess.vizier_rows(cache / eb_rel) if r.get("TIC")}
     hosts = {t for t in sectors if t not in excluded and host_ok(rows.get(t))}
     drawn = draw(cfg, sectors, hosts, lambda t: label(t, confirmed, known, eb, excluded))
-    return drawn, {"pool": len(sectors), "hosts_in_pool": len(hosts), "left_out_kepler": len(kepler),
-                   "without_tic_row": sum(t not in rows for t in sectors),
-                   "drawn": dict(sorted(Counter(s.stratum for s in drawn).items()))}
+    return drawn, {"pool": len(sectors), "hosts_in_pool": len(hosts),
+                   "left_out_kepler": dict(sorted(Counter(s for s in status.values() if s != "clear").items())),
+                   "pool_sha256": hashlib.sha256("\n".join(map(str, sorted(sectors))).encode()).hexdigest()}
 
 
 def record_of(cfg: dict[str, Any], config_sha: str, drawn: list[Star], catalogs: dict[str, str]) -> dict[str, Any]:
@@ -146,6 +160,8 @@ def cmd_natural(cache: Path, config: Path, max_gb: float | None = None, draw_onl
     cfg = tomllib.loads(raw.decode())
     if cfg.get("kind") != "tess-natural":
         raise SystemExit(f"{config}: not a tess-natural file")
+    if cfg.get("withhold_last") is not True:
+        raise SystemExit(f"{config}: this sample withholds each star's last sector (withhold_last = true)")
     config_sha, name = hashlib.sha256(raw).hexdigest(), cfg["name"]
     store, sealed = RecordStore(cache / "records"), SealedLedger(cache / "sealed")
     say = lambda **kw: print(json.dumps(kw, sort_keys=True), flush=True)

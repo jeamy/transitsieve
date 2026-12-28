@@ -2,7 +2,7 @@
 the FORUM review, so all runs of arm B on Phase 5 batches together may book at most `CAP_USD` (110 USD).
 
 As in Phase 3 (`phase3/budget.py`): before a run's first call `admit` adds what every Phase 5 run has booked and what
-this run may still spend under its own cap. A run that would pass the cap, or whose model access is a subscription's
+this run may still spend under its own cap, and for an evaluation batch the allowance of the drift checks still to come. A run that would pass the cap, or whose model access is a subscription's
 sign-in, writes a `Phase5BudgetStop` record and never starts. Batches are run one after the other.
 """
 
@@ -16,6 +16,7 @@ from typing import Any
 from ..records import RecordStore
 
 CAP_USD = 110.0
+DRIFT_RUNS, DRIFT_USD = ("B/p5-drift-1", "B/p5-drift-2", "B/p5-drift-3"), 4.0
 PATTERN = re.compile(r"^p5(dev)?-[1-9][0-9]?$")  # p5dev-<n>: the open rehearsal; p5-<n>: the evaluation
 
 
@@ -42,7 +43,10 @@ def admit(store: RecordStore, *, batch: str, run: str, reserve_usd: float, subsc
         raise ValueError(f"{batch!r} is no Phase 5 batch")
     if reserve_usd < 0:
         raise ValueError("a reserve is not negative")
-    total = sum(spent(store).values())
+    booked = spent(store)
+    total = sum(booked.values())
+    if not batch.startswith("p5dev-"):
+        reserve_usd += DRIFT_USD * sum(run not in booked for run in DRIFT_RUNS)
     payload = {"batch": batch, "run": run, "cap_usd": CAP_USD, "spent_usd": round(total, 6),
                "reserve_usd": round(reserve_usd, 6), "subscription": subscription, "at": clock()}
     why = None

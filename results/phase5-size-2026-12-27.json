@@ -1,0 +1,29 @@
+{
+ "sims": 2000,
+ "seed": 20261227,
+ "curves": {
+  "field": 525,
+  "eb": 175,
+  "toi": 87,
+  "confirmed": 87,
+  "inj": 526
+ },
+ "signals_per_star": {
+  "field": 0.21523809523809523,
+  "eb": 1.5657142857142856,
+  "toi": 0.367816091954023,
+  "confirmed": 0.8850574712643678,
+  "inj": 0.7186311787072244
+ },
+ "expected_signals": 8008.609700362888,
+ "injected_star_signals_per_140": 26.381303927241017,
+ "true_signals_per_140": 17.30836871416871,
+ "planet_hosts_in_natural_stars": 15.97371793124131,
+ "batches_p05_p50_p95": [
+  48.0,
+  56.0,
+  66.0
+ ],
+ "chance_of_50": 0.9045,
+ "chance_of_40": 0.9995
+}

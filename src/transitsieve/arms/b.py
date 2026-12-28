@@ -391,6 +391,9 @@ class ArmB:
                 why = str(e)
                 continue
             booked = self.ledger.book(what, parts, reply, worst, call_id=cid)
+            label = f"{self.cfg.provider}/{self.cfg.model}"
+            if phase5.is_phase5(self.cfg.dossier_batch) and reply.model != label:
+                raise ArmBError(f"{what}: FORUM reports the model {reply.model or 'without a name'}, not {label}: Phase 5 stops")
             try:
                 return parse(reply.text), reply, booked
             except ValueError as e:

@@ -1,0 +1,787 @@
+diff --git a/preregistrations/phase5/2026-12-27.md b/preregistrations/phase5/2026-12-27.md
+index c1da22b..94dd07f 100644
+--- a/preregistrations/phase5/2026-12-27.md
++++ b/preregistrations/phase5/2026-12-27.md
+@@ -19,7 +19,7 @@ All on open development stars, which are excluded here:
+   first 20. B filled every place, so the measure saturated and the share of injected stars was lowered
+   (`results/phase5-rehearsal-2026-12-26.json`, `results/phase5-ceiling-2026-12-26.json`).
+ - **The size was set from Phase 3's evaluation field**, whose stars also had a sector withheld: 0.215 tess-4 signals per
+-  field star and 0.72 per injected star. The development stars, searched on all sectors, give more and mislead.
++  field star, 1.57 per catalogued binary and 0.72 per injected star. The development stars, searched on all sectors, give more and mislead.
+ - **The draw was tried with another seed** (counts only) and the evaluation on a copy with an open batch.
+ 
+ ## What is frozen
+@@ -39,12 +39,18 @@ All on open development stars, which are excluded here:
+ ## The sample
+ 
+ - **Pool:** every star with 2-minute light curves in at least three sectors of year 1 (sectors 1 to 13) or of year 2 (14 to
+-  26), its first six at most. Left out: every star of an earlier TESS sample, reserves included (3,891), and stars whose
+-  TIC row names one of the 5,040 Kepler stars used before.
++  26), its first six by sector number at most; no star qualifies in both years. Left out: every star of an earlier TESS
++  sample, reserves included (3,891); stars whose TIC row names one of the 5,040 Kepler stars used before; and, as
++  unclassifiable, stars without a TIC row or inside the Kepler field (RA 279 to 303, Dec 35.5 to 53 degrees) without a KIC
++  number. They leave 36,658. The first draw is binding; the pool's digest is printed with it.
+ - **Draw:** 30,000 stars, uniformly. No stratum is enriched. 2,100 of them (7%), drawn among those that can host an
+-  injection, carry a blind injected transit.
++  injection, carry a blind injected transit. A host has T_eff, log g, radius and mass in its TIC row, inside the limb-darkening
++  grid, and no TOI, confirmed planet, catalogued binary or ExoMiner++ candidate. Recovery is reported for such stars.
+ - **Withheld:** the last capped sector of each star is not fetched and not searched.
+-- Expected at Phase 3's rates: 8,000 signals (57 batches), 26 signals of injected stars and about 17 true signals a batch.
++- The composition of the drawn stars is not printed; it stays sealed until the rankings are frozen.
++- Expected at Phase 3's rates (`scripts/phase5_size.py`, `results/phase5-size-2026-12-27.json`): 8,009 signals, 56 batches
++  (5th to 95th percentile 48 to 66), 26 signals of injected stars and about 17 true signals a batch. The chance of 50 batches
++  is 90%, of 40 above 99.9%.
+ 
+ ## The batches
+ 
+@@ -54,10 +60,13 @@ counts, before any ranking. What is left over is not used, and nothing is added
+ 
+ ## The order of steps
+ 
+-1. Signature and records; `fetch tess-natural`; `inject`; `analyse` with tess-4 by the full search.
+-2. `phase5 draw`, `phase5 dossiers`, then A, A+ and B for every batch.
++The stages of `scripts/phase5-run.sh`, dossier template `b4421eecc379`:
++
++1. Signature; the records `ReviewAssent phase5/tess-4` and `Preregistration phase5`; `fetch tess-natural`; `inject`; `analyse` with tess-4 by the full search.
++2. `phase5 draw`, `phase5 dossiers`, then A, A+ and B for every batch, the batches in order.
+ 3. `phase5 decide`: refuses unless all three arms have ranked exactly the same signals of every batch, A+ with the frozen
+-   rule. It writes the digests of all rankings, then reads the labels and decides.
++   rule. It writes the digests of all rankings, then reads the labels and decides. The
++   general `evaluate` command refuses this sample.
+ 4. `phase5 withheld`: the withheld sectors of the shortlisted signals.
+ 
+ ## The primary test
+@@ -76,20 +85,27 @@ counts, before any ranking. What is left over is not used, and nothing is added
+ 
+ This is the only confirmatory test. Every result is published.
+ 
+-**Power**, simulated with normally distributed, rounded differences:
++**Power** (`scripts/phase5_power.py`, `results/phase5-power-2026-12-27.json`): 4,000 simulations a cell, seed 20261227;
++differences normal with the given spread, rounded to whole numbers. The cells give the share with p < 0.05:
+ 
+-| Spread per batch | true gain 0 | gain 1, 50 batches | gain 1, 40 batches |
++| Spread per batch | gain 0, 50 batches | gain 1, 50 batches | gain 1, 40 batches |
+ |---|---:|---:|---:|
+ | 2.0 | 0.04 | 0.96 | 0.91 |
+-| 2.5 | 0.04 | 0.86 | 0.78 |
+-| 3.0 | 0.05 | 0.73 | 0.64 |
++| 2.5 | 0.05 | 0.85 | 0.78 |
++| 3.0 | 0.04 | 0.74 | 0.63 |
++
++If the true gain is exactly 1, the observed mean is at least 1 only about half the time; the first two lines of the table of
++conclusions are then equally likely. The spread is an assumption; two rehearsal batches cannot measure it.
+ 
+-The spread is an assumption; two rehearsal batches cannot measure it.
++**Saturation.** With about 17 true signals a batch an arm fills all 20 places in about 5% of the batches
++(`results/phase5-ceiling-2026-12-26.json`, the row of 16.8 true signals; the shares in that file are those of the
++development stars). It can only make a gain look smaller. Its frequency is reported; it leads to no redraw and no other
++analysis.
+ 
+ ## Described, not tested
+ 
+ - B against A, and A+ against A.
+-- The primary comparison on injected transits alone. Confirmed planets are listed; about 18 of the 30,000 stars have one.
++- The primary comparison on injected transits alone. Confirmed planets are listed; about 16 of the 30,000 stars have one.
+ - What fills each arm's first 20, by kind of star, and how many batches an arm fills with true signals.
+ - Recovery of the eligible injections by the search.
+ - The withheld sector: Phase 3's test, except that a dip whose centroid shift has no error bar is "centroid unavailable"
+@@ -98,17 +114,21 @@ The spread is an assumption; two rehearsal batches cannot measure it.
+ 
+ ## Model, failures and cost
+ 
+-- **No fixed version is available:** FORUM reports the name `claude-opus-5-5` only. It is recorded for every call. If another
+-  name appears, the run stops and the owner decides before any label is read; this is recorded as a deviation.
+-- **Drift:** the open batch p5dev-2 is ranked again before the first batch, after batch 25 and after the last
+-  (`config/arm-b-p5-drift-1.toml` to `-3.toml`). Reported: the overlap of the first 20 with the rehearsal's and the true signals
+-  in them. For comparison, two runs of the same day shared 16 of 20. This changes nothing in the result. The conclusion
+-  holds for the model as served during the run.
+-- **Failed calls:** a call without a usable answer is asked once more; a stopped run is resumed. The first complete ranking
+-  of a batch counts, and none is repeated. If a batch cannot be completed, no label is read until the owner has decided,
+-  as a recorded deviation.
+-- **Cap:** 4 USD a batch, 110 USD for all of arm B in Phase 5 (`phase5/budget.py`; 3.80 USD are spent), billed by API key.
+-  Batches run one after the other.
++- **A+ and missing values:** a signal without a diagnostics record, or a record without a field, stops the ranking. A value the
++  search could not measure is present as empty; it does not make a signal suspicious, and the ranking counts such cases.
++- **No fixed version is available:** FORUM reports the name `claude-opus-5-5` only. It is recorded for every call. If a Phase 5
++  call is answered under another name, or without one, the run stops and **there is no primary result**.
++- **Drift:** the open batch p5dev-2 is ranked again before the first batch, after batch 25 and after the last drawn batch,
++  be it 50 or fewer (`config/arm-b-p5-drift-1.toml` to `-3.toml`). Reported: the overlap of the first 20 with the
++  rehearsal's and the true signals in them. For comparison, two runs of the same day shared 16 of 20. A check that cannot be
++  made is reported as missing. None of this changes the primary result, which holds for the model as served during the run.
++- **Failed calls:** a call without a usable answer is asked once more; a stopped run is resumed and goes on after the last
++  finished group. The first complete ranking of a batch counts, and none is repeated.
++- **An incomplete batch:** if any drawn batch cannot be completed, for whatever reason, the cap included, **there is no primary
++  result**. No batch is dropped or replaced once ranking has begun. The rule for 40 to 49 batches applies before that only.
++- **Cap:** 4 USD a batch, 110 USD for all of arm B in Phase 5 (`phase5/budget.py`), billed by API key; 3.80 USD are spent. Every
++  call is booked, a call without an answer at its worst case, and a resume adds to what was booked. Before each batch 4 USD are
++  held for it and for each drift check still to come. Batches run one after the other. Expected in all: about 92 USD.
+ 
+ ## What the result cannot say
+ 
+diff --git a/results/phase5-a-plus-choice-2026-12-26.json b/results/phase5-a-plus-choice-2026-12-26.json
+index cd46f77..4b8fe2a 100644
+--- a/results/phase5-a-plus-choice-2026-12-26.json
++++ b/results/phase5-a-plus-choice-2026-12-26.json
+@@ -1,6 +1,6 @@
+ {
+  "method": "tess-4",
+- "script_sha256": "a4ae46835c2b5ca309016e7e9ea317ed96534dd638516f0d38f361d3d8d3402a",
++ "script_sha256": "cb7fbb8859f5b4aaa98f79204e04b67553736d0677b878848cd20619f6fa0afa",
+  "share_injected": 0.2,
+  "draws": 1000,
+  "seed": 20261226,
+diff --git a/results/phase5-a-plus-choice-share10-2026-12-26.json b/results/phase5-a-plus-choice-share10-2026-12-26.json
+index 2a0b03c..8ea5a7d 100644
+--- a/results/phase5-a-plus-choice-share10-2026-12-26.json
++++ b/results/phase5-a-plus-choice-share10-2026-12-26.json
+@@ -1,6 +1,6 @@
+ {
+  "method": "tess-4",
+- "script_sha256": "a4ae46835c2b5ca309016e7e9ea317ed96534dd638516f0d38f361d3d8d3402a",
++ "script_sha256": "cb7fbb8859f5b4aaa98f79204e04b67553736d0677b878848cd20619f6fa0afa",
+  "share_injected": 0.1,
+  "draws": 1000,
+  "seed": 20261226,
+diff --git a/results/phase5-a-plus-choice-share15-2026-12-26.json b/results/phase5-a-plus-choice-share15-2026-12-26.json
+index fb00f4f..1f15d44 100644
+--- a/results/phase5-a-plus-choice-share15-2026-12-26.json
++++ b/results/phase5-a-plus-choice-share15-2026-12-26.json
+@@ -1,6 +1,6 @@
+ {
+  "method": "tess-4",
+- "script_sha256": "a4ae46835c2b5ca309016e7e9ea317ed96534dd638516f0d38f361d3d8d3402a",
++ "script_sha256": "cb7fbb8859f5b4aaa98f79204e04b67553736d0677b878848cd20619f6fa0afa",
+  "share_injected": 0.15,
+  "draws": 1000,
+  "seed": 20261226,
+diff --git a/results/phase5-power-2026-12-27.json b/results/phase5-power-2026-12-27.json
+new file mode 100644
+index 0000000..4353965
+--- /dev/null
++++ b/results/phase5-power-2026-12-27.json
+@@ -0,0 +1,90 @@
++{
++ "sims": 4000,
++ "seed": 20261227,
++ "cells": [
++  {
++   "spread": 2.0,
++   "gain": 0.0,
++   "batches": 50,
++   "significant": 0.036,
++   "worthwhile": 0.0
++  },
++  {
++   "spread": 2.0,
++   "gain": 0.0,
++   "batches": 40,
++   "significant": 0.039,
++   "worthwhile": 0.001
++  },
++  {
++   "spread": 2.0,
++   "gain": 1.0,
++   "batches": 50,
++   "significant": 0.962,
++   "worthwhile": 0.519
++  },
++  {
++   "spread": 2.0,
++   "gain": 1.0,
++   "batches": 40,
++   "significant": 0.906,
++   "worthwhile": 0.509
++  },
++  {
++   "spread": 2.5,
++   "gain": 0.0,
++   "batches": 50,
++   "significant": 0.047,
++   "worthwhile": 0.004
++  },
++  {
++   "spread": 2.5,
++   "gain": 0.0,
++   "batches": 40,
++   "significant": 0.047,
++   "worthwhile": 0.005
++  },
++  {
++   "spread": 2.5,
++   "gain": 1.0,
++   "batches": 50,
++   "significant": 0.852,
++   "worthwhile": 0.506
++  },
++  {
++   "spread": 2.5,
++   "gain": 1.0,
++   "batches": 40,
++   "significant": 0.782,
++   "worthwhile": 0.521
++  },
++  {
++   "spread": 3.0,
++   "gain": 0.0,
++   "batches": 50,
++   "significant": 0.044,
++   "worthwhile": 0.01
++  },
++  {
++   "spread": 3.0,
++   "gain": 0.0,
++   "batches": 40,
++   "significant": 0.042,
++   "worthwhile": 0.018
++  },
++  {
++   "spread": 3.0,
++   "gain": 1.0,
++   "batches": 50,
++   "significant": 0.736,
++   "worthwhile": 0.499
++  },
++  {
++   "spread": 3.0,
++   "gain": 1.0,
++   "batches": 40,
++   "significant": 0.633,
++   "worthwhile": 0.5
++  }
++ ]
++}
+diff --git a/results/phase5-size-2026-12-27.json b/results/phase5-size-2026-12-27.json
+new file mode 100644
+index 0000000..c70ffc2
+--- /dev/null
++++ b/results/phase5-size-2026-12-27.json
+@@ -0,0 +1,29 @@
++{
++ "sims": 2000,
++ "seed": 20261227,
++ "curves": {
++  "field": 525,
++  "eb": 175,
++  "toi": 87,
++  "confirmed": 87,
++  "inj": 526
++ },
++ "signals_per_star": {
++  "field": 0.21523809523809523,
++  "eb": 1.5657142857142856,
++  "toi": 0.367816091954023,
++  "confirmed": 0.8850574712643678,
++  "inj": 0.7186311787072244
++ },
++ "expected_signals": 8008.609700362888,
++ "injected_star_signals_per_140": 26.381303927241017,
++ "true_signals_per_140": 17.30836871416871,
++ "planet_hosts_in_natural_stars": 15.97371793124131,
++ "batches_p05_p50_p95": [
++  48.0,
++  56.0,
++  66.0
++ ],
++ "chance_of_50": 0.9045,
++ "chance_of_40": 0.9995
++}
+diff --git a/scripts/phase5_choose_a_plus.py b/scripts/phase5_choose_a_plus.py
+index 446aa7b..96c3f1b 100644
+--- a/scripts/phase5_choose_a_plus.py
++++ b/scripts/phase5_choose_a_plus.py
+@@ -59,8 +59,8 @@ def load(cache: Path) -> tuple[dict[int, str], dict[int, list[dict]]]:
+         if k[0] == "tess" and k[1] == METHOD and OPEN.get(f"tess/{k[2]}") == k[3]:
+             p = r.payload
+             if p.get("match") == "strict" and p.get("kind") == "injected" and p.get("variant") == "inj":
+-                true.add((int(p["tic"]), int(p["signal"])))
+-    if not all(any(member[t] == s for t, _ in true) for s in OPEN):
++                true.add((int(p["tic"]), "inj", int(p["signal"])))
++    if not all(any(member[t] == s for t, *_ in true) for s in OPEN):
+         raise SystemExit("an open sample has no evaluation rows")
+     signals: dict[int, list[dict]] = {t: [] for t in stratum}
+     for r in store.records("Signal"):
+@@ -69,7 +69,7 @@ def load(cache: Path) -> tuple[dict[int, str], dict[int, list[dict]]]:
+             t, n = int(k[2]), int(k[4])
+             pid = hashlib.sha256(f"{t}/{n}".encode()).hexdigest()[:12]
+             signals[t].append({"score": {"pid": pid, "sde": r.payload["sde"], "snr": r.payload.get("snr")},
+-                               "diag": diagnostics_of(pid, r.payload), "true": (t, n) in true})
++                               "diag": diagnostics_of(pid, r.payload), "true": (t, k[3], n) in true})
+     return stratum, signals
+ 
+ 
+diff --git a/scripts/phase5_power.py b/scripts/phase5_power.py
+new file mode 100644
+index 0000000..cf88333
+--- /dev/null
++++ b/scripts/phase5_power.py
+@@ -0,0 +1,26 @@
++#!/usr/bin/env python3
++"""The power table of the Phase 5 preregistration. Differences per batch: normal with the given mean and spread, rounded
++to whole numbers (numpy rint), tested by `phase5.decide.sign_flip_p`. The cells give the share of simulations with p < 0.05
++(the event "significant"), and beside it with a mean of at least 1 as well ("worthwhile gain"). Seed 20261227."""
++import json
++from fractions import Fraction
++
++import numpy as np
++
++from transitsieve.phase5.decide import WORTHWHILE, sign_flip_p
++
++SIMS, SEED = 4000, 20261227
++rng = np.random.default_rng(SEED)
++cells = []
++for sd in (2.0, 2.5, 3.0):
++    for gain in (0.0, 1.0):
++        for n in (50, 40):
++            sig = worth = 0
++            for _ in range(SIMS):
++                d = np.rint(rng.normal(gain, sd, n)).astype(int).tolist()
++                s = sign_flip_p(d) < Fraction(5, 100)
++                sig += s
++                worth += s and sum(d) / n >= WORTHWHILE
++            cells.append({"spread": sd, "gain": gain, "batches": n, "significant": round(sig / SIMS, 3),
++                          "worthwhile": round(worth / SIMS, 3)})
++print(json.dumps({"sims": SIMS, "seed": SEED, "cells": cells}, indent=1))
+diff --git a/scripts/phase5_size.py b/scripts/phase5_size.py
+new file mode 100644
+index 0000000..dfbee70
+--- /dev/null
++++ b/scripts/phase5_size.py
+@@ -0,0 +1,52 @@
++#!/usr/bin/env python3
++"""How many batches 30,000 stars fill. Signals per star by stratum come from tess-4 on Phase 3's evaluation field, whose
++stars had a sector withheld and whose labels were opened on 22 December 2026. Each simulation resamples those stars
++(so the rates' own uncertainty counts), draws Phase 5's composition and packs whole stars into batches of at least 140.
++Prints sums only. Seed 20261227."""
++import json
++from collections import Counter
++from pathlib import Path
++
++import numpy as np
++
++from transitsieve.records import RecordStore
++from transitsieve.records.sealed import SealedLedger
++
++C, SIMS, SEED, STARS, INJ = Path("cache-tess"), 2000, 20261227, 30_000, 2_100
++store, sealed = RecordStore(C / "records"), SealedLedger(C / "sealed")
++split = {r.key: r.payload["split"] for r in sealed.records("SplitAssignment") if r.key.startswith("tess/eval/")}
++stratum = {int(r.key.rsplit("/", 1)[1]): r.payload["stratum"] for r in sealed.records("SampleLabel")
++           if split.get(r.key) == "sealed"}
++count = Counter(int(r.key.split("/")[2]) for r in store.records("Signal")
++                if r.key.startswith("tess/tess-4/") and r.key.split("/")[3] in ("tess", "inj"))
++per = {s: np.array([count[t] for t, x in stratum.items() if x == s]) for s in ("field", "eb", "toi", "confirmed", "inj")}
++stock = json.loads(Path("results/phase5-stock-2026-12-26.json").read_text())["stock"]["at least 3 sectors, either year"]
++nat = {"eb": stock["catalogued eclipsing binary"], "toi": stock["other TOI or planet host"], "confirmed": stock["confirmed planet"]}
++nat["field"] = stock["unused"] - sum(nat.values())
++p = np.array(list(nat.values())) / sum(nat.values())
++strict = sum(1 for r in sealed.records("EvaluationRow") if r.key.startswith("tess/tess-4/eval/sealed/")
++             and r.payload.get("kind") == "injected" and r.payload["match"] == "strict")
++rng = np.random.default_rng(SEED)
++batches, signals = [], []
++for _ in range(SIMS):
++    rate = {s: rng.choice(v, len(v)) for s, v in per.items()}
++    n = dict(zip(nat, rng.multinomial(STARS - INJ, p))) | {"inj": INJ}
++    x = np.concatenate([rng.choice(rate[s], k) for s, k in n.items()])
++    rng.shuffle(x)
++    b = cur = 0
++    for k in x[x > 0]:
++        cur += k
++        if cur >= 140:
++            b, cur = b + 1, 0
++    batches.append(b)
++    signals.append(int(x.sum()))
++mean = {s: float(v.mean()) for s, v in per.items()}
++exp = {s: (STARS - INJ) * q * mean[s] for s, q in zip(nat, p)} | {"inj": INJ * mean["inj"]}
++tot = sum(exp.values())
++print(json.dumps({"sims": SIMS, "seed": SEED, "curves": {s: len(v) for s, v in per.items()}, "signals_per_star": mean,
++                  "expected_signals": tot, "injected_star_signals_per_140": 140 * exp["inj"] / tot,
++                  "true_signals_per_140": 140 * exp["inj"] / tot * strict / int(per["inj"].sum()),
++                  "planet_hosts_in_natural_stars": (STARS - INJ) * nat["confirmed"] / sum(nat.values()),
++                  "batches_p05_p50_p95": [float(v) for v in np.percentile(batches, [5, 50, 95])],
++                  "chance_of_50": float(np.mean(np.array(batches) >= 50)),
++                  "chance_of_40": float(np.mean(np.array(batches) >= 40))}, indent=1))
+diff --git a/src/transitsieve/analysis/run.py b/src/transitsieve/analysis/run.py
+index cbc02f4..07cfd9c 100644
+--- a/src/transitsieve/analysis/run.py
++++ b/src/transitsieve/analysis/run.py
+@@ -42,6 +42,7 @@ def load_method(path: Path) -> tuple[dict[str, Any], str]:
+ _STELLAR: tuple[Path, dict[int, dict[str, Any]]] | None = None
+ _TIC: tuple[tuple, dict[int, dict[str, Any]]] | None = None
+ _STORES: dict[Path, RecordStore] = {}  # a worker's stores: a new one would read every record again for each star
++_SEARCHED: dict[tuple[Path, str], dict[int, set[int]]] = {}
+ TESS_VARIANTS = ("tess", "inj")  # Phase 3: the SPOC curve and its blind injection (P3.4)
+ 
+ 
+@@ -146,6 +147,16 @@ def _round(x: Any) -> Any:
+     return x
+ 
+ 
++def searched_sectors(store: RecordStore, sample_key: str) -> dict[int, set[int]]:
++    """Star -> the sectors it may be searched on, for a sample that withholds sectors; empty for any other. A `Sample` is
++    written once, so it is read once a process."""
++    at = (store.root.resolve(), sample_key)
++    if at not in _SEARCHED:
++        rec = store.get("Sample", sample_key)
++        _SEARCHED[at] = {int(s["tic"]): set(s["sectors"]) for s in (rec.payload["stars"] if rec else []) if "withheld" in s}
++    return _SEARCHED[at]
++
++
+ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_key: str = "sample-40",
+                  *, backend: str = "cpu", traces: bool = False) -> dict[str, Any]:
+     method, sha = load_method(method_path)
+@@ -173,6 +184,9 @@ def analyse_star(cache: Path, method_path: Path, kic: int, variant: str, sample_
+                 raise ValueError(f"the injected files of {kic} are not those of {sample_key}'s injection")
+     if not files:
+         raise ValueError(f"no {variant} files of {kic} in the manifest")
++    allowed = searched_sectors(store, sample_key).get(kic) if method.get("mission") == "TESS" else None
++    if allowed is not None and sorted(f["facts"]["sector"] for f in files) != sorted(allowed):
++        raise ValueError(f"the {variant} files of {kic} are not exactly its searched sectors")
+     s, cuts = read_star(cache, files, method)
+     star = stellar_row(cache, kic, base if control else variant)
+     trace_root = trace_id = None
+diff --git a/src/transitsieve/archive/tess_natural.py b/src/transitsieve/archive/tess_natural.py
+index f80aa27..52df4ef 100644
+--- a/src/transitsieve/archive/tess_natural.py
++++ b/src/transitsieve/archive/tess_natural.py
+@@ -3,7 +3,8 @@
+ 
+ - **Pool.** Every star with light curves in at least `min_sectors` sectors of one of the `years` (the first year that
+   has enough), its sectors capped at the first `max_sectors`. Left out: every star of an earlier TESS sample, and every
+-  star whose TIC row names a KIC number of an earlier Kepler sample.
++  star whose TIC row names a KIC number of an earlier Kepler sample; also, as unclassifiable, a star without a TIC row
++  and one inside the Kepler field (`KEPLER_FIELD`) whose TIC row has no KIC number.
+ - **Draw.** `stars` of the pool, uniformly. Then `injected` of that number among the drawn stars that can host an injection
+   (`tess_field.host_ok`, no TOI, planet, catalogued binary or ExoMiner++ candidate): so the injected stars are a random
+   part of the hosts, not of all stars, which differ in having a TIC radius, mass, T_eff and log g.
+@@ -28,6 +29,7 @@ from ..records.seeds import stream
+ from .tess_field import TIC_CHUNK, Star, capped_sectors, host_ok, sample_record
+ 
+ PREREGISTRATION = "phase5"
++KEPLER_FIELD = {"ra": (279.0, 303.0), "dec": (35.5, 53.0)}  # a box around the field of view, degrees
+ 
+ 
+ def pool_of(by_year: list[dict[int, set[int]]], min_n: int, max_n: int, exclude: set[int]) -> dict[int, tuple[int, ...]]:
+@@ -40,6 +42,17 @@ def pool_of(by_year: list[dict[int, set[int]]], min_n: int, max_n: int, exclude:
+     return out
+ 
+ 
++def kepler_status(row: dict[str, Any] | None, kics: set[int]) -> str:
++    """"used" (an earlier Kepler sample's star), "unknown" (no TIC row, or in the Kepler field without a KIC number) or
++    "clear". Pure."""
++    if row is None:
++        return "unknown"
++    if row.get("KIC") not in (None, ""):
++        return "used" if int(row["KIC"]) in kics else "clear"
++    inside = all(lo <= float(row[k]) <= hi for k, (lo, hi) in KEPLER_FIELD.items())
++    return "unknown" if inside else "clear"
++
++
+ def label(t: int, confirmed: set[int], known: set[int], eb: set[int], excluded: set[int]) -> str:
+     if t in confirmed:
+         return "confirmed"
+@@ -86,7 +99,8 @@ def excluded_kic(cfg: dict[str, Any]) -> set[int]:
+ 
+ 
+ def select(cache: Path, cfg: dict[str, Any], store: Any, scripts: dict[int, Path], tic_rows_of) -> tuple[list[Star], dict]:
+-    """The draw from the pinned files; `tic_rows_of(ids)` returns the stars' TIC rows. Also counts for the operator."""
++    """The draw from the pinned files; `tic_rows_of(ids)` returns the stars' TIC rows. Beside it what is said of it: the
++    pool and the exclusions, never the composition of the drawn stars, which stays sealed until the rankings are frozen."""
+     from . import tess
+ 
+     exclude: set[int] = set()
+@@ -108,8 +122,8 @@ def select(cache: Path, cfg: dict[str, Any], store: Any, scripts: dict[int, Path
+     sectors = pool_of(by_year, int(cfg["min_sectors"]), int(cfg["max_sectors"]), exclude)
+     rows = tic_rows_of(sorted(sectors))
+     kics = excluded_kic(cfg)
+-    kepler = {t for t in sectors if (rows.get(t) or {}).get("KIC") not in (None, "") and int(rows[t]["KIC"]) in kics}
+-    sectors = {t: s for t, s in sectors.items() if t not in kepler}
++    status = {t: kepler_status(rows.get(t), kics) for t in sectors}
++    sectors = {t: s for t, s in sectors.items() if status[t] == "clear"}
+     cats = Path(cfg["catalogs"])
+     known, excluded = tess.known_hosts(cache), tess.excluded_hosts(cache, cats)
+     with open(cache / "catalogs" / "toi.csv", newline="") as fh:
+@@ -118,9 +132,9 @@ def select(cache: Path, cfg: dict[str, Any], store: Any, scripts: dict[int, Path
+     eb = {int(r["TIC"]) for r in tess.vizier_rows(cache / eb_rel) if r.get("TIC")}
+     hosts = {t for t in sectors if t not in excluded and host_ok(rows.get(t))}
+     drawn = draw(cfg, sectors, hosts, lambda t: label(t, confirmed, known, eb, excluded))
+-    return drawn, {"pool": len(sectors), "hosts_in_pool": len(hosts), "left_out_kepler": len(kepler),
+-                   "without_tic_row": sum(t not in rows for t in sectors),
+-                   "drawn": dict(sorted(Counter(s.stratum for s in drawn).items()))}
++    return drawn, {"pool": len(sectors), "hosts_in_pool": len(hosts),
++                   "left_out_kepler": dict(sorted(Counter(s for s in status.values() if s != "clear").items())),
++                   "pool_sha256": hashlib.sha256("\n".join(map(str, sorted(sectors))).encode()).hexdigest()}
+ 
+ 
+ def record_of(cfg: dict[str, Any], config_sha: str, drawn: list[Star], catalogs: dict[str, str]) -> dict[str, Any]:
+@@ -146,6 +160,8 @@ def cmd_natural(cache: Path, config: Path, max_gb: float | None = None, draw_onl
+     cfg = tomllib.loads(raw.decode())
+     if cfg.get("kind") != "tess-natural":
+         raise SystemExit(f"{config}: not a tess-natural file")
++    if cfg.get("withhold_last") is not True:
++        raise SystemExit(f"{config}: this sample withholds each star's last sector (withhold_last = true)")
+     config_sha, name = hashlib.sha256(raw).hexdigest(), cfg["name"]
+     store, sealed = RecordStore(cache / "records"), SealedLedger(cache / "sealed")
+     say = lambda **kw: print(json.dumps(kw, sort_keys=True), flush=True)
+diff --git a/src/transitsieve/arms/b.py b/src/transitsieve/arms/b.py
+index e5d7c50..294ea70 100644
+--- a/src/transitsieve/arms/b.py
++++ b/src/transitsieve/arms/b.py
+@@ -391,6 +391,9 @@ class ArmB:
+                 why = str(e)
+                 continue
+             booked = self.ledger.book(what, parts, reply, worst, call_id=cid)
++            label = f"{self.cfg.provider}/{self.cfg.model}"
++            if phase5.is_phase5(self.cfg.dossier_batch) and reply.model != label:
++                raise ArmBError(f"{what}: FORUM reports the model {reply.model or 'without a name'}, not {label}: Phase 5 stops")
+             try:
+                 return parse(reply.text), reply, booked
+             except ValueError as e:
+diff --git a/src/transitsieve/cli.py b/src/transitsieve/cli.py
+index 871916c..ec9db66 100644
+--- a/src/transitsieve/cli.py
++++ b/src/transitsieve/cli.py
+@@ -114,6 +114,11 @@ def _dossiers(a: argparse.Namespace) -> int:
+ 
+ 
+ def _evaluate(a: argparse.Namespace) -> int:
++    from .phase5.run import SAMPLE as PHASE5
++
++    if a.sample == PHASE5:  # its labels open only on frozen rankings (phase5/run.py open_and_decide)
++        print(f"{PHASE5} is evaluated by `phase5 decide` alone", file=sys.stderr)
++        return 2
+     from .analysis.run import load_method
+     from .evaluate import run
+ 
+diff --git a/src/transitsieve/phase5/budget.py b/src/transitsieve/phase5/budget.py
+index cc7d014..83db003 100644
+--- a/src/transitsieve/phase5/budget.py
++++ b/src/transitsieve/phase5/budget.py
+@@ -2,7 +2,7 @@
+ the FORUM review, so all runs of arm B on Phase 5 batches together may book at most `CAP_USD` (110 USD).
+ 
+ As in Phase 3 (`phase3/budget.py`): before a run's first call `admit` adds what every Phase 5 run has booked and what
+-this run may still spend under its own cap. A run that would pass the cap, or whose model access is a subscription's
++this run may still spend under its own cap, and for an evaluation batch the allowance of the drift checks still to come. A run that would pass the cap, or whose model access is a subscription's
+ sign-in, writes a `Phase5BudgetStop` record and never starts. Batches are run one after the other.
+ """
+ 
+@@ -16,6 +16,7 @@ from typing import Any
+ from ..records import RecordStore
+ 
+ CAP_USD = 110.0
++DRIFT_RUNS, DRIFT_USD = ("B/p5-drift-1", "B/p5-drift-2", "B/p5-drift-3"), 4.0
+ PATTERN = re.compile(r"^p5(dev)?-[1-9][0-9]?$")  # p5dev-<n>: the open rehearsal; p5-<n>: the evaluation
+ 
+ 
+@@ -42,7 +43,10 @@ def admit(store: RecordStore, *, batch: str, run: str, reserve_usd: float, subsc
+         raise ValueError(f"{batch!r} is no Phase 5 batch")
+     if reserve_usd < 0:
+         raise ValueError("a reserve is not negative")
+-    total = sum(spent(store).values())
++    booked = spent(store)
++    total = sum(booked.values())
++    if not batch.startswith("p5dev-"):
++        reserve_usd += DRIFT_USD * sum(run not in booked for run in DRIFT_RUNS)
+     payload = {"batch": batch, "run": run, "cap_usd": CAP_USD, "spent_usd": round(total, 6),
+                "reserve_usd": round(reserve_usd, 6), "subscription": subscription, "at": clock()}
+     why = None
+diff --git a/src/transitsieve/phase5/run.py b/src/transitsieve/phase5/run.py
+index 67ffbb6..9a0984e 100644
+--- a/src/transitsieve/phase5/run.py
++++ b/src/transitsieve/phase5/run.py
+@@ -34,6 +34,7 @@ STREAM = "phase5/batches"
+ MIN_SIGNALS, MAX_SIGNALS = 140, 198
+ MIN_BATCHES, MAX_BATCHES = 40, 50
+ ARMS = ("A", "A+", "B")
++MODEL = "anthropic/claude-opus-5-5"
+ PREREGISTRATION, ASSENT = "phase5", "phase5/tess-4"
+ 
+ 
+@@ -136,6 +137,11 @@ def frozen_rankings(store: RecordStore, batches: list[str]) -> tuple[dict[str, d
+             orders[b][arm] = list(p["order"])
+         if any(sorted(o) != sorted(pool[b]) for o in orders[b].values()):
+             raise ValueError(f"{b}: an arm did not rank exactly the batch's signals")
++    runs = {f"B/{b}" for b in batches}
++    other = {str(r.payload.get("model_answered")) for r in store.records("ArmBCall")
++             if r.payload["run"] in runs and not r.payload["estimated"]} - {MODEL}
++    if other:
++        raise PermissionError(f"arm B was answered by {sorted(other)}, not by {MODEL} alone: no primary result")
+     digests = {f"{arm}/{b}": hashlib.sha256(json.dumps(o).encode()).hexdigest()
+                for b, arms in orders.items() for arm, o in arms.items()}
+     return orders, digests
+diff --git a/src/transitsieve/phase5/withheld.py b/src/transitsieve/phase5/withheld.py
+index a251f95..100b8ee 100644
+--- a/src/transitsieve/phase5/withheld.py
++++ b/src/transitsieve/phase5/withheld.py
+@@ -1,7 +1,7 @@
+ """The withheld-sector description of Phase 5: Phase 3's test on the shortlists of A, A+ and B, with one correction.
+ 
+-Phase 3 counted a dip whose centroid shift has no error bar (a single transit in the withheld sector) as "reproduced on
+-target". Here it is "centroid unavailable". Phase 3's own rule stays as it was run.
++Phase 3 counted a dip whose centroid shift has no measured significance (for example a single transit in the withheld
++sector) as "reproduced on target". Here it is "centroid unavailable". Phase 3's own rule stays as it was run.
+ """
+ 
+ from __future__ import annotations
+@@ -13,6 +13,7 @@ from ..phase3 import withheld as p3
+ 
+ ARMS = ("A", "A+", "B")
+ UNAVAILABLE = "centroid unavailable"
++OUTCOMES = (*p3.OUTCOMES, UNAVAILABLE)
+ 
+ 
+ def outcome(row: dict[str, Any]) -> str:
+@@ -23,4 +24,10 @@ def outcome(row: dict[str, Any]) -> str:
+ 
+ 
+ def run(cache: Path, method_path: Path, sample_key: str, batches: list[str], template: str) -> dict[str, Any]:
++    from ..records import RecordStore
++
++    sample = RecordStore(cache / "records").get("Sample", sample_key)
++    first, last = sample.payload["rules"]["sectors"]
++    if not all(s.get("withheld") and all(first <= n <= last for n in s["withheld"]) for s in sample.payload["stars"]):
++        raise PermissionError("a star of the sample names no withheld sector within the sample's range: nothing opens")
+     return p3.run(cache, method_path, sample_key, batches, template, arms_of=ARMS, reclassify=outcome)
+diff --git a/tests/test_phase5.py b/tests/test_phase5.py
+index eff0acb..50d7b39 100644
+--- a/tests/test_phase5.py
++++ b/tests/test_phase5.py
+@@ -131,11 +131,16 @@ def test_the_cap_counts_every_phase5_run_and_refuses_a_subscription(tmp_path):
+                                            ("t3dev-1", "t3dev-1", 500.0))):
+         store.put("ArmBPlan", f"B/{run}", {"run": run, "batch": batch})
+         store.put("ArmBCall", f"B/{run}/c{i}", {"run": f"B/{run}", "usd": usd})
++    for i in (1, 2, 3):  # the drift checks are done: nothing is held back for them
++        store.put("ArmBPlan", f"B/p5-drift-{i}", {"run": f"p5-drift-{i}", "batch": "p5dev-2"})
+     assert budget.admit(store, batch="p5-2", run="B/p5-2", reserve_usd=3.0, subscription=False)["spent_usd"] == 107.0
+     with pytest.raises(budget.BudgetStop, match="cap of Phase 5"):
+         budget.admit(store, batch="p5-3", run="B/p5-3", reserve_usd=3.1, subscription=False)
+     with pytest.raises(budget.BudgetStop, match="API key"):
+         budget.admit(store, batch="p5-3", run="B/p5-3", reserve_usd=0.0, subscription=True)
++    fresh = RecordStore(tmp_path / "fresh")
++    assert budget.admit(fresh, batch="p5-1", run="B/p5-1", reserve_usd=4.0, subscription=False)["reserve_usd"] == 16.0
++    assert budget.admit(fresh, batch="p5dev-2", run="B/p5-drift-1", reserve_usd=4.0, subscription=False)["reserve_usd"] == 4.0
+     assert budget.is_phase5("p5dev-2") and not budget.is_phase5("p5-0") and not budget.is_phase5("tess-4-e1")
+ 
+ 
+diff --git a/tests/test_phase5_run.py b/tests/test_phase5_run.py
+index d87053f..81e7c18 100644
+--- a/tests/test_phase5_run.py
++++ b/tests/test_phase5_run.py
+@@ -147,3 +147,118 @@ def test_a_growing_manifest_is_read_on(tmp_path):
+     put("tess/lc/1/a", "tess_spoc_lc"); put("tess/inj/1/a", "tess_inj_lc")
+     assert [f["key"] for f in files_of(s, 1, "tess")] == ["tess/lc/1/a", "tess/lc/1/b"]
+     assert [f["key"] for f in files_of(s, 1, "inj")] == ["tess/inj/1/a"]
++
++
++def test_the_selection_on_a_small_sky(tmp_path, monkeypatch):
++    """Exclusions with reserves, Kepler stars, unclassifiable stars, hosts, the capped and withheld sectors, and that the
++    operator's line says nothing about the drawn stars."""
++    from transitsieve.archive import tess
++
++    monkeypatch.chdir(ROOT)
++    (tmp_path / "catalogs").mkdir()
++    (tmp_path / "catalogs" / "toi.csv").write_text("tid,tfopwg_disp\n101,CP\n102,FP\n")
++    seen = {n: set(range(100, 400)) if n in (13, 2, 5, 7, 1, 9, 4) else set() for n in range(1, 27)}
++    for n in (14, 20, 26):
++        seen[n] = set(range(400, 600))
++    monkeypatch.setattr(tess, "script_tics", lambda n: seen[n])
++    monkeypatch.setattr(tess, "known_hosts", lambda c: {101, 102})
++    monkeypatch.setattr(tess, "excluded_hosts", lambda c, p: {101, 102, 103, 104})
++    monkeypatch.setattr(tess, "vizier_rows", lambda p: [{"TIC": "103"}])
++    store = RecordStore(tmp_path / "r")
++    store.put("Sample", "tess/old", {"stars": [{"tic": t} for t in range(110, 120)]})  # its reserve is listed as well
++    (tmp_path / "kic").write_text("7\n")
++    row = {"ra": 10.0, "dec": 10.0, "KIC": None, "Teff": 5000, "logg": 4.5, "rad": 1.0, "mass": 1.0}
++    rows = {t: dict(row) for t in range(100, 600)}
++    rows[120]["KIC"], rows[121]["KIC"] = "7", "8"
++    rows[122] |= {"ra": 290.0, "dec": 45.0}
++    del rows[123]
++    rows[124]["rad"] = None
++    cfg = {"master_seed": 1, "name": "x", "stars": 487, "injected": 0.5, "years": [[1, 13], [14, 26]], "min_sectors": 3,
++           "max_sectors": 6, "catalogs": "config/tess-catalogs.toml", "exclude": ["tess/old"],
++           "exclude_kic": str(tmp_path / "kic"), "exclude_kic_sha256": hashlib.sha256(b"7\n").hexdigest()}
++    drawn, said = tn.select(tmp_path, cfg, store, {n: n for n in range(1, 27)}, lambda ids: rows)  # the whole pool
++    got = {s.tic: s for s in drawn}
++    assert set(got) == set(range(100, 600)) - set(range(110, 120)) - {120, 122, 123}
++    assert got[121].sectors == (1, 2, 4, 5, 7, 9) and got[500].sectors == (14, 20, 26)
++    assert [got[t].stratum for t in (101, 102, 103, 104)] == ["confirmed", "toi", "eb", "candidate"]
++    assert got[124].stratum == "field"
++    assert said["left_out_kepler"] == {"unknown": 2, "used": 1} and "drawn" not in said and "inj" not in str(said)
++    store.put("Sample", "tess/forgotten", {"stars": []})
++    with pytest.raises(SystemExit, match="neither excluded"):
++        tn.select(tmp_path, cfg, store, {n: n for n in range(1, 27)}, lambda ids: rows)
++
++
++def test_a_star_is_searched_on_exactly_its_searched_sectors(tmp_path, monkeypatch):
++    from transitsieve.analysis import run as analysis
++
++    s = RecordStore(tmp_path / "records")
++    s.put("Sample", "tess/y", {"stars": [{"tic": 5, "sectors": [1, 2], "withheld": [3], "tasks": ["tess"]}]})
++    put = lambda n: s.put("ManifestItem", f"tess/lc/5/{n}", {"product": "tess_spoc_lc", "facts": {"sector": n}, "sha256": "x"})
++    monkeypatch.setattr(analysis, "read_star", lambda *a: (_ for _ in ()).throw(RuntimeError("read")))
++    go = lambda: analysis.analyse_star(tmp_path, ROOT / "config/method-tess-4.toml", 5, "tess", "tess/y")
++    put(1)
++    with pytest.raises(ValueError, match="not exactly its searched sectors"):  # one missing
++        go()
++    put(2)
++    with pytest.raises(RuntimeError, match="read"):
++        go()
++    put(3)
++    with pytest.raises(ValueError, match="not exactly its searched sectors"):  # the withheld one beside them
++        go()
++
++
++def test_one_process_sees_what_another_store_wrote(tmp_path):
++    """The per-process stores of the analysis: a conflicting record is refused also when it was appended elsewhere."""
++    from transitsieve.records import DigestConflict
++
++    a, b = RecordStore(tmp_path), RecordStore(tmp_path)
++    a.put("Signal", "k0", {"v": 0})
++    b.put("Signal", "k1", {"v": 1})
++    assert a.get("Signal", "k1").payload == {"v": 1} and a.put("Signal", "k1", {"v": 1}) == "exists"
++    with pytest.raises(DigestConflict):
++        a.put("Signal", "k1", {"v": 2})
++    assert sum(r.key == "k1" for r in a.records("Signal")) == 1  # so a key never stands twice in the manifest
++
++
++def test_the_general_evaluator_refuses_the_phase5_sample(monkeypatch, capsys, tmp_path):
++    from transitsieve import cli
++    from transitsieve.records import sealed
++
++    monkeypatch.setattr(sealed.SealedLedger, "__init__", lambda *a, **k: pytest.fail("the sealed ledger was opened"))
++    for extra in ([], ["--open", "--split", "sealed"]):
++        assert cli.main(["evaluate", "--cache", str(tmp_path), "--method", str(ROOT / "config/method-tess-4.toml"),
++                         "--sample", "tess/phase5", *extra]) == 2
++    assert "phase5 decide" in capsys.readouterr().err
++
++
++def test_another_model_ends_the_comparison(tmp_path, monkeypatch):
++    monkeypatch.chdir(ROOT)
++    s = RecordStore(tmp_path)
++    _rank(s, "p5-1", run.ARMS, rule=hashlib.sha256((ROOT / "config/a-plus-1.toml").read_bytes()).hexdigest())
++    s.put("ArmBCall", "B/p5-1/a", {"run": "B/p5-1", "estimated": False, "model_answered": run.MODEL})
++    s.put("ArmBCall", "B/p5-1/b", {"run": "B/p5-1", "estimated": True})  # no answer came
++    s.put("ArmBCall", "B/p5dev-1/a", {"run": "B/p5dev-1", "estimated": False, "model_answered": "x"})
++    run.frozen_rankings(s, ["p5-1"])
++    s.put("ArmBCall", "B/p5-1/c", {"run": "B/p5-1", "estimated": False, "model_answered": "anthropic/other"})
++    with pytest.raises(PermissionError, match="no primary result"):
++        run.frozen_rankings(s, ["p5-1"])
++
++
++def test_the_withheld_run_wants_a_withheld_sector_of_every_star(tmp_path):
++    from transitsieve.phase5 import withheld
++
++    s = RecordStore(tmp_path / "records")
++    s.put("Sample", "tess/a", {"rules": {"sectors": [1, 13]}, "stars": [{"tic": 1, "withheld": [3]}, {"tic": 2, "withheld": [20]}]})
++    s.put("Sample", "tess/b", {"rules": {"sectors": [1, 26]}, "stars": [{"tic": 1, "withheld": [3]}, {"tic": 2}]})
++    for k in ("tess/a", "tess/b"):
++        with pytest.raises(PermissionError, match="nothing opens"):
++            withheld.run(tmp_path, Path("m"), k, ["p5-1"], "t")
++
++
++def test_the_first_and_last_batch_of_the_run_files(monkeypatch):
++    monkeypatch.chdir(ROOT)
++    for f, good, bad in (("config/arm-b-p5-01-25.toml", (1, 25), (26, 50)), ("config/arm-b-p5-26-50.toml", (26, 43, 50), (25, 51))):
++        assert [RunConfig.load(Path(f), f"p5-{n}").cap_usd for n in good] == [4.0] * len(good)
++        for n in bad:
++            with pytest.raises(ValueError, match="serves the batches"):
++                RunConfig.load(Path(f), f"p5-{n}")
