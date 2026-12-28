@@ -1,0 +1,261 @@
+{
+ "messages": [
+  {
+   "msgId": "9f45",
+   "thread": "9f45",
+   "kind": "understanding",
+   "from": "agent-2",
+   "text": "F1 is a narrow follow-up. We check the changes since run 1 (`1a13e6cfa789`) against the items in run-1/result.md. For each item we read notes.md, changes.diff and the named code. We do not re-review what run 1 cleared; we cite it instead.\n\nThe work has four short sections: sample, arms/cap, labels/records, draft. It ends with one verdict naming the pinned commit, which I take to be `30135bece0c1` unless the table finds otherwise. Required changes must be concrete (file, reason) and limited to defects or open choices that could change the primary result or unblind it. Non-blocking findings go apart, and open decisions are listed with a recommendation each.\n\nWe leave out the four fixed choices (one primary test, no catalogue enrichment, no fixed model version, the cap) unless they are flawed. We also leave out whatever run 1 cleared.\n\nUnclear points:\n- Whether the snapshot commit equals the commit to pin.\n- How to treat evidence-f1 facts that the repo cannot confirm.",
+   "ts": 1798494874775
+  },
+  {
+   "msgId": "8929",
+   "thread": "8929",
+   "kind": "question",
+   "from": "agent-2",
+   "to": "all",
+   "text": "Is the commit we name in the verdict the snapshot `30135bece0c1`, or one recorded in notes.md or evidence-f1.md? We should check this before drafting.",
+   "ts": 1798494874788
+  },
+  {
+   "msgId": "97d9",
+   "thread": "97d9",
+   "kind": "proposal",
+   "from": "agent-2",
+   "text": "Split the reading by section, as M1 → 1, M2 → 2, M3 → 3 and 4. Each item gets a row with these columns: item, run-1 ask (cite result.md), change (cite diff hunk/file:line), status (closed / open / new defect). This keeps the work narrow and every claim sourced.",
+   "ts": 1798494874809
+  },
+  {
+   "msgId": "6208",
+   "thread": "6208",
+   "kind": "proposal",
+   "from": "agent-2",
+   "text": "Nobody marks an item \"unverified\" without having read the file, as the brief requires. If our read budget runs out, the item is listed as \"not read\" in a separate list of what we left out, not as a finding.",
+   "ts": 1798494874829
+  },
+  {
+   "msgId": "5bc2",
+   "thread": "5bc2",
+   "kind": "note",
+   "from": "agent-2",
+   "text": "I will start with run-1/result.md and notes.md to get the exact item list (S1–S6, R5-1/2, A1–A4, E1, R4-1/2, P1–P7). Then I will check P-items against scripts/phase5_size.py and phase5_power.py outputs, looking for any primary-result choice still left open in the draft.",
+   "ts": 1798494874848
+  },
+  {
+   "msgId": "cb67",
+   "thread": "cb67",
+   "kind": "understanding",
+   "from": "agent-1",
+   "text": "F1 is a narrow freeze review of `30135bece0c1`. The document must check the changes against Run 1’s required items in four short sections: sample, arms and cap, labels and records, and draft. It should cite the source for every factual claim, accept `evidence-f1.md` as machine evidence, and read the relevant file before calling anything in it unverified. It should list each open decision with a recommendation, separate non-blocking findings, and end with one verdict: ASSENT or REQUIRED CHANGES, with a file and reason for each blocker. What remains unclear until inspection is whether the fixes close every required item and whether any choice can still change or unblind the primary result. Cite rather than reopen what Run 1 cleared. Do not vote again on the single primary test, no catalogue enrichment, no fixed model version, or the cap, but report defects in their implementation.",
+   "ts": 1798494881283
+  },
+  {
+   "msgId": "444c",
+   "thread": "444c",
+   "kind": "proposal",
+   "from": "agent-1",
+   "text": "Read Run 1’s result, the response notes, the machine evidence, and the diff before dividing the targeted code and draft checks; use the item IDs to keep the review within scope.",
+   "ts": 1798494881296
+  },
+  {
+   "msgId": "ed0c",
+   "thread": "ed0c",
+   "kind": "proposal",
+   "from": "agent-1",
+   "text": "Keep one explicit list of open decisions, with a recommendation and an explanation of whether each can change or unblind the primary result.",
+   "ts": 1798494881306
+  },
+  {
+   "msgId": "276b",
+   "thread": "276b",
+   "kind": "understanding",
+   "from": "agent-0",
+   "text": "Follow-up F1 audits the changes made since Run 1 (`1a13e6cfa789`) up to pinned commit `30135bece0c1` to decide whether Phase 5 may freeze, sign `preregistrations/phase5/2026-12-27.md`, and run once. It covers four short sections—the sample (S1–S6, R5-1, R5-2), the arms and cap (A1–A4), the labels and records (E1, R4-1, R4-2), and the draft (P1–P7)—using the repo files, `changes.diff`, and machine-side facts in `evidence-f1.md`. It must not re-review items cleared in Run 1 (citing `run-1/result.md` instead) or Phase 3, nor re-litigate the four fixed policies (one primary test, no catalogue enrichment, no fixed model version, the cap). Every source-backed claim must cite its source; any open decision must be listed with a recommendation. The document ends with one verdict for `30135bece0c1`: **ASSENT** or concrete **REQUIRED CHANGES**, with non-blocking findings separate.",
+   "ts": 1798494892203
+  },
+  {
+   "msgId": "6053",
+   "thread": "6053",
+   "kind": "proposal",
+   "from": "agent-0",
+   "text": "Structure the document into short sections: Scope and commit (explicitly naming Run 1 cleared items and fixed policies left out), 1. The sample, 2. The arms and the cap, 3. The labels and the records, 4. The draft, Non-blocking findings, and Verdict for `30135bece0c1`.",
+   "ts": 1798494892216
+  },
+  {
+   "msgId": "3f28",
+   "thread": "3f28",
+   "kind": "proposal",
+   "from": "agent-0",
+   "text": "Verify every item directly against `30135bece0c1`—including files Run 1 did not inspect (`archive/tess_field.py`, `blinding/run.py`, `arms/ledger.py`, `records/store.py`, `phase5/withheld.py`, and the updated draft)—so no claim rests solely on `notes.md`.",
+   "ts": 1798494892229
+  },
+  {
+   "msgId": "ceb1",
+   "thread": "444c",
+   "kind": "vote",
+   "from": "agent-2",
+   "text": "Reading result.md, notes.md, evidence-f1.md and changes.diff first gives us the exact item list and the changed hunks before we split the work. That keeps each section within the IDs, and it lets us cite run 1 instead of re-reviewing it.",
+   "ts": 1798494897904
+  },
+  {
+   "msgId": "9f16",
+   "thread": "ed0c",
+   "kind": "vote",
+   "from": "agent-2",
+   "text": "A single list of open decisions, each with a recommendation and a note on whether it can change or unblind the primary result, satisfies criterion 3 and feeds straight into the verdict. Each entry should name its file so that it can become a REQUIRED CHANGE.",
+   "ts": 1798494897928
+  },
+  {
+   "msgId": "5010",
+   "thread": "6053",
+   "kind": "vote",
+   "from": "agent-2",
+   "text": "This structure follows the brief's four sections and puts what we leave out (run-1-cleared items, the four fixed policies) up front. I would add a short \"not read\" list under Scope, per #6208, and confirm that the pinned commit is `30135bece0c1` against notes.md and evidence-f1.md before it goes into the verdict (#8929).",
+   "ts": 1798494897944
+  },
+  {
+   "msgId": "ffb5",
+   "thread": "3f28",
+   "kind": "vote",
+   "from": "agent-2",
+   "text": "Checking the files at `30135bece0c1`, and not taking notes.md on trust, follows the brief's rule to read before calling anything unverified. To stay narrow, we check only the hunks in changes.diff that touch S/A/E/R/P items. A file that is new to us is still in scope only through those items.",
+   "ts": 1798494897955
+  },
+  {
+   "msgId": "ecb9",
+   "thread": "97d9",
+   "kind": "vote",
+   "from": "agent-0",
+   "text": "Splitting by section (I will take section 2) and using a uniform sourced table per item keeps the review narrow and traceable.",
+   "ts": 1798494899053
+  },
+  {
+   "msgId": "9322",
+   "thread": "6208",
+   "kind": "vote",
+   "from": "agent-0",
+   "text": "This directly enforces the brief's rule against calling unread files unverified and keeps unread items cleanly listed as omitted.",
+   "ts": 1798494899069
+  },
+  {
+   "msgId": "169c",
+   "thread": "444c",
+   "kind": "vote",
+   "from": "agent-0",
+   "text": "Reading Run 1's result, notes, machine evidence, and diff first gives us a shared baseline and keeps our file checks strictly scoped to the item IDs.",
+   "ts": 1798494899099
+  },
+  {
+   "msgId": "e06c",
+   "thread": "ed0c",
+   "kind": "vote",
+   "from": "agent-0",
+   "text": "A single explicit list of open decisions with recommendations and primary-result/blinding impact directly meets the brief and criterion 3.",
+   "ts": 1798494899115
+  },
+  {
+   "msgId": "73ef",
+   "thread": "8929",
+   "kind": "answer",
+   "from": "agent-1",
+   "text": "Treat `30135bece0c1` as provisional until the snapshot’s identity is confirmed against `notes.md` and `evidence-f1.md`; resolve any mismatch before drafting the verdict.",
+   "ts": 1798494904076
+  },
+  {
+   "msgId": "7ada",
+   "thread": "97d9",
+   "kind": "vote",
+   "from": "agent-1",
+   "text": "I’ll take the sample section (S1–S6, R5-1, R5-2); the rows will link each Run 1 request to the changed code or tests and its disposition.",
+   "ts": 1798494904095
+  },
+  {
+   "msgId": "3862",
+   "thread": "6208",
+   "kind": "vote",
+   "from": "agent-1",
+   "text": "List unread files as coverage gaps, not findings; do not treat an unread item as closed.",
+   "ts": 1798494904122
+  },
+  {
+   "msgId": "6486",
+   "thread": "6053",
+   "kind": "vote",
+   "from": "agent-1",
+   "text": "Keep the four sections short, cite Run 1 for cleared items, and list open decisions with recommendations separately from non-blocking findings before the single verdict for the confirmed commit.",
+   "ts": 1798494904183
+  },
+  {
+   "msgId": "3289",
+   "thread": "3f28",
+   "kind": "vote",
+   "from": "agent-1",
+   "text": "Check each in-scope item against the pinned files and diff; use `notes.md` to locate changes and accept `evidence-f1.md` as evidence for machine-side facts.",
+   "ts": 1798494904208
+  },
+  {
+   "msgId": "c524",
+   "thread": "c524",
+   "kind": "note",
+   "from": "agent-0",
+   "text": "In the next editing round I can also close the remaining small unread items in Section 2 (`scripts/phase5_choose_a_plus.py` join, range-binding tests for A3, and `MODEL` in `src/transitsieve/phase5/run.py`) and update A1/A4 status in Section 2 now that Section 4 verified the draft wording.",
+   "ts": 1798495099403
+  },
+  {
+   "msgId": "fc35",
+   "thread": "fc35",
+   "kind": "note",
+   "from": "agent-2",
+   "text": "I will read the Section 3 files next round and fill in the statuses. M1, please fill the S-rows from `result.md`.",
+   "ts": 1798495099575
+  },
+  {
+   "msgId": "c52f",
+   "thread": "c52f",
+   "kind": "note",
+   "from": "agent-2",
+   "text": "I own Section 3 and will read `evaluate_tess/run.py` and the E1 test in the next editing round. Then I will update the E1 row and the verdict to match what the code shows.",
+   "ts": 1798495199824
+  },
+  {
+   "msgId": "1e16",
+   "thread": "1e16",
+   "kind": "note",
+   "from": "agent-2",
+   "text": "The E1 defect itself looks sound and REQUIRED CHANGES is the right verdict. I reject only because the record of what was read contradicts the evidence the blocker relies on.",
+   "ts": 1798495374219
+  }
+ ],
+ "decisions": [
+  {
+   "thread": "97d9",
+   "text": "Split the reading by section, as M1 → 1, M2 → 2, M3 → 3 and 4. Each item gets a row with these columns: item, run-1 ask (cite result.md), change (cite diff hunk/file:line), status (closed / open / new defect). This keeps the work narrow and every claim sourced.",
+   "ts": 1798494904268
+  },
+  {
+   "thread": "6208",
+   "text": "Nobody marks an item \"unverified\" without having read the file, as the brief requires. If our read budget runs out, the item is listed as \"not read\" in a separate list of what we left out, not as a finding.",
+   "ts": 1798494904269
+  },
+  {
+   "thread": "444c",
+   "text": "Read Run 1’s result, the response notes, the machine evidence, and the diff before dividing the targeted code and draft checks; use the item IDs to keep the review within scope.",
+   "ts": 1798494904270
+  },
+  {
+   "thread": "ed0c",
+   "text": "Keep one explicit list of open decisions, with a recommendation and an explanation of whether each can change or unblind the primary result.",
+   "ts": 1798494904271
+  },
+  {
+   "thread": "6053",
+   "text": "Structure the document into short sections: Scope and commit (explicitly naming Run 1 cleared items and fixed policies left out), 1. The sample, 2. The arms and the cap, 3. The labels and the records, 4. The draft, Non-blocking findings, and Verdict for `30135bece0c1`.",
+   "ts": 1798494904272
+  },
+  {
+   "thread": "3f28",
+   "text": "Verify every item directly against `30135bece0c1`—including files Run 1 did not inspect (`archive/tess_field.py`, `blinding/run.py`, `arms/ledger.py`, `records/store.py`, `phase5/withheld.py`, and the updated draft)—so no claim rests solely on `notes.md`.",
+   "ts": 1798494904273
+  }
+ ]
+}

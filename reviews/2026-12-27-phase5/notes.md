@@ -29,3 +29,20 @@ the interval, the four conclusions, the gate of the withheld run.
 | P5 saturation, P7 drift | fixed in the draft |
 
 Non-blocking items taken: `withhold_last` must be true, the outcomes of the withheld run, its docstring, the scope of recovery.
+
+## F1, at `30135bece0c1`
+
+Task `bmy7tbfya9b7d2ee3`. The first roll call (`rmy7tc1oeca3f784d`) stopped because OpenRouter reported insufficient
+credits, costing 0.003052 USD. The same task ran with direct `google/gemini-4-neon` instead; GPT-6.2 Sol and Claude
+Opus 5.5 unchanged. Run `rmy7tek6t322de5cc` completed with 952,431 tokens, 4.290339 USD (`f1/result.md`,
+`f1/discussion.json`). Total review spend 8.861436 USD. Verdict: **REQUIRED CHANGES**, one blocker, E1.
+
+- The general TESS evaluator now rejects `tess/phase5` before constructing `SealedLedger`, through the CLI and the Python
+  command entry point. The dedicated evaluator checks the Phase 5 guard and every drawn batch's frozen rankings, then
+  verifies `Phase5Opening` against those rankings and this evaluator's digest before reading any split or label.
+  `phase5 decide` no longer replaces the legacy guard or claim at runtime. The matching, rows and calculation are unchanged.
+- Direct rejection tested on every split; the dedicated path refuses Phase 3 assent, absent preregistration, missing ranking,
+  absent or mismatched opening, and passes the gate with the correct opening. Targeted result: 29 passed.
+- Recomputed the evaluator digest (`72d614a9e00f`); the draft now pins this digest. Earlier phase records are untouched.
+- The draft clarifies N1–N4 without changing the research design: unplanned drift allowance, answered calls versus estimates,
+  public operational tasks versus pseudonymous dossiers, and the development-only saturation figure.

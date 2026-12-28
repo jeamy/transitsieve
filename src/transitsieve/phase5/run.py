@@ -231,16 +231,8 @@ def open_and_decide(cache: Path, preregistration: Path, workers: int | None = No
         raise PermissionError("the labels were opened for other rankings or another evaluator")
     prefix = f"tess/{METHOD}/{SAMPLE.removeprefix('tess/')}/{SPLIT}/{ev}"
     if sealed.get("EvaluationIndex", prefix) is None:
-        # Only the guard and the claim are Phase 5's; the matching and its digest stay as reviewed in Phase 3. The claim
-        # is `Phase5Opening` above: it binds the opening to these rankings, and a stopped evaluation can go on.
-        theirs = tess_run.guard, tess_run.claim_opening
-        tess_run.guard, tess_run.claim_opening = guard, lambda *a, **k: None
-        try:
-            if tess_run.cmd_evaluate(cache, METHOD_FILE, workers, sample_key=SAMPLE, split=SPLIT, open_=True,
-                                     preregistration=preregistration):
-                raise RuntimeError("the evaluation of some curves failed")
-        finally:
-            tess_run.guard, tess_run.claim_opening = theirs
+        if tess_run.evaluate_phase5(cache, preregistration, workers):
+            raise RuntimeError("the evaluation of some curves failed")
     strata = {int(r.key.rsplit("/", 1)[1]): r.payload["stratum"] for r in sealed.records("SampleLabel")
               if r.key.rsplit("/", 1)[0] == SAMPLE}
     kind = kinds_of([r.payload for r in sealed.records("EvaluationRow") if r.key.startswith(prefix + "/")], strata)

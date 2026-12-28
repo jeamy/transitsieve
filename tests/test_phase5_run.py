@@ -222,13 +222,60 @@ def test_one_process_sees_what_another_store_wrote(tmp_path):
 
 def test_the_general_evaluator_refuses_the_phase5_sample(monkeypatch, capsys, tmp_path):
     from transitsieve import cli
-    from transitsieve.records import sealed
+    from transitsieve.evaluate_tess import run as tess_run
 
-    monkeypatch.setattr(sealed.SealedLedger, "__init__", lambda *a, **k: pytest.fail("the sealed ledger was opened"))
+    monkeypatch.setattr(tess_run, "SealedLedger", lambda *a, **k: pytest.fail("the sealed ledger was opened"))
+
     for extra in ([], ["--open", "--split", "sealed"]):
         assert cli.main(["evaluate", "--cache", str(tmp_path), "--method", str(ROOT / "config/method-tess-4.toml"),
                          "--sample", "tess/phase5", *extra]) == 2
     assert "phase5 decide" in capsys.readouterr().err
+
+    for split, open_ in (("development", False), ("threshold", False), ("sealed", True), ("reserve", True)):
+        with pytest.raises(SystemExit, match="phase5 decide"):
+            tess_run.cmd_evaluate(tmp_path, ROOT / "config/method-tess-4.toml", None, sample_key=run.SAMPLE,
+                                  split=split, open_=open_)
+
+
+def test_the_phase5_evaluator_demands_assent_rankings_and_their_opening(tmp_path, monkeypatch):
+    from transitsieve.evaluate import run as base
+    from transitsieve.evaluate_tess import run as tess_run
+    from transitsieve.records.sealed import SealedLedger
+
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(base, "build_differs", lambda commit: None if commit == "reviewed" else "wrong build")
+    store = RecordStore(tmp_path / "records")
+    pre = ROOT / "preregistrations/phase5/2026-12-27.md"
+    go = lambda: tess_run.evaluate_phase5(tmp_path, pre, None)
+    store.put("ReviewAssent", run.METHOD, {"method": hashlib.sha256(run.METHOD_FILE.read_bytes()).hexdigest(),
+                                          "commit": "reviewed"})
+    with pytest.raises(SystemExit, match="no review assent phase5/tess-4"):
+        go()
+    store.put("ReviewAssent", run.ASSENT, store.get("ReviewAssent", run.METHOD).payload)
+    with pytest.raises(SystemExit, match="preregistration is not recorded"):
+        go()
+    store.put("Preregistration", run.PREREGISTRATION, {"sha256": hashlib.sha256(pre.read_bytes()).hexdigest()})
+    store.put("Phase5Draw", "phase5", {"batches": {"p5-1": {}}})
+    _rank(store, "p5-1", ("A", "A+"), rule=hashlib.sha256(run.A_PLUS_FILE.read_bytes()).hexdigest())
+    with pytest.raises(SystemExit, match="ranking B of p5-1 is missing"):
+        go()
+    _rank(store, "p5-1", ("B",))
+    monkeypatch.setattr(tess_run, "tasks_of", lambda *a: pytest.fail("reached the sample before its opening"))
+    with pytest.raises(SystemExit, match="no Phase5Opening"):
+        go()
+    _, digests = run.frozen_rankings(store, ["p5-1"])
+    opening = {"rankings": digests, "evaluator": tess_run.evaluator_digest()}
+    sealed = SealedLedger(tmp_path / "sealed")
+    monkeypatch.setattr(tess_run, "SealedLedger", lambda *a: type("WrongOpening", (), {
+        "get": lambda self, *a: type("Record", (), {"payload": opening | {"rankings": {}}})()
+    })())
+    with pytest.raises(SystemExit, match="no Phase5Opening"):
+        go()
+    monkeypatch.setattr(tess_run, "SealedLedger", SealedLedger)
+    sealed.put("Phase5Opening", "phase5", opening)
+    monkeypatch.setattr(tess_run, "tasks_of", lambda *a: [])
+    with pytest.raises(SystemExit, match="no task of tess/phase5"):
+        go()
 
 
 def test_another_model_ends_the_comparison(tmp_path, monkeypatch):

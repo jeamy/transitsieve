@@ -228,6 +228,27 @@ def summarize(rows: list[dict[str, Any]], strata: dict[int, str], index: dict, c
 
 def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_key: str,
                  split: str | None = None, open_: bool = False, preregistration: Path | None = None) -> int:
+    from ..phase5.run import SAMPLE as PHASE5
+
+    if sample_key == PHASE5:
+        raise SystemExit(f"refused: {PHASE5} is evaluated by `phase5 decide` alone")
+    return _evaluate(cache, method_path, workers, sample_key=sample_key, split=split, open_=open_,
+                     preregistration=preregistration)
+
+
+def evaluate_phase5(cache: Path, preregistration: Path, workers: int | None) -> int:
+    """The Phase 5 path, which requires the recorded opening for the current frozen rankings."""
+    from ..phase5.run import METHOD_FILE, SAMPLE, SPLIT
+
+    return _evaluate(cache, METHOD_FILE, workers, sample_key=SAMPLE, split=SPLIT, open_=True,
+                     preregistration=preregistration)
+
+
+def _evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_key: str,
+              split: str | None, open_: bool, preregistration: Path | None) -> int:
+    from ..evaluate.run import Refused
+    from ..phase5 import run as phase5
+
     method, sha = load_method(method_path)
     if method.get("mission") != "TESS":
         raise SystemExit(f"{method_path}: not a TESS method")
@@ -240,14 +261,25 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
                                                             else "is open; --open is for a sealed split"))
     name = method["name"]
     store = RecordStore(cache / "records")
-    sealed = SealedLedger(cache / "sealed")
-    if split in SEALED_SPLITS:
-        from ..evaluate.run import Refused
-
+    if sample_key == phase5.SAMPLE:
+        if split != phase5.SPLIT:
+            raise SystemExit(f"refused: {sample_key} has only the {phase5.SPLIT} split")
         try:
-            pre_sha = guard(store, name, sha, preregistration)
-        except Refused as exc:
+            phase5.guard(store, name, sha, preregistration)
+            _, rankings = phase5.frozen_rankings(store, phase5.names(store))
+        except (Refused, PermissionError) as exc:
             raise SystemExit(f"refused: {exc}") from exc
+        sealed = SealedLedger(cache / "sealed")
+        opening = sealed.get("Phase5Opening", phase5.PREREGISTRATION)
+        if opening is None or opening.payload != {"rankings": rankings, "evaluator": evaluator_digest()}:
+            raise SystemExit("refused: no Phase5Opening for these frozen rankings and evaluator")
+    else:
+        sealed = SealedLedger(cache / "sealed")
+        if split in SEALED_SPLITS:
+            try:
+                pre_sha = guard(store, name, sha, preregistration)
+            except Refused as exc:
+                raise SystemExit(f"refused: {exc}") from exc
     tasks = tasks_of(store, None, False, sample_key)
     splits = splits_of(store, sealed, sample_key, sorted({k for k, _ in tasks}))
     tasks = [t for t in tasks if splits[t[0]] == split]
@@ -259,7 +291,7 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
         index = signal_index(store, name, sha, curves + controls)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
-    if split in SEALED_SPLITS:  # every curve is analysed: the one opening is claimed before any label is read
+    if split in SEALED_SPLITS and sample_key != phase5.SAMPLE:  # Phase 5 claimed its opening above
         try:
             claim_opening(sealed, sample_key, split, name, {"method": sha, "evaluator": evaluator_digest(),
                                                             "preregistration": pre_sha})

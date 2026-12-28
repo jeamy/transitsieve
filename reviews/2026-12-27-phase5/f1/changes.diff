@@ -1,0 +1,235 @@
+diff --git a/preregistrations/phase5/2026-12-27.md b/preregistrations/phase5/2026-12-27.md
+index 94dd07f..ed5e173 100644
+--- a/preregistrations/phase5/2026-12-27.md
++++ b/preregistrations/phase5/2026-12-27.md
+@@ -33,7 +33,7 @@ All on open development stars, which are excluded here:
+ | Arm A | SDE, then SNR, then pseudonym (`arms/a.py`) |
+ | Arm A+ | `config/a-plus-1.toml`, SHA-256 `c96139e2d0195a2bf978548ec58e32471fd6a0f87f7f34bbd465973e60f11b52` (`arms/a_plus.py`) |
+ | Arm B | Claude Opus 5.5 through FORUM's single calls, Phase 3's prompt, anchors, groups of 20 and merge of 40; `config/arm-b-p5-01-25.toml`, SHA-256 `81b91d5d8537103dce38c49bb0e08273816184d1d6461fd1d84dfe90b933e7a6`, and `config/arm-b-p5-26-50.toml`, SHA-256 `b4db4694b8c1042b7eb42fbe16b5a1d2bd2f82079d8b2be0e5090dd7baf0f054` |
+-| Evaluator digest | `55129b31bbb6` |
++| Evaluator digest | `72d614a9e00f` |
+ | Code | the commit of the review's assent, in the record `ReviewAssent phase5/tess-4`; the opening refuses another build |
+ 
+ ## The sample
+@@ -47,7 +47,8 @@ All on open development stars, which are excluded here:
+   injection, carry a blind injected transit. A host has T_eff, log g, radius and mass in its TIC row, inside the limb-darkening
+   grid, and no TOI, confirmed planet, catalogued binary or ExoMiner++ candidate. Recovery is reported for such stars.
+ - **Withheld:** the last capped sector of each star is not fetched and not searched.
+-- The composition of the drawn stars is not printed; it stays sealed until the rankings are frozen.
++- Catalogue strata are not printed and stay sealed until the rankings are frozen. The public sample record has the
++  operational `tasks` field (including `inj`); arm dossiers are pseudonymised and contain no TIC.
+ - Expected at Phase 3's rates (`scripts/phase5_size.py`, `results/phase5-size-2026-12-27.json`): 8,009 signals, 56 batches
+   (5th to 95th percentile 48 to 66), 26 signals of injected stars and about 17 true signals a batch. The chance of 50 batches
+   is 90%, of 40 above 99.9%.
+@@ -65,8 +66,9 @@ The stages of `scripts/phase5-run.sh`, dossier template `b4421eecc379`:
+ 1. Signature; the records `ReviewAssent phase5/tess-4` and `Preregistration phase5`; `fetch tess-natural`; `inject`; `analyse` with tess-4 by the full search.
+ 2. `phase5 draw`, `phase5 dossiers`, then A, A+ and B for every batch, the batches in order.
+ 3. `phase5 decide`: refuses unless all three arms have ranked exactly the same signals of every batch, A+ with the frozen
+-   rule. It writes the digests of all rankings, then reads the labels and decides. The
+-   general `evaluate` command refuses this sample.
++   rule. It writes all ranking digests to `Phase5Opening`; the Phase 5 evaluator verifies them against the current rankings
++   and checks its own digest and the Phase 5 guard before reading labels. The general CLI and its Python entry point both
++   refuse this sample before opening the sealed ledger.
+ 4. `phase5 withheld`: the withheld sectors of the shortlisted signals.
+ 
+ ## The primary test
+@@ -97,10 +99,10 @@ differences normal with the given spread, rounded to whole numbers. The cells gi
+ If the true gain is exactly 1, the observed mean is at least 1 only about half the time; the first two lines of the table of
+ conclusions are then equally likely. The spread is an assumption; two rehearsal batches cannot measure it.
+ 
+-**Saturation.** With about 17 true signals a batch an arm fills all 20 places in about 5% of the batches
+-(`results/phase5-ceiling-2026-12-26.json`, the row of 16.8 true signals; the shares in that file are those of the
+-development stars). It can only make a gain look smaller. Its frequency is reported; it leads to no redraw and no other
+-analysis.
++**Saturation.** Arm B filled all 20 places in about 5% of simulated development batches with 16.8 true signals per
++batch (`results/phase5-ceiling-2026-12-26.json`). That row is close to the Phase 5 forecast of 17.3 true signals per batch,
++but the rate may be higher in Phase 5. The observed frequency is reported for every arm; it leads to no redraw or change
++in analysis.
+ 
+ ## Described, not tested
+ 
+@@ -116,8 +118,9 @@ analysis.
+ 
+ - **A+ and missing values:** a signal without a diagnostics record, or a record without a field, stops the ranking. A value the
+   search could not measure is present as empty; it does not make a signal suspicious, and the ranking counts such cases.
+-- **No fixed version is available:** FORUM reports the name `claude-opus-5-5` only. It is recorded for every call. If a Phase 5
+-  call is answered under another name, or without one, the run stops and **there is no primary result**.
++- **No fixed version is available:** FORUM reports the name `claude-opus-5-5` only. It is recorded for every answered call. If a
++  call ranking a drawn batch is answered under another name, or without one, the run stops and **there is no primary result**.
++  A call with no answer can carry an estimated charge but provides no model name.
+ - **Drift:** the open batch p5dev-2 is ranked again before the first batch, after batch 25 and after the last drawn batch,
+   be it 50 or fewer (`config/arm-b-p5-drift-1.toml` to `-3.toml`). Reported: the overlap of the first 20 with the
+   rehearsal's and the true signals in them. For comparison, two runs of the same day shared 16 of 20. A check that cannot be
+@@ -128,7 +131,7 @@ analysis.
+   result**. No batch is dropped or replaced once ranking has begun. The rule for 40 to 49 batches applies before that only.
+ - **Cap:** 4 USD a batch, 110 USD for all of arm B in Phase 5 (`phase5/budget.py`), billed by API key; 3.80 USD are spent. Every
+   call is booked, a call without an answer at its worst case, and a resume adds to what was booked. Before each batch 4 USD are
+-  held for it and for each drift check still to come. Batches run one after the other. Expected in all: about 92 USD.
++  held for it and for each drift check not yet planned. Batches run one after the other. Expected in all: about 92 USD.
+ 
+ ## What the result cannot say
+ 
+diff --git a/src/transitsieve/evaluate_tess/run.py b/src/transitsieve/evaluate_tess/run.py
+index 88a1510..0ce7894 100644
+--- a/src/transitsieve/evaluate_tess/run.py
++++ b/src/transitsieve/evaluate_tess/run.py
+@@ -228,6 +228,27 @@ def summarize(rows: list[dict[str, Any]], strata: dict[int, str], index: dict, c
+ 
+ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_key: str,
+                  split: str | None = None, open_: bool = False, preregistration: Path | None = None) -> int:
++    from ..phase5.run import SAMPLE as PHASE5
++
++    if sample_key == PHASE5:
++        raise SystemExit(f"refused: {PHASE5} is evaluated by `phase5 decide` alone")
++    return _evaluate(cache, method_path, workers, sample_key=sample_key, split=split, open_=open_,
++                     preregistration=preregistration)
++
++
++def evaluate_phase5(cache: Path, preregistration: Path, workers: int | None) -> int:
++    """The Phase 5 path, which requires the recorded opening for the current frozen rankings."""
++    from ..phase5.run import METHOD_FILE, SAMPLE, SPLIT
++
++    return _evaluate(cache, METHOD_FILE, workers, sample_key=SAMPLE, split=SPLIT, open_=True,
++                     preregistration=preregistration)
++
++
++def _evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_key: str,
++              split: str | None, open_: bool, preregistration: Path | None) -> int:
++    from ..evaluate.run import Refused
++    from ..phase5 import run as phase5
++
+     method, sha = load_method(method_path)
+     if method.get("mission") != "TESS":
+         raise SystemExit(f"{method_path}: not a TESS method")
+@@ -240,14 +261,25 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
+                                                             else "is open; --open is for a sealed split"))
+     name = method["name"]
+     store = RecordStore(cache / "records")
+-    sealed = SealedLedger(cache / "sealed")
+-    if split in SEALED_SPLITS:
+-        from ..evaluate.run import Refused
+-
++    if sample_key == phase5.SAMPLE:
++        if split != phase5.SPLIT:
++            raise SystemExit(f"refused: {sample_key} has only the {phase5.SPLIT} split")
+         try:
+-            pre_sha = guard(store, name, sha, preregistration)
+-        except Refused as exc:
++            phase5.guard(store, name, sha, preregistration)
++            _, rankings = phase5.frozen_rankings(store, phase5.names(store))
++        except (Refused, PermissionError) as exc:
+             raise SystemExit(f"refused: {exc}") from exc
++        sealed = SealedLedger(cache / "sealed")
++        opening = sealed.get("Phase5Opening", phase5.PREREGISTRATION)
++        if opening is None or opening.payload != {"rankings": rankings, "evaluator": evaluator_digest()}:
++            raise SystemExit("refused: no Phase5Opening for these frozen rankings and evaluator")
++    else:
++        sealed = SealedLedger(cache / "sealed")
++        if split in SEALED_SPLITS:
++            try:
++                pre_sha = guard(store, name, sha, preregistration)
++            except Refused as exc:
++                raise SystemExit(f"refused: {exc}") from exc
+     tasks = tasks_of(store, None, False, sample_key)
+     splits = splits_of(store, sealed, sample_key, sorted({k for k, _ in tasks}))
+     tasks = [t for t in tasks if splits[t[0]] == split]
+@@ -259,7 +291,7 @@ def cmd_evaluate(cache: Path, method_path: Path, workers: int | None, *, sample_
+         index = signal_index(store, name, sha, curves + controls)
+     except ValueError as exc:
+         raise SystemExit(str(exc)) from exc
+-    if split in SEALED_SPLITS:  # every curve is analysed: the one opening is claimed before any label is read
++    if split in SEALED_SPLITS and sample_key != phase5.SAMPLE:  # Phase 5 claimed its opening above
+         try:
+             claim_opening(sealed, sample_key, split, name, {"method": sha, "evaluator": evaluator_digest(),
+                                                             "preregistration": pre_sha})
+diff --git a/src/transitsieve/phase5/run.py b/src/transitsieve/phase5/run.py
+index 9a0984e..5d8848e 100644
+--- a/src/transitsieve/phase5/run.py
++++ b/src/transitsieve/phase5/run.py
+@@ -231,16 +231,8 @@ def open_and_decide(cache: Path, preregistration: Path, workers: int | None = No
+         raise PermissionError("the labels were opened for other rankings or another evaluator")
+     prefix = f"tess/{METHOD}/{SAMPLE.removeprefix('tess/')}/{SPLIT}/{ev}"
+     if sealed.get("EvaluationIndex", prefix) is None:
+-        # Only the guard and the claim are Phase 5's; the matching and its digest stay as reviewed in Phase 3. The claim
+-        # is `Phase5Opening` above: it binds the opening to these rankings, and a stopped evaluation can go on.
+-        theirs = tess_run.guard, tess_run.claim_opening
+-        tess_run.guard, tess_run.claim_opening = guard, lambda *a, **k: None
+-        try:
+-            if tess_run.cmd_evaluate(cache, METHOD_FILE, workers, sample_key=SAMPLE, split=SPLIT, open_=True,
+-                                     preregistration=preregistration):
+-                raise RuntimeError("the evaluation of some curves failed")
+-        finally:
+-            tess_run.guard, tess_run.claim_opening = theirs
++        if tess_run.evaluate_phase5(cache, preregistration, workers):
++            raise RuntimeError("the evaluation of some curves failed")
+     strata = {int(r.key.rsplit("/", 1)[1]): r.payload["stratum"] for r in sealed.records("SampleLabel")
+               if r.key.rsplit("/", 1)[0] == SAMPLE}
+     kind = kinds_of([r.payload for r in sealed.records("EvaluationRow") if r.key.startswith(prefix + "/")], strata)
+diff --git a/tests/test_phase5_run.py b/tests/test_phase5_run.py
+index 81e7c18..758683b 100644
+--- a/tests/test_phase5_run.py
++++ b/tests/test_phase5_run.py
+@@ -222,14 +222,61 @@ def test_one_process_sees_what_another_store_wrote(tmp_path):
+ 
+ def test_the_general_evaluator_refuses_the_phase5_sample(monkeypatch, capsys, tmp_path):
+     from transitsieve import cli
+-    from transitsieve.records import sealed
++    from transitsieve.evaluate_tess import run as tess_run
++
++    monkeypatch.setattr(tess_run, "SealedLedger", lambda *a, **k: pytest.fail("the sealed ledger was opened"))
+ 
+-    monkeypatch.setattr(sealed.SealedLedger, "__init__", lambda *a, **k: pytest.fail("the sealed ledger was opened"))
+     for extra in ([], ["--open", "--split", "sealed"]):
+         assert cli.main(["evaluate", "--cache", str(tmp_path), "--method", str(ROOT / "config/method-tess-4.toml"),
+                          "--sample", "tess/phase5", *extra]) == 2
+     assert "phase5 decide" in capsys.readouterr().err
+ 
++    for split, open_ in (("development", False), ("threshold", False), ("sealed", True), ("reserve", True)):
++        with pytest.raises(SystemExit, match="phase5 decide"):
++            tess_run.cmd_evaluate(tmp_path, ROOT / "config/method-tess-4.toml", None, sample_key=run.SAMPLE,
++                                  split=split, open_=open_)
++
++
++def test_the_phase5_evaluator_demands_assent_rankings_and_their_opening(tmp_path, monkeypatch):
++    from transitsieve.evaluate import run as base
++    from transitsieve.evaluate_tess import run as tess_run
++    from transitsieve.records.sealed import SealedLedger
++
++    monkeypatch.chdir(ROOT)
++    monkeypatch.setattr(base, "build_differs", lambda commit: None if commit == "reviewed" else "wrong build")
++    store = RecordStore(tmp_path / "records")
++    pre = ROOT / "preregistrations/phase5/2026-12-27.md"
++    go = lambda: tess_run.evaluate_phase5(tmp_path, pre, None)
++    store.put("ReviewAssent", run.METHOD, {"method": hashlib.sha256(run.METHOD_FILE.read_bytes()).hexdigest(),
++                                          "commit": "reviewed"})
++    with pytest.raises(SystemExit, match="no review assent phase5/tess-4"):
++        go()
++    store.put("ReviewAssent", run.ASSENT, store.get("ReviewAssent", run.METHOD).payload)
++    with pytest.raises(SystemExit, match="preregistration is not recorded"):
++        go()
++    store.put("Preregistration", run.PREREGISTRATION, {"sha256": hashlib.sha256(pre.read_bytes()).hexdigest()})
++    store.put("Phase5Draw", "phase5", {"batches": {"p5-1": {}}})
++    _rank(store, "p5-1", ("A", "A+"), rule=hashlib.sha256(run.A_PLUS_FILE.read_bytes()).hexdigest())
++    with pytest.raises(SystemExit, match="ranking B of p5-1 is missing"):
++        go()
++    _rank(store, "p5-1", ("B",))
++    monkeypatch.setattr(tess_run, "tasks_of", lambda *a: pytest.fail("reached the sample before its opening"))
++    with pytest.raises(SystemExit, match="no Phase5Opening"):
++        go()
++    _, digests = run.frozen_rankings(store, ["p5-1"])
++    opening = {"rankings": digests, "evaluator": tess_run.evaluator_digest()}
++    sealed = SealedLedger(tmp_path / "sealed")
++    monkeypatch.setattr(tess_run, "SealedLedger", lambda *a: type("WrongOpening", (), {
++        "get": lambda self, *a: type("Record", (), {"payload": opening | {"rankings": {}}})()
++    })())
++    with pytest.raises(SystemExit, match="no Phase5Opening"):
++        go()
++    monkeypatch.setattr(tess_run, "SealedLedger", SealedLedger)
++    sealed.put("Phase5Opening", "phase5", opening)
++    monkeypatch.setattr(tess_run, "tasks_of", lambda *a: [])
++    with pytest.raises(SystemExit, match="no task of tess/phase5"):
++        go()
++
+ 
+ def test_another_model_ends_the_comparison(tmp_path, monkeypatch):
+     monkeypatch.chdir(ROOT)
